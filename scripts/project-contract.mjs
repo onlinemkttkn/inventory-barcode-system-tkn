@@ -16,6 +16,7 @@ export function projectContract() {
   }
   for(const m of source.matchAll(/\.from\(\s*['"](\w+)['"]/g))tables.add(m[1]);
   for(const m of source.matchAll(/\.rpc\(\s*['"](\w+)['"]/g))rpcs.add(m[1]);
+  for(const m of source.matchAll(/\brpc:\s*['"](\w+)['"]/g))rpcs.add(m[1]);
   for(const m of source.matchAll(/\.from\(\s*['"](\w+)['"]\s*\)[\s\S]{0,70}?\.select\(\s*(['"`])([\s\S]*?)\2/g)){
    if(/^[\w\s,*]+$/.test(m[3]))selects.push({table:m[1],columns:m[3],file:path.relative('.',file)});
   }

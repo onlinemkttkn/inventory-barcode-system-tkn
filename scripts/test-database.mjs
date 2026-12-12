@@ -17,6 +17,10 @@ try {
  try {await db.exec(sql);}
  catch(error){if(error.position){const before=sql.slice(0,Number(error.position));console.error(before.slice(before.lastIndexOf('-- SOURCE:')).slice(0,150));console.error(sql.slice(Math.max(0,Number(error.position)-180),Number(error.position)+180));}throw error;}
  console.log(`PASS atomic clean installation (${manifest.length} SQL sources)`);
+ for(const name of fs.readdirSync('supabase/migrations').filter(name=>name.endsWith('.sql')&&name!=='20261212000100_clean_inventory.sql').sort()) {
+  await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
+  console.log('PASS follow-up migration '+name);
+ }
  const {runWorkflows}=await import('./test-workflows.mjs');
  await runWorkflows(db);
 } catch(error){ console.error(error.message); if(error.detail)console.error(error.detail); if(error.where)console.error(error.where); process.exitCode=1; }

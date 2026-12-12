@@ -71,6 +71,12 @@ export async function runWorkflows(db) {
  await assert.rejects(()=>db.query("select public.process_sale_return_phase_9_2($1,'สินค้าชำรุด','CASH',$2::jsonb)",[sale.id,JSON.stringify([{sale_item_id:saleItem,quantity:2}])]),/EXCEEDS_BALANCE/);pass('partial return, discounted refund, duplicate lines, and excess return rejection');
  const receipt=await value('select public.get_sale_receipt_phase_9_2($1)',[sale.id]);assert.ok(receipt.header);assert.equal(receipt.items.length,1);
  const report=await value('select public.get_dashboard_range_v5_13(current_date,current_date,null,10)');assert.equal(Number(report.summary.bills_range),1);
+ const currentReport=await value("select public.get_reports_range_v5_16_1((now() at time zone 'Asia/Bangkok')::date,(now() at time zone 'Asia/Bangkok')::date,null,500)");
+ assert.equal(Number(currentReport.summary.gross_revenue),170);
+ assert.equal(Number(currentReport.returns.return_amount),85);
+ assert.equal(Number(currentReport.items[0].discount_total),20);
+ assert.equal(Number(currentReport.items[0].line_amount),180);
+ assert.equal(currentReport.bills[0].id,sale.id);
  await db.query('select public.get_sales_control_dashboard_range_v3_4(current_date,current_date,null,100)');
  await db.query('select * from public.export_products_secure_v5_6_0()');pass('receipts, dashboard date range, reports, and export');
  const closed=await value('select public.close_cashier_shift_stable_v3_6($1,185,null)',[shift.shift_id]);assert.equal(Number(closed.expected_cash),185);assert.equal(Number(closed.difference),0);pass('shift closing excludes cash refunds');

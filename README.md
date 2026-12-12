@@ -3,8 +3,12 @@
 ระบบสินค้า บาร์โค้ด สต็อกสาขา POS สมาชิก จัดซื้อ และรายงาน
 
 สำหรับการเริ่มจาก Supabase ใหม่ ให้อ่าน [INSTALL-CLEAN.md](INSTALL-CLEAN.md)
-รัน migration ที่รวมแล้วใน `supabase/migrations/` เพียงไฟล์เดียว
+รัน migration ใน `supabase/migrations/` ตามลำดับชื่อไฟล์ หรือใช้ Supabase CLI db push
 คู่มือเก่าใน `docs/` เป็นประวัติการอัปเกรด ไม่ใช่ขั้นตอนติดตั้งจากฐานข้อมูลว่าง
+
+เชื่อมต่อ Supabase `unkmxnrutpknbkbvtrhe` ในบัญชี `onlinetkn.mkt@gmail.com` แล้ว
+เว็บใช้งาน: https://onlinemkttkn.github.io/inventory-barcode-system-tkn/
+Owner ต้องกำหนดรหัสผ่านและ PIN ผ่านลิงก์เริ่มใช้งานส่วนตัวก่อนเปิดกะขาย
 
 ## เปิดในเครื่อง
 

@@ -4,11 +4,7 @@
   const root = document.querySelector('#salesControlPanel');
   if (!root) return;
 
-  const client = window.supabase?.createClient(
-    SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY,
-    { auth: { persistSession: true, autoRefreshToken: true } }
-  );
+  const client = window.supabaseClient;
 
   const E = {
     period: document.querySelector('#reportPeriod'),

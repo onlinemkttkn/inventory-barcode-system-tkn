@@ -68,10 +68,24 @@ try {
   if(errors.length)throw new Error(name+': '+errors.join(' | '));
   console.log('PASS browser page '+name);
  }
+ await page.goto(base+'/set-password.html?onboarding=1');
+ await page.locator('#cashierSetup:visible').waitFor();
+ await page.locator('#newPassword').fill('browser-password-2026');
+ await page.locator('#confirmPassword').fill('different-password-2026');
+ await page.locator('#cashierPin').fill('482759');
+ await page.locator('#savePassword').click();
+ await page.waitForFunction(()=>document.querySelector('#passwordMessage').textContent.includes('ยืนยันให้ตรงกัน'));
+ await page.locator('#confirmPassword').fill('browser-password-2026');
+ await page.locator('#savePassword').click();
+ await page.locator('#continueLink:visible').waitFor();
+ assert.match(await page.locator('#passwordMessage').textContent(),/บันทึกแล้ว/);
+ assert.equal(await page.locator('#cashierPin').inputValue(),'');
+ assert.equal(errors.length,0);
+ console.log('PASS owner onboarding validates password confirmation and saves password and cashier profile');
  await page.goto(base+'/dashboard.html');await page.locator('#appArea:not(.hidden)').waitFor();
  await page.locator('.tkn-logout-btn:visible').first().click();await page.locator('#loginCard:not(.hidden)').waitFor();
  assert.equal(errors.length,0);console.log('PASS logout');
- fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/browser.json',JSON.stringify({status:'passed',pages:pages.length+1,environment:'Chromium with mocked Supabase HTTP responses; real cloud login and physical hardware not tested'},null,2));
+ fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/browser.json',JSON.stringify({status:'passed',pages:pages.length+2,environment:'Chromium with mocked Supabase HTTP responses; physical hardware not tested'},null,2));
  await context.close();
 }catch(error){console.error(error);process.exitCode=1;}
 finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

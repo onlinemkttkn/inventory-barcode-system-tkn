@@ -15,7 +15,7 @@ else {
     const context=await fetch(url+'/rest/v1/rpc/current_access_context',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(15000)});
     const data=await context.json();if(!context.ok||data.role!=='owner'||data.is_active!==true)throw new Error('Owner role or access context check failed');
     console.log('PASS real owner login and active owner permissions');
-   }finally{await fetch(url+'/auth/v1/logout',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(15000)});}
+   }finally{await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(15000)});}
   }else console.log('PENDING: real owner login has not been tested (SUPABASE_OWNER_PASSWORD is not set).');
  }catch(error){console.error(error.message);process.exitCode=1;}
 }
