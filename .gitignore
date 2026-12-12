@@ -1,0 +1,11 @@
+node_modules/
+.codex-publish/
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+test-results/
+dist/
+*.log
+js/supabase-runtime.local.js

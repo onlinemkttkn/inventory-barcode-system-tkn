@@ -1,12 +1,18 @@
 'use strict';
 
-const VERSION = '5.31.34-LABEL-FONT-MATCH';
+const VERSION = '5.31.34-CLEAN-SUPABASE-20261212';
 const STATIC_CACHE = `tkn-static-${VERSION}`;
 const PAGE_CACHE = `tkn-pages-${VERSION}`;
 const CORE_ASSETS = [
   './',
   './index.html',
   './dashboard.html',
+  './js/supabase-settings.js',
+  './js/supabase-config.js',
+  './js/supabase-client.js',
+  './set-password.html',
+  './js/set-password.js',
+  './css/set-password.css',
   './js/dashboard-v5-31-25.js',
   './users-admin.html',
   './css/users-admin-v5-31-22.css',

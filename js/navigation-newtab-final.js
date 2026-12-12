@@ -121,7 +121,8 @@
         await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
       }
       if (!window.supabaseClient) {
-        await loadScript('./js/supabase-config.js?v=4.9.1-final');
+        if (!window.TKN_SUPABASE_CONFIG) await loadScript('./js/supabase-settings.js?v=clean-1');
+        await loadScript('./js/supabase-config.js?v=clean-1');
       }
     } catch (error) {
       console.warn('Navigation Supabase bootstrap failed:', error);

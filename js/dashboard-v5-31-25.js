@@ -206,6 +206,7 @@ function updateRangeLabels() {
 }
 
 function configReady() {
+  if (window.TKN_APP_CONFIG) return window.TKN_APP_CONFIG.ready;
   return typeof SUPABASE_URL === 'string' && typeof SUPABASE_PUBLISHABLE_KEY === 'string'
     && SUPABASE_URL.startsWith('https://') && SUPABASE_PUBLISHABLE_KEY.length > 20
     && !SUPABASE_URL.includes('ใส่_') && !SUPABASE_PUBLISHABLE_KEY.includes('ใส่_');
@@ -237,7 +238,9 @@ async function init() {
   restoreRange();
   window.TKNAuthGuard?.start('กำลังตรวจสอบผู้ใช้งาน...');
   if (!configReady()) {
-    E.configWarning.textContent = 'กรุณาตรวจสอบ Supabase URL และ Publishable Key';
+    E.configWarning.textContent = 'ยังไม่ได้เชื่อมต่อระบบ กรุณาให้ผู้ดูแลตั้งค่าก่อนเข้าสู่ระบบ';
+    const submitButton = E.loginForm?.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
     E.configWarning.classList.remove('hidden');
     showLogin();
     return;

@@ -1,0 +1,198 @@
+[
+  {
+    "file": "clean/00-foundation.sql",
+    "sha256": "3ab723ebe106a54a1869b0307d1dafe15b9c9ae1884510a58527ca12510c0b5f"
+  },
+  {
+    "file": "phase06_5.sql",
+    "sha256": "487cc889e10e4aca92ad7c06b1e8fa1a09c7f7eae8126bea44f5c4fe208232c5"
+  },
+  {
+    "file": "phase07.sql",
+    "sha256": "c08ef7e6fde0f1e70a080240a7165d20b1b5c21ff926d4bd88baeffc1a06b56e"
+  },
+  {
+    "file": "phase07_2.sql",
+    "sha256": "08dd094b029645891931cae0e19def2c63cdf83dc85f1852cd556539cf65383f"
+  },
+  {
+    "file": "phase07_3.sql",
+    "sha256": "45b9fab783e7817571bfa452513d1c12efaf1589ef987cca97231ebff0bc6b4a"
+  },
+  {
+    "file": "phase07_4.sql",
+    "sha256": "e463029cecaa4f62b308eddf52a903085e9db6559a2dba3eebb3dce9c3ef8732"
+  },
+  {
+    "file": "phase07_5.sql",
+    "sha256": "a9115fed2337e60658ad0338a11c28c750cc076ff3408c3c5d2ecb3f55df8a99"
+  },
+  {
+    "file": "phase08_1.sql",
+    "sha256": "cc476100b0f21cd4763c61d6839775d15f89c638b26dde30709efae88aa1fbed"
+  },
+  {
+    "file": "phase08_2.sql",
+    "sha256": "c9ac26a1d37032c67f3cd346d5f9f59e85633ac6418b613b6a27eede165587fe"
+  },
+  {
+    "file": "phase08_3.sql",
+    "sha256": "09f8d6c161b0b3996312ba1efc4184d60dae1de8cfdf48ce0cde74aadd47f26e"
+  },
+  {
+    "file": "phase08_4.sql",
+    "sha256": "e5e074c464a2cafeb84827239c69c477bb316567c2c287574128be968d6a937c"
+  },
+  {
+    "file": "phase08_5.sql",
+    "sha256": "27962f4a70302d5464cfe4b4ca53104b1fb2bafc555b06aecf86e07b257d0825"
+  },
+  {
+    "file": "phase08_6_7.sql",
+    "sha256": "fab6176beb320e8d9a922de2783f564773cc243ac7e2379fd18e3cb22cb7b677"
+  },
+  {
+    "file": "phase09_1.sql",
+    "sha256": "44f107a8c8156938bd7344a76a891f836f3b5b5f14c8e7e1b8c38bfbbd609f47"
+  },
+  {
+    "file": "00-MASTER-VERSION-3-0.sql",
+    "sha256": "10a8ed460eaae4546c5840578d865af28ef6ed19c57424daf337a94c77466f31"
+  },
+  {
+    "file": "MASTER-3.3-LTS.sql",
+    "sha256": "547ca5582a9eb671af117019a03dc46afba79433b02c5523185224808680ff2b"
+  },
+  {
+    "file": "UPGRADE-MASTER-3.4-LTS.sql",
+    "sha256": "c4b2d8b96e2fd97ce4c041be56e36a5bea10c3c637c459d5175290ff19af8029"
+  },
+  {
+    "file": "UPGRADE-MASTER-3.4-LTS-CASHIER.sql",
+    "sha256": "c3e26dd26767a49f8573240ad285e91ffb93395a252b5a1972d1b9a4ba5eb530"
+  },
+  {
+    "file": "UPGRADE-MASTER-3.4.7-RECEIPT-CASHIER-NAME.sql",
+    "sha256": "4bfe6b1697006a1b08e109a8d0d461b41ab2eb861aa93f38e6ffd7037847d967"
+  },
+  {
+    "file": "UPGRADE-3.5.4-ACCESS-CONTROL.sql",
+    "sha256": "a22a8a2c27cb8fb84406ca54262182de6726981395d9a1c670a1e8a59b77d137"
+  },
+  {
+    "file": "clean/10-branch-and-box.sql",
+    "sha256": "f727b490e51d0c3d9a5d870c9b8c05f94f85ebed9fec4c087010a03f8c2fd2ff"
+  },
+  {
+    "file": "PHASE-07-6C-RECEIVE-ISSUE-PERMISSIONS.sql",
+    "sha256": "5cb874b6ddc039a227fa42f3e1ccda20729937f2a4f622165eaf6322af219a0f"
+  },
+  {
+    "file": "phase-9-2-process-sale-return.sql",
+    "sha256": "7cc9b98729b865123eac05ae76102a6966b691d6c813e298460730c79279517f"
+  },
+  {
+    "file": "phase-9-2-reprint-receipt.sql",
+    "sha256": "d15b914f5f3517c38e9b299be1cdd1a214c708bb875403918b1880ab13b3f639"
+  },
+  {
+    "file": "01-search-sales-bills.sql",
+    "sha256": "26cd5c649080f0551774d0694b3b8019c1d6bba4f19fe5ac818987df86d40281"
+  },
+  {
+    "file": "02-get-sale-items.sql",
+    "sha256": "74f2e40491a0b41512bb90ab99fafed8670f2b2c203912dc4a82ce3de10710f3"
+  },
+  {
+    "file": "03-get-sale-receipt.sql",
+    "sha256": "33656118ca48ab17627e8f4f1e81d98050251f0c0e63d4931f1fb3a06dc9d26f"
+  },
+  {
+    "file": "01-search-sales-returns-v2-3.sql",
+    "sha256": "0020080615e4feabea93624ea295d7bbbc1f5d1c8aa27381b69ae1f05046dd99"
+  },
+  {
+    "file": "02-get-sales-return-receipt-v2-3.sql",
+    "sha256": "2fb4a7e13c7195ceef2c78d5ada97cdc111cf400bf8f39d8ee9274644304f032"
+  },
+  {
+    "file": "03-get-sales-return-report-v2-3.sql",
+    "sha256": "5cc2f0c259e04e1ee9354d7579a7a71b0c2cc9253779b8a53eb3a8765c250b34"
+  },
+  {
+    "file": "2026-08-03-sort-pack-qr-final-v5.20.0.sql",
+    "sha256": "f5b88344ba4f21050fc28ba680cc3831841251276b517738e686658187dc4209"
+  },
+  {
+    "file": "2026-08-03-sort-pack-auto-category-v5.20.1.sql",
+    "sha256": "c27c7102d7f5065e300bf610c42b7723b6aed1360754fab084aa6c6fac8f5841"
+  },
+  {
+    "file": "2026-08-05-unified-qr-sku-stock-v5.25.0.sql",
+    "sha256": "8e0fdb9faface2453c0754467b230227d0c2057f6e1bedcdef95b7484ecf1356"
+  },
+  {
+    "file": "PATCH-v5.25.12-BOX-ISSUE-RPC.sql",
+    "sha256": "4fd2bbc3199e6cbfacf03db7f9646ca0939668d851b9244a1e020a591ebae57c"
+  },
+  {
+    "file": "clean/20-current-api.sql",
+    "sha256": "201185253871800351aa9dd4fe77e3f844bd63089c1a2d502167339afcfdbbd1"
+  },
+  {
+    "file": "clean/25-latest-foundation.sql",
+    "sha256": "bc4a7541e8a2b4121b87bf96e2b903bd2a724e7adbd99f66c7336bdf2ba27b27"
+  },
+  {
+    "file": "01-INSTALL-v5.26.1-DB-SAFE.sql",
+    "sha256": "4710b0641aea3c33d10beeab088fc4ef42220ba791559af95f9f035ac331b06b"
+  },
+  {
+    "file": "03-HOTFIX-v5.26.2-CASHIER-POS-INLINE.sql",
+    "sha256": "355a2fa0d3e248059fd1bd7c8431671504d952798fe1e3fb41212ba92497df4c"
+  },
+  {
+    "file": "00B-PREREQUISITE-v5.27.1-DB-SAFE.sql",
+    "sha256": "ce39749d3fef69f69a787dc8ca58c4300f5d742f6b592187c8b94252e74f55c9"
+  },
+  {
+    "file": "01-INSTALL-v5.28.1-UNIVERSAL-IMPORT-DB-SAFE.sql",
+    "sha256": "ce6ff0f856d82d20397ef86f42b2bd352751bcb242f406f8facbb80c3cd52b29"
+  },
+  {
+    "file": "01-INSTALL-v5.28.4-BOX-LIFECYCLE.sql",
+    "sha256": "562e2c1512634f3ed86c96ae02394df94438c05d59bbb361801a8c6a7169cdd2"
+  },
+  {
+    "file": "01-INSTALL-v5.30.0-WAREHOUSE-FLOW.sql",
+    "sha256": "6847b1cf8c12cc28f45d167119deeff81eec7df8a0f115a8f2df27fcac21b236"
+  },
+  {
+    "file": "01-INSTALL-v5.30.6-WAITING-STOCK-RECOVERY.sql",
+    "sha256": "bb058fb3fe25b2c53c2ef485835ee9882972fbe156f17e2a5fb6d29ccbb9b5c7"
+  },
+  {
+    "file": "01-INSTALL-v5.30.8-ATOMIC-BOX-WAITING-STOCK.sql",
+    "sha256": "4080436c183995b3262f84a6bfc176cd95d5a1240d71cb40378d1daa12c1d0cf"
+  },
+  {
+    "file": "01-INSTALL-v5.30.9-SORTING-PRODUCT-ATOMIC-BOX.sql",
+    "sha256": "f1392fedbd97dfecd7b4ed244fb5b94b150d36996432bc67e8f113fa493b7ccf"
+  },
+  {
+    "file": "01-INSTALL-v5.31.5-BOX-CATEGORY-WHOLE-BOX-POS-ISSUE.sql",
+    "sha256": "29c6263d9c42f3cb4bd8404bf656fa13b72bd963890d3555b460c0129996d689"
+  },
+  {
+    "file": "INSTALL-CODE-STANDARD-v5.31.31.sql",
+    "sha256": "d7638f3dbd72e4793fe83b23baf99d87c91aa48bd0635b55323b06127099a2b2"
+  },
+  {
+    "file": "clean/35-latest-api.sql",
+    "sha256": "9e79987d174fac3761d81976742b6ad2c4bf680632677c36deeb695b61cff2dc"
+  },
+  {
+    "file": "clean/30-security.sql",
+    "sha256": "d832ce677b39ededdbb794a210f68aeaf7602bbfd4eaae25b05a6c05eb3161d4"
+  }
+]

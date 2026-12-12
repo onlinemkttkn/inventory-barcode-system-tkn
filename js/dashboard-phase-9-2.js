@@ -1,27 +1,8 @@
 "use strict";
 
-// Isolated configuration for Dashboard Phase 9.2.
-// This file does not import or overwrite js/supabase-config.js or js/supabase-client.js.
-const DASHBOARD_SUPABASE_URL = "https://wkozeuxyhqcmiatssviq.supabase.co";
-const DASHBOARD_SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_NENuHV7DiTHuYcQ6Sle6Xg_mhUfd5SZ";
-
-if (!window.supabase || typeof window.supabase.createClient !== "function") {
-  throw new Error("Supabase JavaScript library is not loaded");
-}
-
-const supabaseClient = window.supabase.createClient(
-  DASHBOARD_SUPABASE_URL,
-  DASHBOARD_SUPABASE_PUBLISHABLE_KEY,
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      storageKey: "tkn-dashboard-phase-9-2-auth"
-    }
-  }
-);
+const DASHBOARD_SUPABASE_URL = window.SUPABASE_URL || '';
+const DASHBOARD_SUPABASE_PUBLISHABLE_KEY = window.SUPABASE_PUBLISHABLE_KEY || '';
+const supabaseClient = window.supabaseClient;
 
 const E = {
   loginCard: document.getElementById("loginCard"),

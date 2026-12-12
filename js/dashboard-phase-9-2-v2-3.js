@@ -1,26 +1,8 @@
 "use strict";
 
-const DASHBOARD_SUPABASE_URL =
-  "https://wkozeuxyhqcmiatssviq.supabase.co";
-const DASHBOARD_SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_NENuHV7DiTHuYcQ6Sle6Xg_mhUfd5SZ";
-
-if (!window.supabase || typeof window.supabase.createClient !== "function") {
-  throw new Error("Supabase JavaScript library is not loaded");
-}
-
-const supabaseClient = window.supabase.createClient(
-  DASHBOARD_SUPABASE_URL,
-  DASHBOARD_SUPABASE_PUBLISHABLE_KEY,
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      storageKey: "tkn-dashboard-phase-9-2-v2-3-auth"
-    }
-  }
-);
+const DASHBOARD_SUPABASE_URL = window.SUPABASE_URL || '';
+const DASHBOARD_SUPABASE_PUBLISHABLE_KEY = window.SUPABASE_PUBLISHABLE_KEY || '';
+const supabaseClient = window.supabaseClient;
 
 const E = {
   loginCard: document.getElementById("loginCard"),
