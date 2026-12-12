@@ -1,0 +1,86 @@
+# ติดตั้ง Inventory Barcode บน Supabase ใหม่
+
+ชุดนี้สำหรับ **โปรเจกต์ Supabase ใหม่ที่มีฐานข้อมูลว่าง** และใช้หน้าเว็บจาก main ที่ commit `cf4ca485f37873b8da7a31482247271f91ec86ac`
+คงหน้าเว็บ Branding, PWA และส่วนประกอบรุ่น 5.31 ของ main รวมทั้งฟีเจอร์คลังสินค้าและขายยกกล่อง
+ฐานข้อมูลเริ่มต้นมีเพียงสาขา หมวดทั่วไป หน่วยนับ และสิทธิ์มาตรฐาน ไม่มีสินค้า บิล หรือข้อมูลทดสอบ
+ไม่ต้องนำ SQL อัปเกรดเก่ามารันทีละไฟล์
+
+## 1. สร้างและเชื่อมโปรเจกต์
+
+สร้างโปรเจกต์ Supabase ใหม่ในบัญชีที่ต้องการใช้ หรือเชื่อม Supabase กับแชตเพื่อให้ผู้ช่วยดำเนินการ
+เลือกภูมิภาคใกล้ประเทศไทย เช่น Singapore และเก็บ Database Password ในที่ส่วนตัว
+การแก้ไฟล์ในเครื่องยังไม่สร้างโปรเจกต์บนคลาวด์ และยังไม่อัปเดตเว็บ GitHub Pages
+
+## 2. ติดตั้งฐานข้อมูล
+
+รันไฟล์นี้ **ไฟล์เดียว** ใน SQL Editor ของโปรเจกต์ใหม่:
+
+```text
+supabase/migrations/20261212000100_clean_inventory.sql
+```
+
+ไฟล์สร้างจาก SQL ต้นทาง 49 ชุด และติดตั้งใน transaction เดียว หากคำสั่งใดล้มเหลวจะ rollback ทั้งชุด
+หากต้องแก้ SQL ให้แก้ไฟล์ต้นทางตาม `supabase/migration-sources.json` แล้วรัน `npm run build:database`
+การรันซ้ำบนฐานข้อมูลที่ติดตั้งแล้วจะปฏิเสธและ rollback โดยไม่ล้างข้อมูล
+
+## 3. สร้างบัญชีเจ้าของ
+
+ใน Supabase Authentication สร้างผู้ใช้ `onlinetkn.mkt@gmail.com` ด้วยรหัสผ่านใหม่ที่คุณกำหนดเอง และยืนยันอีเมล
+จากนั้นรัน `supabase/bootstrap-owner.sql` ใน SQL Editor เพื่อเปิดบัญชีและกำหนดบทบาท Owner
+การสมัครเองหรือแก้ signup metadata จะไม่ทำให้ได้รับสิทธิ์ Owner
+ปิด Allow new users to sign up ใน Authentication settings เพื่อใช้เป็นระบบภายในองค์กร
+
+หลังเข้าสู่ระบบ ไปที่หน้าจัดการผู้ใช้ ตั้ง Employee Code และ PIN สำหรับเปิดกะขาย
+ระบบไม่สร้าง PIN หรือรหัสผ่านเริ่มต้นให้บัญชีจริง
+
+## 4. ตั้งค่าเว็บ
+
+ใช้ Project URL และ **Publishable Key** ของโปรเจกต์ใหม่:
+
+```powershell
+node scripts/configure-supabase.mjs --url https://PROJECT_REF.supabase.co --key YOUR_PUBLISHABLE_KEY
+```
+
+คำสั่งตรวจ Auth endpoint ก่อนบันทึก และเขียนเฉพาะค่าที่เปิดเผยได้ลง `js/supabase-settings.js`
+ทุกหน้าเว็บใช้ค่าจากไฟล์นี้ร่วมกัน ไม่ต้องแก้ URL หลายจุด
+ห้ามใช้ Secret Key, service_role key หรือ Access Token ในไฟล์หน้าเว็บ
+
+## 5. เปิดใช้งานและตรวจการเชื่อมต่อ
+
+```powershell
+npm install
+npm run check:connection
+npm start
+```
+
+เปิด `http://127.0.0.1:5500/` แล้วเข้าด้วยบัญชี Owner
+การตรวจล็อกอินจริงด้วยสคริปต์ทำได้เมื่อกำหนด `SUPABASE_OWNER_PASSWORD` ใน environment ของเครื่อง
+สคริปต์จะไม่พิมพ์รหัสผ่านหรือ session token และจะออกจาก session ทดสอบเมื่อเสร็จ
+
+## ทดสอบก่อนอัปโหลด
+
+```powershell
+npx playwright install chromium
+npm test
+```
+
+- `check`: ตรวจไฟล์อ้างอิง JavaScript การปฏิเสธ secret key และการใช้ Supabase client ตัวเดียว
+- `test:database`: ติดตั้ง migration ที่สร้างจริงบน PostgreSQL ผ่าน PGlite และตรวจ workflow กับ RLS โดยจำลอง schema ของ Supabase Auth
+- `test:browser`: ใช้ Chromium และจำลอง HTTP ของ Supabase ตรวจ login, logout และหน้าเว็บหลัก
+
+ผลอยู่ใน `test-results/` การทดสอบเหล่านี้ยังไม่แทนการทดสอบ Supabase Auth จริง กล้อง เครื่องพิมพ์ และลิ้นชักเงินบนอุปกรณ์ใช้งาน
+
+ผลตรวจของชุดนี้: ฐานข้อมูล 31 กลุ่ม, หน้าเว็บ Chromium 32 หน้า, 46 ตาราง/วิว, 99 RPC และ 114 SELECT queries
+ตรวจไฟล์อ้างอิง 1,244 จุดและ JavaScript 94 ไฟล์ผ่านแล้ว
+
+## อัปโหลดเว็บ
+
+```powershell
+npm run build
+```
+
+อัปโหลดเฉพาะไฟล์ใน `dist/clean-inventory/` ไปยัง GitHub Pages โดยคงโครงสร้างโฟลเดอร์
+คำสั่ง build จะปฏิเสธหากยังไม่ได้ตั้งค่า Supabase
+อัปโหลดและ refresh หน้าเว็บแล้วตรวจรับสินค้า ขาย คืนสินค้า และปิดกะด้วยบัญชีจริงอีกครั้ง
+
+อ้างอิง: [Supabase database migrations](https://supabase.com/docs/guides/local-development/database-migrations)

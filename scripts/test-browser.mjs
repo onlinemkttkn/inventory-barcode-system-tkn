@@ -1,0 +1,77 @@
+import {chromium} from 'playwright';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createServer} from './serve.mjs';
+const server=createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const base=`http://127.0.0.1:${server.address().port}`;
+let browser;
+try {
+ browser=await chromium.launch({headless:true});
+ const umd=fs.existsSync('test-results/supabase.umd.js')?fs.readFileSync('test-results/supabase.umd.js','utf8'):await(await fetch('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js')).text();
+ const context=await browser.newContext({serviceWorkers:'block'});let configured=false;
+ const user={id:'10000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'onlinetkn.mkt@gmail.com',email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email',providers:['email']},user_metadata:{},created_at:new Date().toISOString()};
+ const branch={id:'20000000-0000-4000-8000-000000000001',code:'BR001',name:'โกดังเก็บสินค้า',is_active:true,sort_order:1};
+ const permissionSource=fs.readFileSync('sql/MASTER-3.3-LTS.sql','utf8');
+ const permissions=[...new Set([...permissionSource.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map(x=>x[1]))];
+ const access={user_id:user.id,email:user.email,full_name:'TKN Owner',role:'owner',is_active:true,branch_id:null,landing_page:'./dashboard.html',permissions};
+ const b64=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+ const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:user.id,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000)})+'.test-signature';
+ const emptyDashboard={summary:{total_products:0,total_categories:1,sales_range:0,bills_range:0,returns_range:0},recent_inventory:[],recent_sales:[],top_products:[],daily_sales:[],operations:{}};
+ await context.route('**/*',async route=>{
+  const request=route.request(),url=new URL(request.url());
+  if(url.pathname.endsWith('/js/supabase-settings.js'))return route.fulfill({contentType:'text/javascript',body:`window.TKN_SUPABASE_CONFIG=${JSON.stringify(configured?{url:'https://inventory-test.supabase.co',publishableKey:'sb_publishable_browser_test_key_12345'}:{url:'',publishableKey:''})};`});
+  if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('@supabase/supabase-js'))return route.fulfill({contentType:'text/javascript',body:url.pathname.endsWith('/+esm')?`if(!window.supabase){const s=document.createElement('script');s.text=${JSON.stringify(umd)};document.head.append(s);}export const createClient = window.supabase.createClient;`:umd});
+  if(url.hostname==='inventory-test.supabase.co'){
+   let body=null;let status=200;
+   if(url.pathname==='/auth/v1/token'){
+    const payload=request.postDataJSON();
+    if(payload.password==='browser-test-only')body={access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'test-refresh-token',user};
+    else {status=400;body={error:'invalid_grant',error_description:'Invalid login credentials',msg:'Invalid login credentials'};}
+   }else if(url.pathname==='/auth/v1/user')body=user;
+   else if(url.pathname.includes('/rest/v1/rpc/')){
+    const name=url.pathname.split('/').pop();
+    if(name==='current_access_context')body=access;
+    else if(name==='get_dashboard_range_v5_13')body=emptyDashboard;
+    else if(name==='admin_access_control_catalog')body={roles:[{id:'owner',code:'owner',name_th:'เจ้าของกิจการ'}],permissions:[],role_permissions:[],branches:[branch]};
+    else if(name==='admin_list_users')body=[{user_id:user.id,email:user.email,full_name:'TKN Owner',role_code:'owner',is_active:true}];
+    else if(name==='cashier_setup_status')body={is_configured:false};
+    else if(name==='get_stock_alert_summary')body={};else body=[];
+   }else if(url.pathname.includes('/rest/v1/')){
+    const table=url.pathname.split('/').pop();
+    body=table==='branches'?[branch]:table==='categories'?[{id:'cat',code:'GENERAL',name:'ทั่วไป'}]:table==='units'?[{id:'unit',name:'ชิ้น'}]:[];
+   }else body={};
+   return route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*','content-range':'0-0/0'},body:JSON.stringify(body)});
+  }
+  if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com')return route.fulfill({contentType:'text/css',body:''});
+  return route.continue();
+ });
+ await context.routeWebSocket(/inventory-test\.supabase\.co/,ws=>ws.close());
+ const page=await context.newPage();const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));page.on('dialog',dialog=>dialog.dismiss());
+ await page.goto(base+'/dashboard.html');
+ await page.locator('#loginCard:not(.hidden)').waitFor();
+ assert.equal(await page.locator('#loginForm button[type=submit]').isDisabled(),true);
+ assert.match(await page.locator('#configWarning').textContent(),/ยังไม่ได้เชื่อมต่อ/);
+ assert.equal(errors.length,0);console.log('PASS missing configuration shows a stable login message');
+ configured=true;await page.reload();await page.locator('#loginForm button[type=submit]:enabled').waitFor();
+ await page.locator('#email').fill(user.email);await page.locator('#password').fill('wrong-password');await page.locator('#loginForm button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#loginMessage').textContent.includes('Invalid login credentials'));
+ console.log('PASS incorrect password is reported without leaving the login page');
+ await page.locator('#password').fill('browser-test-only');await page.locator('#loginForm button[type=submit]').click();
+ await page.locator('#appArea:not(.hidden)').waitFor();
+ await page.waitForFunction(()=>document.querySelector('#dashboardMessage').textContent.includes('อัปเดตข้อมูลแล้ว'));
+ assert.equal(await page.evaluate(()=>window.supabaseClient===window.tknSupabaseClient),true);
+ console.log('PASS email login, shared client, authenticated dashboard, and empty data');
+ const pages=['products-admin.html','receive.html','issue.html','transfer-create.html','transfer-history.html','stock-count.html','stock-count-history.html','reports.html','users-admin.html','categories-admin.html','members.html','purchase-order-create.html','purchase-order-history.html','transactions.html','stock-alerts.html','mobile-stock-check.html','box-qr-stock.html','sort-pack-qr.html','print-labels.html','pos.html','sales-return.html','sales-return-history.html','import-export.html','manual-product-import.html','stock-intake.html','stock-putaway.html','box-inspection.html','storage-locations.html','system-settings.html','universal-import.html','pos-box-sale.html'];
+ for(const name of pages){
+  await page.goto(base+'/'+name);await page.waitForTimeout(450);
+  if(errors.length)throw new Error(name+': '+errors.join(' | '));
+  console.log('PASS browser page '+name);
+ }
+ await page.goto(base+'/dashboard.html');await page.locator('#appArea:not(.hidden)').waitFor();
+ await page.locator('.tkn-logout-btn:visible').first().click();await page.locator('#loginCard:not(.hidden)').waitFor();
+ assert.equal(errors.length,0);console.log('PASS logout');
+ fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/browser.json',JSON.stringify({status:'passed',pages:pages.length+1,environment:'Chromium with mocked Supabase HTTP responses; real cloud login and physical hardware not tested'},null,2));
+ await context.close();
+}catch(error){console.error(error);process.exitCode=1;}
+finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

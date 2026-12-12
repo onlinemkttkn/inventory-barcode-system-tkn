@@ -1,34 +1,37 @@
-# เฟส 6.5 — Integrated Dashboard
+# TKN Inventory Barcode
 
-รวมระบบเฟส 6.1–6.4 ในโปรเจกต์เดียว:
+ระบบสินค้า บาร์โค้ด สต็อกสาขา POS สมาชิก จัดซื้อ และรายงาน
 
-- Dashboard สรุปสินค้า หมวดหมู่ และสต๊อก
-- สแกนบาร์โค้ดด้วยกล้องมือถือ
-- ค้นหาสินค้าด้วยบาร์โค้ด
-- สร้าง Barcode Code128 และ QR Code
-- พิมพ์ป้าย A4, 58/80 มม.
-- รองรับ PeriPage และเครื่องพิมพ์พกพา
-- ดาวน์โหลดและแชร์ PNG
-- ระบบปิด ต้อง Login และบัญชี `is_active = true`
-- รองรับ Visual Studio Code และ GitHub Pages
+สำหรับการเริ่มจาก Supabase ใหม่ ให้อ่าน [INSTALL-CLEAN.md](INSTALL-CLEAN.md)
+รัน migration ที่รวมแล้วใน `supabase/migrations/` เพียงไฟล์เดียว
+คู่มือเก่าใน `docs/` เป็นประวัติการอัปเกรด ไม่ใช่ขั้นตอนติดตั้งจากฐานข้อมูลว่าง
 
-## ติดตั้ง
+## เปิดในเครื่อง
 
-1. รัน `sql/phase06_5.sql` ใน Supabase SQL Editor
-2. ตรวจสอบ `js/supabase-config.js`
-3. เปิดโฟลเดอร์ใน Visual Studio Code
-4. คลิกขวา `index.html` → Open with Live Server
-5. ทดสอบ Login และทุกเมนู
-6. อัปโหลดไฟล์ทั้งหมดขึ้น GitHub Pages
+```powershell
+npm install
+npm start
+```
 
-## GitHub Pages
+เปิด http://127.0.0.1:5500/ หลังตั้งค่าโปรเจกต์ใหม่ใน `js/supabase-settings.js`
+หากยังไม่ตั้งค่า หน้าเข้าสู่ระบบจะแจ้งสถานะและปิดปุ่มเข้าสู่ระบบ
 
-`index.html` จะเปิด `dashboard.html` อัตโนมัติ และทุกลิงก์ใช้ Relative Path จึงรองรับ Repository URL
+## ตรวจสอบ
 
-## ความปลอดภัย
+```powershell
+npm run check
+npm run test:database
+npx playwright install chromium
+npm run test:browser
+```
 
-- ปิด Sign ups ใน Supabase
-- Admin เป็นผู้สร้างบัญชีพนักงาน
-- ใช้ Publishable Key เท่านั้น
-- ห้ามใส่ Secret Key หรือ service_role
-- RLS จากเฟส 4–5 ยังคงควบคุมข้อมูล
+การทดสอบฐานข้อมูลใช้ PostgreSQL ผ่าน PGlite และจำลอง Supabase Auth
+การทดสอบเบราว์เซอร์ใช้ Chromium กับ HTTP จำลอง ผลไม่ใช่การรับรองว่าบัญชีคลาวด์หรืออุปกรณ์จริงพร้อมใช้งาน
+
+## สร้างชุดอัปโหลด
+
+```powershell
+npm run build
+```
+
+อัปโหลดเฉพาะไฟล์ใน `dist/clean-inventory/` โดยคงโครงสร้างโฟลเดอร์

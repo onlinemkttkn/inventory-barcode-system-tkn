@@ -42,6 +42,11 @@
   }
 
   async function apply() {
+    if (window.TKN_APP_CONFIG?.ready === false) {
+      if (body) body.style.visibility = '';
+      if (requiredPermission) window.TKNAuthGuard?.fail(new Error('ยังไม่ได้เชื่อมต่อระบบ กรุณาติดต่อผู้ดูแล'));
+      return null;
+    }
     try {
       const context = await resolveAccess();
       if (!context) return null;
@@ -61,8 +66,7 @@
     } catch (error) {
       console.error('Go-live security guard:', error);
       if (body) body.style.visibility = '';
-      alert(error?.message || 'ไม่สามารถตรวจสอบสิทธิ์ผู้ใช้งานได้');
-      location.replace('./index.html');
+      if (window.TKNAuthGuard) window.TKNAuthGuard.fail(error, apply);
       return null;
     }
   }

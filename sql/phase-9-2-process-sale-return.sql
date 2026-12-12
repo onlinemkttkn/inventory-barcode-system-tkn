@@ -49,6 +49,10 @@ declare
   v_new_sale_status text;
   v_member_id uuid;
 begin
+  perform public.require_permission('pos.return_create');
+  if jsonb_typeof(p_items)='array' and (select count(*)<>count(distinct x->>'sale_item_id') from jsonb_array_elements(p_items) x) then
+    raise exception 'DUPLICATE_RETURN_ITEM';
+  end if;
   v_reason := btrim(coalesce(p_reason, ''));
 
   if length(v_reason) < 5 then
@@ -194,6 +198,7 @@ begin
   returning id into v_return_id;
 
   insert into public.stock_documents (
+    branch_id,
     document_no,
     document_type,
     status,
@@ -206,6 +211,7 @@ begin
     updated_at
   )
   values (
+    v_sale.branch_id,
     v_stock_document_no,
     'RECEIVE',
     'POSTED',
@@ -242,7 +248,8 @@ begin
 
     v_line_refund :=
       round(
-        v_requested_qty * coalesce(v_sale_item.unit_price, 0),
+        v_requested_qty * coalesce(v_sale_item.line_total / nullif(v_sale_item.quantity, 0), 0)
+          * coalesce(v_sale.net_total / nullif(v_sale.subtotal, 0), 0),
         2
       );
 
@@ -309,6 +316,8 @@ begin
     end if;
 
     insert into public.stock_movements (
+      branch_id,
+      movement_type,
       document_id,
       product_id,
       quantity_change,
@@ -319,6 +328,8 @@ begin
       created_at
     )
     values (
+      v_sale.branch_id,
+      'SALE_RETURN_IN',
       v_stock_document_id,
       v_sale_item.product_id,
       v_requested_qty,
@@ -370,7 +381,7 @@ begin
 
   update public.sales
   set
-    status = v_new_sale_status,
+    status = v_new_sale_status::public.sale_status,
     notes = concat_ws(
       E'\n',
       nullif(notes, ''),
@@ -385,38 +396,8 @@ begin
     )
   where id = p_sale_id;
 
-  -- Optional audit log: differences in audit schema must not break the return.
-  begin
-    insert into public.audit_logs (
-      action,
-      entity_type,
-      entity_id,
-      details,
-      created_by,
-      created_at
-    )
-    values (
-      'PROCESS_SALE_RETURN',
-      'SALE_RETURN',
-      v_return_id,
-      jsonb_build_object(
-        'return_no', v_return_no,
-        'sale_id', p_sale_id,
-        'sale_no', v_sale.sale_no,
-        'refund_method', v_refund_method_text,
-        'refund_amount', v_total_refund,
-        'return_quantity', v_total_return_qty,
-        'new_sale_status', v_new_sale_status,
-        'stock_document_id', v_stock_document_id,
-        'stock_document_no', v_stock_document_no
-      ),
-      auth.uid(),
-      now()
-    );
-  exception
-    when undefined_column or undefined_table then
-      null;
-  end;
+  perform public.write_audit_log('PROCESS_SALE_RETURN','SALE_RETURN',v_return_id::text,v_return_no,
+    jsonb_build_object('sale_id',p_sale_id,'refund_amount',v_total_refund,'return_quantity',v_total_return_qty),v_sale.branch_id,null);
 
   return jsonb_build_object(
     'success', true,

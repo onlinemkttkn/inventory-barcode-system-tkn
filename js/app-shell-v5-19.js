@@ -232,7 +232,8 @@
     if (window.supabaseClient) return window.supabaseClient;
     try {
       if (!window.supabase?.createClient) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-      if (!window.supabaseClient) await loadScript('./js/supabase-config.js?v=5.19.0');
+      if (!window.TKN_SUPABASE_CONFIG) await loadScript('./js/supabase-settings.js?v=clean-1');
+      if (!window.supabaseClient) await loadScript('./js/supabase-config.js?v=clean-1');
     } catch (error) {
       console.warn('App shell Supabase bootstrap failed:', error);
     }

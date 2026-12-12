@@ -1,0 +1,20 @@
+{
+  "name": "tkn-inventory-barcode",
+  "version": "5.31.28-HF14",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build:database": "node scripts/build-database.mjs",
+    "check": "node scripts/check-project.mjs",
+    "test:database": "node scripts/test-database.mjs",
+    "test:browser": "node scripts/test-browser.mjs",
+    "test": "npm run check && npm run test:database && npm run test:browser",
+    "check:connection": "node scripts/check-connection.mjs",
+    "build": "node scripts/build-site.mjs",
+    "build:preview": "node scripts/build-site.mjs --preview"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "playwright": "^1.66.0"
+  }
+}
