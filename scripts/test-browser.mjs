@@ -9,7 +9,7 @@ try {
  browser=await chromium.launch({headless:true});
  const umd=fs.existsSync('test-results/supabase.umd.js')?fs.readFileSync('test-results/supabase.umd.js','utf8'):await(await fetch('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js')).text();
  const context=await browser.newContext({serviceWorkers:'block'});let configured=false;
- let passwordUpdates=0,pinSaves=0,passwordVerifications=0,failCashierSave=true;
+ let recoveryVerifications=0,passwordUpdates=0,pinSaves=0,passwordVerifications=0,failCashierSave=true;
  const user={id:'10000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'onlinetkn.mkt@gmail.com',email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email',providers:['email']},user_metadata:{},created_at:new Date().toISOString()};
  const branch={id:'20000000-0000-4000-8000-000000000001',code:'BR001',name:'โกดังเก็บสินค้า',is_active:true,sort_order:1};
  const permissionSource=fs.readFileSync('sql/MASTER-3.3-LTS.sql','utf8');
@@ -31,6 +31,9 @@ try {
      body={access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'test-refresh-token',user};
     }
     else {status=400;body={error:'invalid_grant',error_description:'Invalid login credentials',msg:'Invalid login credentials'};}
+   }else if(url.pathname==='/auth/v1/verify'){
+    recoveryVerifications++;
+    body={access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'test-refresh-token',user};
    }else if(url.pathname==='/auth/v1/user'){
     if(request.method()==='PUT')passwordUpdates++;
     body=user;
@@ -79,8 +82,14 @@ try {
   if(errors.length)throw new Error(name+': '+errors.join(' | '));
   console.log('PASS browser page '+name);
  }
- await page.goto(base+'/set-password.html?onboarding=1');
+ await page.goto(base+'/set-password.html?onboarding=1#recovery_token=0123456789abcdef0123456789abcdef0123456789abcdef01234567');
+ await page.locator('#recoveryPrompt:visible').waitFor();
+ assert.equal(await page.locator('#passwordForm').isVisible(),false);
+ assert.equal(recoveryVerifications,0);
+ await page.locator('#verifyRecovery').click();
  await page.locator('#passwordForm:visible').waitFor();
+ assert.equal(recoveryVerifications,1);
+ assert.equal(await page.evaluate(()=>location.hash),'');
  assert.equal(await page.locator('#cashierSetup').isVisible(),false);
  await page.locator('#newPassword').fill('browser-password-2026');
  await page.locator('#confirmPassword').fill('different-password-2026');
