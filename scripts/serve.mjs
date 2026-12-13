@@ -9,7 +9,7 @@ export function createServer(){return http.createServer(async(req,res)=>{
   const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   const target=path.resolve(root,'.'+name+(name.endsWith('/')?'index.html':''));
   const relative=path.relative(root,target);
-  if(relative.startsWith('..') || path.isAbsolute(relative) || relative.split(/[\\/]/).some(x=>x.startsWith('.') || ['node_modules','scripts','sql','supabase','test-results','work'].includes(x))) {res.writeHead(403);res.end('Forbidden');return;}
+  if(relative.startsWith('..') || path.isAbsolute(relative) || relative.split(/[\\/]/).some(x=>(x.startsWith('.') && relative!=='.nojekyll') || ['node_modules','scripts','sql','supabase','test-results','work'].includes(x))) {res.writeHead(403);res.end('Forbidden');return;}
   const contents=await fs.readFile(target);
   res.writeHead(200,{'content-type':types[path.extname(target)]||'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(contents);
  }catch{res.writeHead(404);res.end('Not found');}

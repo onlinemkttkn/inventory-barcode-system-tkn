@@ -14,9 +14,9 @@ const CORE_ASSETS = [
   "./assets/fonts/sarabun/Sarabun-Regular.ttf",
   "./assets/fonts/sarabun/Sarabun-SemiBold.ttf",
   "./assets/icons/favicon.svg",
-  "./assets/icons/tkn-app-180.png",
-  "./assets/icons/tkn-app-192.png",
-  "./assets/icons/tkn-app-512.png",
+  "./assets/icons/tkn-premium-180-df2f13e095bc.png",
+  "./assets/icons/tkn-premium-192-3e765f919a4d.png",
+  "./assets/icons/tkn-premium-512-1f0ef82fef0e.png",
   "./assets/tkn-company-logo.png",
   "./audit-log.html",
   "./box-inspection.html",
@@ -272,7 +272,7 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) => cache.addAll(CORE_ASSETS.map(url => new Request(url, {cache:'reload'}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -297,10 +297,10 @@ function isApiRequest(url) {
     || url.pathname.includes('/functions/v1/');
 }
 
-async function networkFirst(request, cacheName, fallbackUrl) {
+async function networkFirst(request, cacheName, fallbackUrl, refresh = false) {
   const cache = await caches.open(cacheName);
   try {
-    const response = await fetch(request);
+    const response = await fetch(request, refresh ? {cache:'no-cache'} : undefined);
     if (response && response.ok) await cache.put(request, response.clone());
     return response;
   } catch (error) {
@@ -328,6 +328,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || isApiRequest(url)) return;
+
+  if (request.destination === 'manifest' || url.pathname.endsWith('/manifest.webmanifest') || /\/assets\/icons\/[^/]+\.(?:png|svg|ico)$/.test(url.pathname)) {
+    event.respondWith(networkFirst(request, STATIC_CACHE, undefined, true));
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request, PAGE_CACHE, './offline.html'));

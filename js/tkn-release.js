@@ -1,1 +1,1 @@
-globalThis.TKN_APP_VERSION="5.31.39";
+globalThis.TKN_APP_VERSION="5.31.40";
