@@ -17,6 +17,12 @@ export function syncRelease(root=fileURLToPath(new URL('../',import.meta.url))){
   }
   const manifestPath=path.join(root,'manifest.webmanifest'),manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
   manifest.version=version;const start=new URL(manifest.start_url,'https://release.invalid/');start.searchParams.set('v',version);manifest.start_url='./'+start.pathname.slice(1)+start.search;
+  const stampIcon=icon=>{
+    const ref=new URL(icon.src,'https://release.invalid/');ref.searchParams.set('v',version);
+    return {...icon,src:icon.src.split(/[?#]/)[0]+ref.search+ref.hash};
+  };
+  manifest.icons=manifest.icons.map(stampIcon);
+  for(const shortcut of manifest.shortcuts||[])shortcut.icons=(shortcut.icons||[]).map(stampIcon);
   fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
   return version;
 }
