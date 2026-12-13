@@ -101,10 +101,10 @@
   }
 
   function renderOne(element, detail, result) {
-    element.textContent = result.ok ? 'พร้อมใช้งาน' : 'ไม่พร้อม';
-    element.dataset.state = result.ok ? 'ok' : 'error';
+    element.textContent = result.ok ? (result.printer_ready===false?'เครื่องพิมพ์มีปัญหา':'เชื่อมต่อแล้ว') : 'ไม่เชื่อมต่อ';
+    element.dataset.state = result.ok && result.printer_ready!==false ? 'ok' : 'error';
     detail.textContent = result.ok
-      ? `${result.service || 'service'} · ${result.printer || '-'}`
+      ? `${result.service || 'service'} · ${result.printer || '-'}${result.printer_ready===false?` · ${result.printer_error||'Printer Error'} · คิว ${result.queued_jobs??'-'} งาน`:result.printer_ready===true?' · เครื่องพิมพ์พร้อมรับงาน':' · ยังไม่มีข้อมูลสถานะเครื่องพิมพ์'}`
       : result.error || 'เชื่อมต่อไม่ได้';
   }
 
@@ -126,13 +126,17 @@
         || result.powershell?.token_required === true;
       const tokenMissing = tokenRequired
         && !window.TKNHardware.getSessionToken();
+      const selected=result.selected==='SERVICE'?result.service:result.powershell;
+      const printerError=selected?.printer_ready===false;
       showMessage(
         tokenMissing
           ? 'พบ Hardware Service แล้ว แต่ยังไม่ได้ใส่ Hardware Security Token'
+          : printerError
+            ? `เชื่อมต่อ ${result.selected} แล้ว แต่เครื่องพิมพ์ ${selected.printer_error||'Error'} กรุณาตรวจไฟ สาย USB และกระดาษ แล้วกดตรวจสอบอีกครั้ง`
           : result.ok
-            ? `พร้อมใช้งานผ่าน ${result.selected}`
+            ? (selected?.printer_ready===true?`พร้อมใช้งานผ่าน ${result.selected}`:`เชื่อมต่อ ${result.selected} แล้ว ยังต้องตรวจสถานะเครื่องพิมพ์`)
             : 'ไม่พบ Service/Bridge — ใบเสร็จยังใช้ Browser Print ได้',
-        tokenMissing ? 'warning' : (result.ok ? 'ok' : 'warning')
+        printerError?'error':tokenMissing ? 'warning' : (result.ok ? 'ok' : 'warning')
       );
     } catch (error) {
       showMessage(error.message, 'error');

@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="./css/tkn-unified-scanner-v5-29-0.css?v=5.29.0">
   <link rel="stylesheet" href="./css/tkn-warehouse-context-v5-30-0.css?v=5.30.0">
   <link rel="stylesheet" href="./css/universal-receiving-v5-31-11.css?v=5.31.11">
-  <link rel="stylesheet" href="./css/tkn-unified-label-layout-v5-30-4.css?v=5.31.34">
-  <link rel="stylesheet" href="./css/tkn-print-platform-v5-30-4.css?v=5.30.4">
+  <link rel="stylesheet" href="./css/tkn-unified-label-layout-v5-30-4.css?v=5.31.35">
+  <link rel="stylesheet" href="./css/tkn-print-platform-v5-30-4.css?v=5.31.35">
 </head>
 <body class="tkn-auth-loading" data-required-permission="product.manage" data-loading-text="กำลังเปิดโมดูลแยกสินค้า...">
   <main class="sp-shell">
@@ -192,7 +192,7 @@
           <label class="sp-custom-label-size" hidden>สูง (มม.)<input id="labelCustomHeight" type="number" min="10" max="297" step="0.5" value="40"></label>
           <label>จำนวนต่อแถว<input id="labelColumns" type="number" min="1" max="8" step="1" value="1"></label><label>ช่องว่าง (มม.)<input id="labelGap" type="number" min="0" max="20" step="0.5" value="2"></label><label>ขอบกระดาษ (มม.)<input id="labelPageMargin" type="number" min="0" max="30" step="0.5" value="0"></label>
         </div>
-        <div class="tkn-print-checks"><label><input id="labelShowName" type="checkbox" checked> ชื่อสินค้า</label><label><input id="labelShowProductCode" type="checkbox" checked> SKU</label><label><input id="labelShowPrice" type="checkbox"> ราคาขาย</label><label><input id="labelShowBarcodeText" type="checkbox"> เลขใต้ Barcode</label></div>
+        <div data-tkn-appearance></div><div class="tkn-print-checks"><label><input id="labelShowName" type="checkbox" checked> ชื่อสินค้า</label><label><input id="labelShowProductCode" type="checkbox" checked> SKU</label><label><input id="labelShowPrice" type="checkbox"> ราคาขาย</label><label><input id="labelShowBarcodeText" type="checkbox"> เลขใต้ Barcode</label></div>
         <div class="tkn-print-actions"><button id="applyLabelSettingsBtn" type="button" class="primary">ใช้การตั้งค่าและดูตัวอย่าง</button><button id="downloadLabelsPngBtn" type="button" class="muted">ดาวน์โหลด PNG</button><button id="shareLabelsPngBtn" type="button" class="muted">แชร์ไปแอปพิมพ์</button><span id="labelSettingSummary" class="tkn-print-summary"></span><span id="labelRowPresetHint" class="tkn-print-summary"></span></div>
       </details>
       <div class="sp-actions">
@@ -245,10 +245,10 @@
   <script src="./js/tkn-product-pattern-v5-25-1.js?v=5.31.31"></script>
   <script src="./js/tkn-category-engine-v5-25-0.js?v=5.25.0"></script>
   <script src="./js/tkn-box-code-v5-25-5.js?v=5.25.5"></script>
-  <script src="./js/tkn-unified-label-layout-v5-30-4.js?v=5.31.34"></script>
-  <script src="./js/tkn-print-platform-v5-30-4.js?v=5.30.4"></script>
+  <script src="./js/tkn-unified-label-layout-v5-30-4.js?v=5.31.35"></script>
+  <script src="./js/tkn-print-platform-v5-30-4.js?v=5.31.35"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script src="./js/sort-pack-qr-v5-31-9.js?v=5.31.31"></script>
+<script src="./js/sort-pack-qr-v5-31-9.js?v=5.31.35"></script>
   <script src="./js/app-shell-v5-19.js?v=20261213-sarabun" defer></script>
   <script src="./js/marketplace-workflow-v5-31-8.js?v=5.31.8" defer></script>
   <script src="./js/universal-receiving-v5-31-11.js?v=5.31.11" defer></script>

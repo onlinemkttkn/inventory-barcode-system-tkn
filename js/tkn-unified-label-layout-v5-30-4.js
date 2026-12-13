@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '5.31.34';
+  const VERSION = '5.31.35';
   const PRESETS = Object.freeze({
     '20x10':[20,10], '30x20':[30,20], '32x25':[32,25],
     '40x20':[40,20], '40x30':[40,30], '40x70':[40,70],
@@ -30,7 +30,7 @@
     return PRESETS[preset] || fallback;
   }
 
-  function productProfile({preset='50x40', width, height, customWidth, customHeight, dpi=300}={}) {
+  function productProfile({preset='50x40', width, height, customWidth, customHeight, dpi=300, appearance}={}) {
     const resolved = width && height ? [num(width,50),num(height,40)] : sizeFor(preset,customWidth,customHeight,[50,40]);
     const w=resolved[0], h=resolved[1], short=Math.min(w,h);
 
@@ -65,10 +65,26 @@
       nameFont=clamp(short*0.215,6.2,9.6);
       nameLines=h>=35?2:1;
     }
+    const adjustment=appearance||window.TKNPrintPlatform?.getAppearanceSettings?.();
+    let adjustedToFit=false;
+    if(adjustment?.sizeMode==='manual'){
+      const requestedFont=clamp(num(adjustment.fontPx,8),4,24);
+      const maxFont=Math.max(4,(h-2*padding-qrBarcodeGap-4*contentGap-3)*96/25.4/((nameLines+2)*1.1));
+      nameFont=Math.min(requestedFont,maxFont);
+      // CSS font pixels use 96 DPI. Reserve space for text and quiet gaps before symbols.
+      const fontMm=nameFont*25.4/96;
+      const textHeight=fontMm*(nameLines+2)*1.1;
+      const available=Math.max(3,h-2*padding-textHeight-qrBarcodeGap-4*contentGap);
+      const requestedQr=clamp(num(adjustment.qrMm,12),4,100);
+      const requestedBar=clamp(num(adjustment.barcodeMm,6),2,60);
+      const factor=Math.min(1,(w-2*padding)/requestedQr,available/(requestedQr+requestedBar));
+      qr=requestedQr*factor;barcodeHeight=requestedBar*factor;
+      adjustedToFit=factor<0.999||nameFont<requestedFont;
+    }
     skuFont = nameFont;
     return {
       width:w,height:h,qr,barcodeHeight,qrBarcodeGap,contentGap,padding,
-      skuFont,nameFont,nameWeight:800,skuWeight:850,nameLines,density,dpi:num(dpi,300),
+      skuFont,nameFont,nameWeight:800,skuWeight:850,nameLines,density,dpi:num(dpi,300),adjustedToFit,
       recommendedColumns:recommendedColumns(preset,1),
       qrPx:mmToPx(qr,dpi),barcodePx:mmToPx(barcodeHeight,dpi),
     };

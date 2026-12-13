@@ -70,7 +70,8 @@ namespace TknHardwareService {
         if (path == "") path = "/";
 
         if (ctx.Request.HttpMethod == "GET" && path == "/health") {
-          Json(ctx, 200, "{\"ok\":true,\"service\":\"tkn-hardware-service\",\"version\":\"1.0.0\",\"printer\":\"" + J(config.PrinterName) + "\",\"port\":" + config.Port + "}");
+          var state=PrinterNative.GetState(config.PrinterName);
+          Json(ctx, 200, "{\"ok\":true,\"service\":\"tkn-hardware-service\",\"version\":\"1.1.0\",\"printer\":\"" + J(config.PrinterName) + "\",\"port\":" + config.Port + ",\"printer_ready\":"+(state.Ready?"true":"false")+",\"printer_status\":"+state.Status+",\"queued_jobs\":"+state.Jobs+",\"printer_error\":\""+J(state.Error)+"\"}");
           return;
         }
         if (ctx.Request.HttpMethod == "GET" && path == "/printers") {
@@ -80,6 +81,8 @@ namespace TknHardwareService {
           sb.Append("]}"); Json(ctx,200,sb.ToString()); return;
         }
         if (ctx.Request.HttpMethod == "POST" && path == "/drawer") {
+          var state=PrinterNative.GetState(config.PrinterName);
+          if(!state.Ready){Json(ctx,503,"{\"ok\":false,\"error\":\"Printer not ready: "+J(state.Error)+"\",\"printer_status\":"+state.Status+"}");return;}
           bool ok=false; int err=0;
           foreach (var cmd in config.DrawerCommands()) {
             if (PrinterNative.Send(config.PrinterName, cmd, out err)) { ok=true; break; }
@@ -88,6 +91,8 @@ namespace TknHardwareService {
           Json(ctx,200,"{\"ok\":true,\"action\":\"drawer\",\"printer\":\""+J(config.PrinterName)+"\"}"); return;
         }
         if (ctx.Request.HttpMethod == "POST" && path == "/print/raw") {
+          var state=PrinterNative.GetState(config.PrinterName);
+          if(!state.Ready){Json(ctx,503,"{\"ok\":false,\"error\":\"Printer not ready: "+J(state.Error)+"\",\"printer_status\":"+state.Status+"}");return;}
           string body; using(var sr=new StreamReader(ctx.Request.InputStream, ctx.Request.ContentEncoding ?? Encoding.UTF8)) body=sr.ReadToEnd();
           string b64=ExtractJsonString(body,"data_base64");
           if (String.IsNullOrWhiteSpace(b64)) { Json(ctx,400,"{\"ok\":false,\"error\":\"data_base64 required\"}"); return; }
@@ -140,6 +145,31 @@ namespace TknHardwareService {
   }
 
   public static class PrinterNative {
+    [StructLayout(LayoutKind.Sequential)] struct PRINTER_INFO_4 { public IntPtr Name,Server;public uint Attributes; }
+    [DllImport("winspool.Drv",EntryPoint="EnumPrintersW",SetLastError=true,CharSet=CharSet.Unicode)] static extern bool EnumPrinters(uint flags,string name,uint level,IntPtr data,uint size,out uint needed,out uint returned);
+    [StructLayout(LayoutKind.Sequential)] struct PRINTER_INFO_2 {
+      public IntPtr ServerName,PrinterName,ShareName,PortName,DriverName,Comment,Location,DevMode,SepFile,PrintProcessor,Datatype,Parameters,SecurityDescriptor;
+      public uint Attributes,Priority,DefaultPriority,StartTime,UntilTime,Status,Jobs,AveragePPM;
+    }
+    public sealed class PrinterState { public bool Ready;public uint Status,Jobs;public string Error=""; }
+    [DllImport("winspool.Drv",EntryPoint="GetPrinterW",SetLastError=true)] static extern bool GetPrinter(IntPtr h,uint level,IntPtr data,uint size,out uint needed);
+    public static PrinterState GetState(string name){
+      var state=new PrinterState();IntPtr handle;
+      if(!OpenPrinter(name,out handle,IntPtr.Zero)){state.Error="OpenPrinter Win32 "+Marshal.GetLastWin32Error();return state;}
+      try{
+        uint needed;GetPrinter(handle,2,IntPtr.Zero,0,out needed);
+        if(needed==0){state.Error="GetPrinter Win32 "+Marshal.GetLastWin32Error();return state;}
+        IntPtr data=Marshal.AllocHGlobal((int)needed);
+        try{
+          if(!GetPrinter(handle,2,data,needed,out needed)){state.Error="GetPrinter Win32 "+Marshal.GetLastWin32Error();return state;}
+          var info=(PRINTER_INFO_2)Marshal.PtrToStructure(data,typeof(PRINTER_INFO_2));state.Status=info.Status;state.Jobs=info.Jobs;
+          uint[] flags={1,2,4,8,16,64,128,4096,8192,262144,1048576,2097152,4194304,8388608};
+          string[] names={"PAUSED","ERROR","PENDING_DELETION","PAPER_JAM","PAPER_OUT","PAPER_PROBLEM","OFFLINE","NOT_AVAILABLE","NO_TONER","OUTPUT_BIN_FULL","USER_INTERVENTION","OUT_OF_MEMORY","DOOR_OPEN","SERVER_UNKNOWN"};
+          var errors=new List<string>();for(int i=0;i<flags.Length;i++)if((info.Status&flags[i])!=0)errors.Add(names[i]);
+          state.Error=String.Join(", ",errors.ToArray());state.Ready=errors.Count==0;return state;
+        }finally{Marshal.FreeHGlobal(data);}
+      }finally{ClosePrinter(handle);}
+    }
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Ansi)] public class DOCINFOA { [MarshalAs(UnmanagedType.LPStr)] public string pDocName; [MarshalAs(UnmanagedType.LPStr)] public string pOutputFile; [MarshalAs(UnmanagedType.LPStr)] public string pDataType; }
     [DllImport("winspool.Drv",EntryPoint="OpenPrinterA",SetLastError=true,CharSet=CharSet.Ansi)] static extern bool OpenPrinter(string n,out IntPtr h,IntPtr d);
     [DllImport("winspool.Drv",SetLastError=true)] static extern bool ClosePrinter(IntPtr h);
@@ -149,6 +179,12 @@ namespace TknHardwareService {
     [DllImport("winspool.Drv",SetLastError=true)] static extern bool EndPagePrinter(IntPtr h);
     [DllImport("winspool.Drv",SetLastError=true)] static extern bool WritePrinter(IntPtr h,byte[] b,int c,out int w);
     public static bool Send(string n,byte[] b,out int err){err=0;IntPtr h;if(!OpenPrinter(n,out h,IntPtr.Zero)){err=Marshal.GetLastWin32Error();return false;}try{var d=new DOCINFOA{pDocName="TKN Hardware Service",pDataType="RAW"};if(!StartDocPrinter(h,1,d)){err=Marshal.GetLastWin32Error();return false;}try{if(!StartPagePrinter(h)){err=Marshal.GetLastWin32Error();return false;}try{int w;bool ok=WritePrinter(h,b,b.Length,out w);if(!ok)err=Marshal.GetLastWin32Error();return ok&&w==b.Length;}finally{EndPagePrinter(h);}}finally{EndDocPrinter(h);}}finally{ClosePrinter(h);}}
-    public static List<string> GetInstalledPrinters(){var list=new List<string>();string key=@"Software\\Microsoft\\Windows NT\\CurrentVersion\\Devices";using(var k=Registry.CurrentUser.OpenSubKey(key)){if(k!=null)foreach(string n in k.GetValueNames())list.Add(n);}return list;}
+    public static List<string> GetInstalledPrinters(){
+      var list=new List<string>();uint needed,returned;EnumPrinters(6,null,4,IntPtr.Zero,0,out needed,out returned);if(needed==0)return list;
+      IntPtr data=Marshal.AllocHGlobal((int)needed);
+      try{if(!EnumPrinters(6,null,4,data,needed,out needed,out returned))throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        int stride=Marshal.SizeOf(typeof(PRINTER_INFO_4));for(int i=0;i<returned;i++){var info=(PRINTER_INFO_4)Marshal.PtrToStructure(IntPtr.Add(data,i*stride),typeof(PRINTER_INFO_4));list.Add(Marshal.PtrToStringUni(info.Name));}return list;
+      }finally{Marshal.FreeHGlobal(data);}
+    }
   }
 }

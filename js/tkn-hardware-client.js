@@ -136,14 +136,13 @@
       'tkn-rongta-bridge'
     );
 
+    const selected=settings.mode==='BROWSER'?'BROWSER':settings.mode==='SERVICE'?'SERVICE':settings.mode==='POWERSHELL'?'POWERSHELL':serviceResult.ok?'SERVICE':powershellResult.ok?'POWERSHELL':'BROWSER';
+    const selectedResult=selected==='SERVICE'?serviceResult:selected==='POWERSHELL'?powershellResult:null;
     return {
-      ok: serviceResult.ok || powershellResult.ok,
+      printer_ready:selectedResult?.printer_ready??null,
+      ok: Boolean(selectedResult?.ok),
       mode: settings.mode,
-      selected: serviceResult.ok
-        ? 'SERVICE'
-        : powershellResult.ok
-          ? 'POWERSHELL'
-          : 'BROWSER',
+      selected,
       service: serviceResult,
       powershell: powershellResult,
       browser_print: true,
@@ -151,6 +150,13 @@
     };
   }
 
+  function checkedEndpoint(type,baseUrl,result,action){
+    if(action!=='PRINTERS'&&result.printer_ready===false){
+      const error=new Error('Printer not ready: '+(result.printer_error||'ERROR')+' (queued jobs: '+(result.queued_jobs??'?')+')');
+      error.code='PRINTER_NOT_READY';throw error;
+    }
+    return {type,base_url:baseUrl};
+  }
   async function resolveEndpoint(action) {
     const settings = getSettings();
     if (settings.mode === 'BROWSER') {
@@ -165,7 +171,7 @@
       if (!result.ok) throw new Error(
         `Windows Service unavailable: ${result.error}`
       );
-      return {type: 'SERVICE', base_url: settings.service_url};
+      return checkedEndpoint('SERVICE',settings.service_url,result,action);
     }
 
     if (settings.mode === 'POWERSHELL') {
@@ -176,7 +182,7 @@
       if (!result.ok) throw new Error(
         `PowerShell Bridge unavailable: ${result.error}`
       );
-      return {type: 'POWERSHELL', base_url: settings.powershell_url};
+      return checkedEndpoint('POWERSHELL',settings.powershell_url,result,action);
     }
 
     const serviceResult = await probe(
@@ -184,7 +190,7 @@
       'tkn-hardware-service'
     );
     if (serviceResult.ok) {
-      return {type: 'SERVICE', base_url: settings.service_url};
+      return checkedEndpoint('SERVICE',settings.service_url,serviceResult,action);
     }
 
     const powershellResult = await probe(
@@ -192,7 +198,7 @@
       'tkn-rongta-bridge'
     );
     if (powershellResult.ok) {
-      return {type: 'POWERSHELL', base_url: settings.powershell_url};
+      return checkedEndpoint('POWERSHELL',settings.powershell_url,powershellResult,action);
     }
 
     if (action === 'PRINT' && settings.browser_print_fallback) {

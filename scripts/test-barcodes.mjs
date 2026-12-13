@@ -42,7 +42,7 @@ try{
  const appBase=(process.env.BARCODE_TEST_URL||`http://127.0.0.1:${server.address().port}`).replace(/\/$/,'');
  await page.goto(appBase+'/offline.html');
  await page.setContent(`<head><link rel="stylesheet" href="${appBase}/css/global-font.css"></head><body><h1>Barcode audit</h1><main id="samples"></main></body>`);
- for(const file of ['js/tkn-product-pattern-v5-25-1.js','js/vendor/tkn-qrcode-local-v5.16.4.js',barcodeScript,decoderScript,'js/tkn-code-download-v5-31-30.js']){
+ for(const file of ['js/tkn-product-pattern-v5-25-1.js','js/vendor/tkn-qrcode-local-v5.16.4.js',barcodeScript,decoderScript,'js/tkn-unified-label-layout-v5-30-4.js','js/tkn-print-platform-v5-30-4.js','js/tkn-code-download-v5-31-30.js']){
   if(process.env.BARCODE_TEST_URL&&file.startsWith('js/')){
    const response=await fetch(appBase+'/'+file+'?audit=20261213');if(!response.ok)throw new Error(file+' HTTP '+response.status);
    await page.addScriptTag({content:await response.text()});
@@ -52,26 +52,29 @@ try{
   const output=[];
   function crop(source,x,y,width,height){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.getContext('2d').drawImage(source,x,y,width,height,0,0,width,height);return canvas;}
   const qrReader=new ZXingBrowser.BrowserQRCodeReader(),barcodeReader=new ZXingBrowser.BrowserMultiFormatOneDReader();
+  for(const configuration of [{dpi:300,sizeMode:'auto'},{dpi:203,sizeMode:'manual',qrMm:14,barcodeMm:6,fontPx:8},{dpi:300,sizeMode:'manual',qrMm:14,barcodeMm:6,fontPx:9},{dpi:600,sizeMode:'manual',qrMm:100,barcodeMm:60,fontPx:8}]){
+  TKNPrintPlatform.saveProductSettings({dpi:configuration.dpi});TKNPrintPlatform.saveBoxSettings({dpi:configuration.dpi});TKNPrintPlatform.saveAppearanceSettings(configuration);
   for(const product of products){
    await TKNCodeDownload.openProduct({...product,name:product.product_code});
    const combined=document.querySelector('#tknCodePreview canvas');
-   const qr=crop(combined,55,105,420,420),barcode=crop(combined,520,165,combined.width-575,230);
+   const qr=crop(combined,...JSON.parse(combined.dataset.qrBounds)),barcode=crop(combined,...JSON.parse(combined.dataset.barcodeBounds));
    let qrValue,barcodeValue;
    try{qrValue=(await qrReader.decodeFromCanvas(qr)).getText();}catch(e){qrValue='DECODE_FAILED:'+e.constructor.name;}
    try{barcodeValue=(await barcodeReader.decodeFromCanvas(barcode)).getText();}catch(e){barcodeValue='DECODE_FAILED:'+e.constructor.name;}
-   output.push({sku:product.product_code,qr:qrValue,barcode:barcodeValue,width:combined.width,height:combined.height});
+   output.push({sku:product.product_code,configuration,qr:qrValue,barcode:barcodeValue,width:combined.width,height:combined.height,qrPixels:qr.width,barcodePixels:barcode.height});
    const saved=combined.cloneNode();saved.getContext('2d').drawImage(combined,0,0);saved.style.cssText='display:block;max-width:100%;height:auto;margin:16px 0';document.querySelector('#samples').append(saved);
    document.querySelector('#tknCodeDownloadDialog').close();
   }
   await TKNCodeDownload.openBox({box_code:'TKN-B-IT-A01',qr_payload:'TKN-B-IT-A01'});
   const boxCanvas=document.querySelector('#tknCodePreview canvas');
-  output.push({box:'TKN-B-IT-A01',qr:(await qrReader.decodeFromCanvas(crop(boxCanvas,55,105,420,420))).getText(),barcode:(await barcodeReader.decodeFromCanvas(crop(boxCanvas,520,165,625,230))).getText()});
+  output.push({box:'TKN-B-IT-A01',configuration,qr:(await qrReader.decodeFromCanvas(crop(boxCanvas,...JSON.parse(boxCanvas.dataset.qrBounds)))).getText(),barcode:(await barcodeReader.decodeFromCanvas(crop(boxCanvas,...JSON.parse(boxCanvas.dataset.barcodeBounds)))).getText()});
   const boxCopy=boxCanvas.cloneNode();boxCopy.getContext('2d').drawImage(boxCanvas,0,0);boxCopy.style.cssText='display:block;max-width:100%;height:auto;margin:16px 0';document.querySelector('#samples').append(boxCopy);
-  document.querySelector('#tknCodeDownloadDialog').close();return output;
+  document.querySelector('#tknCodeDownloadDialog').close();
+  }return output;
  },cases);
  await page.screenshot({path:'test-results/barcode-audit-samples.png',fullPage:true});
  console.log(JSON.stringify(results));
  for(const result of results){const expected=result.sku||result.box;assert.equal(result.barcode,expected);assert.equal(result.qr,result.sku?'TKN-P-'+expected:expected);}
- fs.writeFileSync('test-results/barcodes.json',JSON.stringify({status:'passed',base:appBase,productCases:cases.length,boxCases:1,decodedImages:results.length*2,results,physicalScannerTested:false},null,2));
+ fs.writeFileSync('test-results/barcodes.json',JSON.stringify({status:'passed',base:appBase,productCases:cases.length,boxCases:1,configurations:4,decodedImages:results.length*2,results,physicalScannerTested:false},null,2));
  console.log(`PASS ${results.length*2} generated QR/Code128 images decode to the expected product/box identities`);
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
