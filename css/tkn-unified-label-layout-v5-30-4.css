@@ -5,7 +5,7 @@
   --tkn-label-name-lines:2;--tkn-label-name-weight:800;--tkn-label-sku-weight:850;
 }
 .tkn-label-product{
-  box-sizing:border-box!important;width:var(--tkn-label-w);height:var(--tkn-label-h);
+  box-sizing:border-box!important;width:var(--tkn-label-w)!important;height:var(--tkn-label-h)!important;min-height:var(--tkn-label-h)!important;
   padding:var(--tkn-label-padding)!important;background:#fff!important;color:#000!important;
   display:grid!important;grid-template-rows:auto auto auto minmax(0,auto) auto!important;
   grid-template-columns:1fr!important;align-content:center!important;justify-items:center!important;
@@ -51,8 +51,16 @@
 .tkn-label-product .sp-label-qr-status{position:absolute;inset:auto 1mm 1mm;z-index:2}
 .tkn-label-product .barcode-holder,.tkn-label-product .qr-holder{flex:none!important;min-width:0!important}
 @media print{
+  #printSheet{display:grid!important;grid-template-columns:repeat(var(--label-columns,1),var(--tkn-label-w))!important;gap:var(--label-gap,2mm)!important;width:max-content!important;min-height:0!important;padding:0!important;justify-content:start!important}
+  #printSheet .product-label{break-after:auto!important;page-break-after:auto!important}
+  #labelPreview{grid-template-columns:repeat(var(--label-cols,1),var(--tkn-label-w))!important;gap:var(--label-gap,2mm)!important}
+  .history-print-overlay{grid-template-columns:repeat(var(--box-print-cols,1),var(--tkn-label-w));gap:var(--box-label-gap,2mm)}
+  body[data-print-target="box-history-qr"] .history-print-overlay{display:grid!important;position:static!important}
+  .history-print-overlay canvas.tkn-label-qr{width:var(--tkn-label-qr)!important;height:var(--tkn-label-qr)!important}
   .tkn-label-product{border:0!important;border-radius:0!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important}
 }
+#printSheet{display:grid;grid-template-columns:repeat(var(--label-columns,1),var(--tkn-label-w));gap:var(--label-gap,2mm);width:max-content;max-width:none;padding:0;min-height:0}
+#finalBoxQr,#boxBatchQrPreview{gap:var(--box-label-gap,2mm)!important}
 
 /* v5.30.4 compact guards: small labels must stay scannable and never overlap */
 [data-tkn-label-density="compact"] .tkn-label-product{

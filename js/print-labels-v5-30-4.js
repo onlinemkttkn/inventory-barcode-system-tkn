@@ -72,10 +72,6 @@ function saveSettings() {
     columnsMode: el.labelColumns.dataset.userEdited==='1' ? 'manual' : 'recommended',
     labelGap: el.labelGap.value,
     pageMargin: el.pageMargin.value,
-    qrSize: el.qrSize.value,
-    barcodeHeight: el.barcodeHeight.value,
-    labelFontSize: el.labelFontSize.value,
-    fontSizeMode: el.labelFontSize.dataset.userEdited === '1' ? 'manual' : 'auto'
   };
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
   window.TKNPrintPlatform?.saveProductSettings?.({
@@ -92,9 +88,10 @@ function loadSettings() {
     const data={...legacy,paperPreset:shared.preset||legacy.paperPreset,printerMode:shared.printerMode||legacy.printerMode||'AUTO',dpi:shared.dpi||legacy.dpi||300,customWidth:shared.customWidth??legacy.customWidth,customHeight:shared.customHeight??legacy.customHeight,labelColumns:shared.columns??legacy.labelColumns,columnsMode:shared.columnsMode||legacy.columnsMode||'recommended',labelGap:shared.gap??legacy.labelGap,pageMargin:shared.pageMargin??legacy.pageMargin,codeMode:shared.codeMode||legacy.codeMode,conciseName:shared.conciseName??legacy.conciseName,showName:shared.showName??legacy.showName,showPrice:shared.showPrice??legacy.showPrice,showProductCode:shared.showProductCode??legacy.showProductCode,showBarcodeText:shared.showBarcodeText??legacy.showBarcodeText};
     Object.entries(data).forEach(([key,value])=>{const node=el[key];if(!node||value==null)return;if(node.type==='checkbox')node.checked=Boolean(value);else node.value=String(value)});
     if(el.printerDpi)el.printerDpi.value=String(data.dpi||300);
-    el.labelFontSize.dataset.userEdited = data.fontSizeMode === 'manual' ? '1' : '';
+    if(el.paperPreset.value==='')el.paperPreset.value=String(shared.preset).toLowerCase()==='custom'?'custom':'label58';
   } catch(error){console.warn('ข้ามการตั้งค่าฉลากเดิม:',error)}
   el.barcodeSource.value='product_code';
+  updatePrintPageStyle();
 }
 
 function message(node, text, type = "") {
@@ -380,15 +377,14 @@ function presetConfig() {
   const physical = window.TKNLabelLayout?.sizeFor?.(preset, customWidth, customHeight, [58,38])
     || [preset === 'custom' ? customWidth : base.pageWidth, preset === 'custom' ? customHeight : base.pageHeight];
   const profile = window.TKNLabelLayout?.productProfile?.({
-    preset, width: physical[0], height: physical[1], customWidth, customHeight, dpi: Number(el.printerDpi?.value || 300),
-    skuFont: el.labelFontSize.dataset.userEdited === '1' ? Number(el.labelFontSize.value) : undefined
+    preset, width: physical[0], height: physical[1], customWidth, customHeight, dpi: Number(el.printerDpi?.value || 300)
   });
   const qrDefault = profile?.qrPx || base.qrBoth;
   const barcodeDefault = profile?.barcodePx || base.barcodeBothHeight;
   return {
     ...base,
-    pageWidth: preset === 'custom' ? customWidth : base.pageWidth,
-    pageHeight: preset === 'custom' ? customHeight : base.pageHeight,
+    pageWidth: physical[0],
+    pageHeight: physical[1],
     labelWidth: physical[0], labelHeight: physical[1], profile,
     qrOnly: profile ? qrDefault : numberSetting(el.qrSize, qrDefault, 28, 420),
     qrBoth: profile ? qrDefault : numberSetting(el.qrSize, qrDefault, 28, 420),
@@ -424,8 +420,9 @@ function updatePrintPageStyle() {
   }
 
   const margin = numberSetting(el.pageMargin, 0, 0, 30);
-  const columns = Math.round(numberSetting(el.labelColumns, 1, 1, 8));
   const gap = numberSetting(el.labelGap, 2, 0, 20);
+  const columns = window.TKNPrintPlatform.fitColumns({preset,printerMode:el.printerMode?.value,columns:Math.round(numberSetting(el.labelColumns,1,1,8)),gap,pageMargin:margin},cfg.labelWidth);
+  el.labelColumns.value=String(columns);
   el.printSheet.style.setProperty('--label-width', `${cfg.pageWidth}mm`);
   el.printSheet.style.setProperty('--label-height', `${cfg.pageHeight}mm`);
   el.printSheet.style.setProperty('--label-columns', String(columns));
@@ -434,15 +431,12 @@ function updatePrintPageStyle() {
   el.printSheet.style.setProperty('--label-font-size', `${cfg.fontSize}px`);
   if (cfg.profile) {
     window.TKNLabelLayout?.applyProductVars?.(el.printSheet, cfg.profile);
-    if (el.qrSize) el.qrSize.value = String(cfg.qrBoth);
-    if (el.barcodeHeight) el.barcodeHeight.value = String(cfg.barcodeBothHeight);
-    if (el.labelFontSize) el.labelFontSize.value = String(Math.round(cfg.fontSize));
   }
 
   const printerMode=el.printerMode?.value||'AUTO';
-  const resolvedMode=window.TKNPrintPlatform?.resolvePrintMode?.({printerMode,columns,pageMargin:margin},cfg.labelWidth)||(columns===1?'ROLL':'SHEET');
+  const resolvedMode=window.TKNPrintPlatform?.resolvePrintMode?.({preset,printerMode,columns,gap,pageMargin:margin},cfg.labelWidth)||(columns===1?'ROLL':'SHEET');
   const rollWidth=window.TKNPrintPlatform?.rowPhysicalWidth?.({columns,gap,pageMargin:margin},cfg.labelWidth) || (columns*cfg.labelWidth+Math.max(0,columns-1)*gap+2*margin);
-  style.textContent=resolvedMode==='SHEET'||preset.startsWith('a4-')?`@page{size:A4 portrait;margin:${margin}mm}`:`@page{size:${rollWidth}mm ${cfg.labelHeight}mm;margin:${margin}mm}`;
+  style.textContent=resolvedMode==='SHEET'||preset.startsWith('a4-')?`@page{size:A4 portrait;margin:${margin}mm}`:`@page{size:${rollWidth}mm ${cfg.labelHeight+2*margin}mm;margin:${margin}mm}`;
 }
 
 async function waitForPrintReady() {
@@ -599,7 +593,7 @@ function createLabel(product) {
     try {
       JsBarcode(svg, value, {
         format:"CODE128", displayValue:false,
-        width:cfg.barcodeWidth, height:cfg.barcodeBothHeight, margin:0,
+        width:2, height:cfg.barcodeBothHeight, margin:10,
         fontSize:Math.max(6,cfg.fontSize-1), background:"#ffffff", lineColor:"#000000",
       });
     } catch (error) {
@@ -679,11 +673,14 @@ el.labelColumns.addEventListener('change',()=>{
 [
   el.codeMode,el.barcodeSource,el.conciseName,el.showName,el.showPrice,el.showProductCode,el.showBarcodeText,
   el.customWidth,el.customHeight,el.labelGap,el.pageMargin,el.qrSize,el.barcodeHeight,el.labelFontSize
-].forEach((node)=>node.addEventListener('change',()=>{
-  if (node === el.labelFontSize) node.dataset.userEdited = '1';
+].filter(Boolean).forEach((node)=>node.addEventListener('change',()=>{
   syncCodeModeUi();saveSettings();if(queue.size)renderLabels();
 }));
 
+window.TKNPrintPlatform?.onSettingsChange('product',reason=>{
+  if(reason==='storage'){loadSettings();syncCodeModeUi();}
+  updatePrintPageStyle();if(queue.size)void renderLabels();
+});
 init();
 
 
@@ -693,7 +690,7 @@ async function renderPrintSheetToBlob() {
 
   const canvas = await html2canvas(el.printSheet, {
     backgroundColor: "#ffffff",
-    scale: 3,
+    scale: Number(el.printerDpi?.value||300)/96,
     useCORS: true
   });
 

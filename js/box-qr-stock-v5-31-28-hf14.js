@@ -894,8 +894,7 @@
     const settings = S.printSettings || DEFAULT_BOX_PRINT_SETTINGS;
     const profile = boxLabelProfile(settings.preset, settings.customWidth, settings.customHeight);
     const printMode=window.TKNPrintPlatform?.resolvePrintMode?.(settings,profile.width)||(settings.printerMode==="AUTO"?(Number(settings.columns||1)===1?"ROLL":"SHEET"):settings.printerMode);
-    const maxSheetColumns = Math.max(1, Math.floor(200 / profile.width));
-    const columns = printMode === "ROLL" ? 1 : Math.min(Number(settings.columns || 1), maxSheetColumns, 5);
+    const columns = window.TKNPrintPlatform.fitColumns(settings,profile.width);
     settings.columns = columns;
     $("boxLabelColumns").value = String(columns);
 
@@ -907,6 +906,7 @@
       host.style.setProperty("--box-label-h", `${profile.height}mm`);
       host.style.setProperty("--box-qr-mm", `${qrSize}mm`);
       host.style.setProperty("--box-print-cols", String(columns));
+      host.style.setProperty('--box-label-gap',`${settings.gap}mm`);
       if(productProfile) window.TKNLabelLayout?.applyProductVars?.(host,productProfile);
     }
     document.body.dataset.boxPrintMode = printMode;
@@ -919,7 +919,7 @@
       document.head.appendChild(style);
     }
     const rollWidth=window.TKNPrintPlatform?.rowPhysicalWidth?.(settings,profile.width)||(columns*profile.width+Math.max(0,columns-1)*Number(settings.gap||0)+2*Number(settings.pageMargin||0));
-    style.textContent=printMode==='ROLL'?`@page{size:${rollWidth}mm ${profile.height}mm;margin:${Number(settings.pageMargin||0)}mm}`:`@page{size:A4 portrait;margin:${Number(settings.pageMargin||0)}mm}`;
+    style.textContent=printMode==='ROLL'?`@page{size:${rollWidth}mm ${profile.height+2*Number(settings.pageMargin||0)}mm;margin:${Number(settings.pageMargin||0)}mm}`:`@page{size:A4 portrait;margin:${Number(settings.pageMargin||0)}mm}`;
 
     $("boxPrintSettingSummary").textContent = `${printMode === "ROLL" ? "DT ม้วน" : "กระดาษแผ่น"} · ${profile.width} × ${profile.height} มม. · ${columns} ดวง/แถว · ${settings.copies} สำเนา · ${settings.dpi} DPI`;
     if(persist){window.TKNPrintPlatform?.saveBoxSettings?.(settings);save(false);}
@@ -927,7 +927,7 @@
     if (redraw && batchQrRows.length) void drawBatchBoxQr();
   }
 
-  function fillBoxPrintSettingInputs(){const shared=window.TKNPrintPlatform?.getBoxSettings?.()||{},settings={...DEFAULT_BOX_PRINT_SETTINGS,...(S.printSettings||{}),...shared};S.printSettings=settings;$('boxPrinterMode').value=settings.printerMode;$('boxPrinterDpi').value=String(settings.dpi);$('boxLabelSizePreset').value=[...$('boxLabelSizePreset').options].some(o=>o.value===settings.preset)?settings.preset:'label58';$('boxLabelCustomWidth').value=settings.customWidth;$('boxLabelCustomHeight').value=settings.customHeight;$('boxLabelColumns').value=settings.columns;$('boxLabelCopies').value=settings.copies;$('boxLabelGap').value=settings.gap??2;$('boxPageMargin').value=settings.pageMargin??0;$('boxCodeMode').value=settings.codeMode||'both';$('boxLabelShowDetails').checked=settings.showDetails!==false;$('boxShowBarcodeText').checked=Boolean(settings.showBarcodeText);document.querySelectorAll('.box-custom-label-size').forEach(field=>{field.hidden=$('boxLabelSizePreset').value!=='CUSTOM'});applyBoxPrintSettings(false,false);}
+  function fillBoxPrintSettingInputs(){const shared=window.TKNPrintPlatform?.getBoxSettings?.()||{},settings={...DEFAULT_BOX_PRINT_SETTINGS,...(S.printSettings||{}),...shared};S.printSettings=settings;$('boxPrinterMode').value=settings.printerMode;$('boxPrinterDpi').value=String(settings.dpi);$('boxLabelSizePreset').value=[...$('boxLabelSizePreset').options].find(o=>o.value.toLowerCase()===String(settings.preset).toLowerCase())?.value||'label58';$('boxLabelCustomWidth').value=settings.customWidth;$('boxLabelCustomHeight').value=settings.customHeight;$('boxLabelColumns').value=settings.columns;$('boxLabelCopies').value=settings.copies;$('boxLabelGap').value=settings.gap??2;$('boxPageMargin').value=settings.pageMargin??0;$('boxCodeMode').value=settings.codeMode||'both';$('boxLabelShowDetails').checked=settings.showDetails!==false;$('boxShowBarcodeText').checked=Boolean(settings.showBarcodeText);document.querySelectorAll('.box-custom-label-size').forEach(field=>{field.hidden=$('boxLabelSizePreset').value!=='CUSTOM'});applyBoxPrintSettings(false,false);}
 
   async function drawFinalBoxQr() {
     const host = $("finalBoxQr");
@@ -942,7 +942,7 @@
         ?? Promise.resolve(Boolean(window.QRCode?.toCanvas || window.TKNQR?.toCanvas)));
       const toCanvas = window.QRCode?.toCanvas || window.TKNQR?.toCanvas;
       if (!ready || typeof toCanvas !== "function") throw new Error("ไม่พบระบบสร้าง QR ในเครื่อง");
-      await Promise.all([...host.querySelectorAll('canvas')].map(canvas=>toCanvas(canvas,S.box.id,{width:420,margin:1,errorCorrectionLevel:'M'})));for(const svg of host.querySelectorAll('.box-code-barcode')){if(typeof window.JsBarcode!=='function')throw new Error('ระบบ Barcode ยังไม่พร้อม');window.JsBarcode(svg,S.box.id,{format:'CODE128',displayValue:false,margin:0,width:1,height:34,background:'#fff',lineColor:'#000'});}
+      await Promise.all([...host.querySelectorAll('canvas')].map(canvas=>toCanvas(canvas,S.box.id,{width:window.TKNLabelLayout.productProfile(S.printSettings).qrPx,margin:4,errorCorrectionLevel:'M'})));for(const svg of host.querySelectorAll('.box-code-barcode')){if(typeof window.JsBarcode!=='function')throw new Error('ระบบ Barcode ยังไม่พร้อม');window.JsBarcode(svg,S.box.id,{format:'CODE128',displayValue:false,margin:10,width:2,height:window.TKNLabelLayout.productProfile(S.printSettings).barcodePx,background:'#fff',lineColor:'#000'});}
     } catch (error) {
       host.insertAdjacentHTML("beforeend", `<em>สร้าง QR ไม่สำเร็จ: ${esc(error.message)}</em>`);
     }
@@ -970,9 +970,9 @@
       await Promise.all([...host.querySelectorAll('.box-batch-item')].map(async wrapper => {
         const codeValue=wrapper.dataset.batchCode;
         const canvas=wrapper.querySelector('canvas');
-        if(canvas) await toCanvas(canvas,codeValue,{width:420,margin:1,errorCorrectionLevel:'M'});
+        if(canvas) await toCanvas(canvas,codeValue,{width:window.TKNLabelLayout.productProfile(S.printSettings).qrPx,margin:4,errorCorrectionLevel:'M'});
         const svg=wrapper.querySelector('.box-code-barcode');
-        if(svg){if(typeof window.JsBarcode!=='function') throw new Error('ระบบ Barcode ยังไม่พร้อม');window.JsBarcode(svg,codeValue,{format:'CODE128',displayValue:false,margin:0,width:1,height:34,background:'#fff',lineColor:'#000'});}
+        if(svg){if(typeof window.JsBarcode!=='function') throw new Error('ระบบ Barcode ยังไม่พร้อม');window.JsBarcode(svg,codeValue,{format:'CODE128',displayValue:false,margin:10,width:2,height:window.TKNLabelLayout.productProfile(S.printSettings).barcodePx,background:'#fff',lineColor:'#000'});}
       }));
       return true;
     } catch(error) {
@@ -1261,11 +1261,16 @@
       if (error) throw error;
       const overlay = document.createElement('div');
       overlay.className='history-print-overlay';
-      overlay.innerHTML=`<article class="box-qr-label"><strong class="box-code">${esc(BOX_CODE.shortCode(history.box_code)||history.box_code)}</strong><canvas></canvas><span class="box-category">${esc(history.category_text||"")} ${history.zone_code?`· โซน ${esc(history.zone_code)}`:""}</span><small>${integer(history.sku_count)} SKU · ${integer(history.total_quantity)} ชิ้น</small></article>`;
+      applyBoxPrintSettings(false,false);
+      window.TKNLabelLayout.applyProductVars(overlay,window.TKNLabelLayout.productProfile(settings));
+      overlay.style.setProperty('--box-print-cols',String(settings.columns));
+      overlay.style.setProperty('--box-label-gap',`${settings.gap}mm`);
+      overlay.innerHTML=Array.from({length:Math.max(1,Number(settings.copies||1))},()=>`<article class="box-qr-label tkn-label-product">${settings.codeMode!=='barcode'?'<canvas class="tkn-label-qr"></canvas>':''}${settings.codeMode!=='qr'?'<div class="tkn-label-barcode-holder"><svg class="tkn-label-barcode"></svg></div>':''}<strong class="box-code tkn-label-sku">${esc(BOX_CODE.shortCode(history.box_code)||history.box_code)}</strong>${settings.showDetails?`<span class="box-category tkn-label-name">${esc(history.category_text||'')} · ${integer(history.sku_count)} SKU · ${integer(history.total_quantity)} ชิ้น</span>`:''}</article>`).join('');
       document.body.appendChild(overlay);
       const toCanvas = window.QRCode?.toCanvas || window.TKNQR?.toCanvas;
       if (typeof toCanvas !== 'function') throw new Error('ไม่พบระบบสร้าง QR');
-      await toCanvas(overlay.querySelector('canvas'),history.qr_payload||history.box_code,{width:420,margin:1,errorCorrectionLevel:'M'});
+      for(const canvas of overlay.querySelectorAll('canvas'))await toCanvas(canvas,history.box_code,{width:window.TKNLabelLayout.productProfile(settings).qrPx,margin:4,errorCorrectionLevel:'M'});
+      for(const svg of overlay.querySelectorAll('svg'))window.JsBarcode(svg,history.box_code,{format:'CODE128',displayValue:false,margin:10,width:2,height:window.TKNLabelLayout.productProfile(settings).barcodePx});
       document.body.dataset.printTarget='box-history-qr';
       const cleanup=()=>{delete document.body.dataset.printTarget;overlay.remove();void loadBoxHistory();};
       window.addEventListener('afterprint',cleanup,{once:true});
@@ -1432,6 +1437,10 @@
     bind('applyBoxPrintSettingsBtn','click',()=>applyBoxPrintSettings(true,true));bind('downloadBoxPngBtn','click',async()=>{try{await drawFinalBoxQr();await window.TKNPrintPlatform.downloadPng($('finalBoxQr'),'tkn-box-label.png')}catch(error){msg(error.message||'สร้าง PNG ไม่สำเร็จ','error')}});bind('shareBoxPngBtn','click',async()=>{try{await drawFinalBoxQr();await window.TKNPrintPlatform.sharePng($('finalBoxQr'),'tkn-box-label.png')}catch(error){msg(error.message||'แชร์ PNG ไม่สำเร็จ','error')}});
   }
 
+  window.TKNPrintPlatform?.onSettingsChange('box',reason=>{
+    if(reason==='storage')fillBoxPrintSettingInputs();
+    applyBoxPrintSettings(false,true);
+  });
   async function initializePage() {
     try {
       if (!window.TKNAuthGuard) throw new Error("ไม่พบระบบตรวจสอบสิทธิ์ กรุณาตรวจว่า js/auth-guard.js ถูกอัปโหลดครบ");

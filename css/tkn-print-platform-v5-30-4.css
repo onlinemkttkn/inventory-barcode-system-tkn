@@ -1,4 +1,5 @@
 /* TKN v5.30.3 shared print controls */
+.tkn-appearance{grid-column:1/-1}.tkn-appearance p{font-size:14px;line-height:1.5;color:#475569}.tkn-appearance button{padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:white;cursor:pointer}.tkn-appearance input:disabled{background:#edf0f4;color:#64748b}.tkn-appearance input,.tkn-appearance select{font-size:16px}
 .tkn-print-standard{border:1px solid #d9e2ee;border-radius:14px;background:#f8fafc;padding:14px;margin:12px 0}
 .tkn-print-standard>summary{font-weight:900;cursor:pointer;color:#172033}.tkn-print-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 .tkn-print-grid label{display:grid;gap:6px;font-weight:750;font-size:13px}.tkn-print-grid input,.tkn-print-grid select{width:100%;min-height:40px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff}

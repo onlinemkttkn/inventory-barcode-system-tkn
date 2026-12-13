@@ -24,8 +24,8 @@
   <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.19.0">
   <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=20261213-sarabun">
   <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.20.4">
-  <link rel="stylesheet" href="./css/tkn-unified-label-layout-v5-30-4.css?v=5.31.34">
-  <link rel="stylesheet" href="./css/tkn-print-platform-v5-30-4.css?v=5.30.4">
+  <link rel="stylesheet" href="./css/tkn-unified-label-layout-v5-30-4.css?v=5.31.35">
+  <link rel="stylesheet" href="./css/tkn-print-platform-v5-30-4.css?v=5.31.35">
 </head>
 <body class="tkn-print-layout tkn-auth-loading" data-required-permission="inventory.view" data-loading-text="กำลังตรวจสอบสิทธิ์พิมพ์ป้ายสินค้า...">
   <main class="app">
@@ -120,10 +120,8 @@
               <label class="field">จำนวนต่อแถว<input id="labelColumns" type="number" min="1" max="8" step="1" value="1"></label>
               <label class="field">ช่องว่าง (มม.)<input id="labelGap" type="number" min="0" max="20" step="0.5" value="2"></label>
               <label class="field">ขอบกระดาษ (มม.)<input id="pageMargin" type="number" min="0" max="30" step="0.5" value="0"></label>
-              <label class="field">ขนาด QR — อัตโนมัติจากมาตรฐานกลาง<input id="qrSize" type="number" min="28" max="420" step="1" value="148" disabled></label>
-              <label class="field">ความสูง Barcode — อัตโนมัติจากมาตรฐานกลาง<input id="barcodeHeight" type="number" min="12" max="180" step="1" value="70" disabled></label>
-              <label class="field">ขนาดตัวอักษร SKU (px) — เท่ากับชื่อสินค้า<input id="labelFontSize" type="number" min="4" max="24" step="0.1" value="8" disabled></label>
             </div>
+            <div data-tkn-appearance></div>
           </details>
           <p id="rowPresetHint" class="message">เลือก Preset แล้วระบบจะใส่จำนวนต่อแถวที่แนะนำให้อัตโนมัติ และยังแก้จำนวนเองได้ภายหลัง</p>
           <p class="message success">QR ใช้ค่า TKN-P-SKU และ Barcode ใช้ SKU ของล็อตเดียวกัน พร้อมต้นทุนแฝง เพื่อให้ทุกหน้าสแกนรหัสมาตรฐานเดียว</p>
@@ -183,9 +181,9 @@
 <script src="./js/supabase-config.js?v=clean-1"></script>
   <script src="./js/auth-guard.js?v=3.6.11"></script>
   <script src="./js/tkn-product-pattern-v5-25-1.js?v=5.31.31"></script>
-  <script src="./js/tkn-unified-label-layout-v5-30-4.js?v=5.31.34"></script>
-  <script src="./js/tkn-print-platform-v5-30-4.js?v=5.30.4"></script>
-  <script src="./js/print-labels-v5-30-4.js?v=5.31.32"></script>
+  <script src="./js/tkn-unified-label-layout-v5-30-4.js?v=5.31.35"></script>
+  <script src="./js/tkn-print-platform-v5-30-4.js?v=5.31.35"></script>
+  <script src="./js/print-labels-v5-30-4.js?v=5.31.35"></script>
   <script src="./js/tkn-safe-back.js?v=5.25.9"></script>
   <script src="./js/app-shell-v5-19.js?v=20261213-sarabun" defer></script>
   <script src="./js/ui-refinement-v5-20-4.js?v=5.25.9" defer></script>

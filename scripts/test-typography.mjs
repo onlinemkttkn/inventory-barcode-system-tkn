@@ -25,4 +25,14 @@ try{
   assert.match(current.font,/Sarabun/);assert.equal(current.fontSize,profile.nameFont);assert.equal(current.fits,true);
  }
  console.log('PASS all six local Sarabun faces and unchanged physical label dimensions/font sizes on screen and in print');
+ const grid=await page.evaluate(()=>{
+  document.body.innerHTML='<section id="printSheet">'+Array.from({length:4},()=>'<article class="tkn-label-product"><b class="tkn-label-sku">SKU-001</b><span class="tkn-label-name">สินค้า</span></article>').join('')+'</section>';
+  const sheet=document.querySelector('#printSheet');sheet.style.setProperty('--label-columns','2');sheet.style.setProperty('--label-gap','3mm');
+  TKNLabelLayout.applyProductVars(sheet,TKNLabelLayout.productProfile({preset:'50x40',appearance:{sizeMode:'manual',qrMm:10,barcodeMm:4,fontPx:9}}));
+  const boxes=[...sheet.children].map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});
+  return {boxes,font:getComputedStyle(sheet.querySelector('.tkn-label-sku')).fontSize};
+ });
+ assert.equal(grid.font,'9px');assert.ok(Math.abs(grid.boxes[1].x-grid.boxes[0].x-53*96/25.4)<1);
+ assert.ok(Math.abs(grid.boxes[2].y-grid.boxes[0].y-43*96/25.4)<1);
+ console.log('PASS print media honors adjustable fonts, two physical columns and the configured 3 mm gap');
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

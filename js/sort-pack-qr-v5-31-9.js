@@ -1173,8 +1173,8 @@
       if (!item) return;
       try {
         const dpi=Math.max(203,Number(state.labelSettings?.dpi)||300),pixelSize=Math.min(2048,Math.max(96,Math.round((Number(state.labelSettings?.qr||20)/25.4)*dpi)));ensureLotSku(item);
-        if(canvas){if(!ready||typeof toCanvas!=='function')throw new Error('ระบบ QR ยังไม่พร้อม');await toCanvas(canvas,PATTERN?.qrValue?.(item.sku)||`TKN-P-${item.sku}`,{width:pixelSize,margin:1,errorCorrectionLevel:'M'});}
-        if(barcodeSvg){if(typeof window.JsBarcode!=='function')throw new Error('ระบบ Barcode ยังไม่พร้อม');const barcodeValue=PATTERN?.barcodeValue?.(item.sku)||String(item.sku||'').trim();if(!barcodeValue)throw new Error('สินค้าไม่มี Barcode หรือ SKU');const barWidth=barcodeValue.length>24?.65:barcodeValue.length>16?.85:1.15;window.JsBarcode(barcodeSvg,barcodeValue,{format:'CODE128',displayValue:false,margin:0,width:barWidth,height:Math.max(18,Number(state.labelSettings?.barcodePx||window.TKNLabelLayout?.mmToPx?.(state.labelSettings?.barcodeHeight||6,state.labelSettings?.dpi||300)||34)),background:'#fff',lineColor:'#000'});}
+        if(canvas){if(!ready||typeof toCanvas!=='function')throw new Error('ระบบ QR ยังไม่พร้อม');await toCanvas(canvas,PATTERN?.qrValue?.(item.sku)||`TKN-P-${item.sku}`,{width:pixelSize,margin:4,errorCorrectionLevel:'M'});}
+        if(barcodeSvg){if(typeof window.JsBarcode!=='function')throw new Error('ระบบ Barcode ยังไม่พร้อม');const barcodeValue=PATTERN?.barcodeValue?.(item.sku)||String(item.sku||'').trim();if(!barcodeValue)throw new Error('สินค้าไม่มี Barcode หรือ SKU');const barWidth=2;window.JsBarcode(barcodeSvg,barcodeValue,{format:'CODE128',displayValue:false,margin:10,width:barWidth,height:Math.max(18,Number(state.labelSettings?.barcodePx||window.TKNLabelLayout?.mmToPx?.(state.labelSettings?.barcodeHeight||6,state.labelSettings?.dpi||300)||34)),background:'#fff',lineColor:'#000'});}
         if (status) { status.textContent = ''; status.hidden = true; }
       } catch (error) {
         console.warn('สร้าง QR สินค้าไม่สำเร็จ:', error);
@@ -1186,7 +1186,7 @@
   function labelProfile(preset, customWidth, customHeight) {
     const unified = window.TKNLabelLayout;
     if (unified?.productProfile) {
-      return unified.productProfile({ preset, customWidth, customHeight, dpi: Number(state.labelSettings?.dpi) || 300 });
+      return unified.productProfile({ preset, customWidth, customHeight, dpi: Number($('labelPrinterDpi')?.value || state.labelSettings?.dpi) || 300 });
     }
     if (preset !== 'CUSTOM') return LABEL_PROFILES[preset] || LABEL_PROFILES['50x40'];
     const width = Math.max(20, Math.min(120, numberValue(customWidth, 50)));
@@ -1226,10 +1226,8 @@
     const height = profile.height;
     const qr = profile.qr;
     Object.assign(state.labelSettings, profile);
-    const printMode = settings.printerMode === 'AUTO' ? (Number(settings.columns || 1) === 1 ? 'ROLL' : 'SHEET') : settings.printerMode;
-    const requestedColumns = Math.max(1, Number(settings.columns || 1));
-    const maxSheetColumns = Math.max(1, Math.floor(200 / width));
-    const effectiveColumns = printMode === 'ROLL' ? 1 : Math.min(requestedColumns, maxSheetColumns, 5);
+    const printMode = window.TKNPrintPlatform.resolvePrintMode(settings,width);
+    const effectiveColumns = window.TKNPrintPlatform.fitColumns(settings,width);
     settings.columns = effectiveColumns;
     if ($('labelColumns')) $('labelColumns').value = String(effectiveColumns);
     const grid = $('labelPreview');
@@ -1256,12 +1254,12 @@
       document.head.appendChild(printStyle);
     }
     const rollWidth=window.TKNPrintPlatform?.rowPhysicalWidth?.(settings,width)||(Number(settings.columns||1)*width+Math.max(0,Number(settings.columns||1)-1)*Number(settings.gap||0)+2*Number(settings.pageMargin||0));
-    printStyle.textContent=printMode==='ROLL'?`@page{size:${rollWidth}mm ${height}mm;margin:${Number(settings.pageMargin||0)}mm}`:`@page{size:A4 portrait;margin:${Number(settings.pageMargin||0)}mm}`;
+    printStyle.textContent=printMode==='ROLL'?`@page{size:${rollWidth}mm ${height+2*Number(settings.pageMargin||0)}mm;margin:${Number(settings.pageMargin||0)}mm}`:`@page{size:A4 portrait;margin:${Number(settings.pageMargin||0)}mm}`;
     if ($('labelSettingSummary')) $('labelSettingSummary').textContent = `${printMode === 'ROLL' ? 'DT ม้วน' : 'กระดาษแผ่น'} · ${width} × ${height} มม. · ${effectiveColumns} ดวง/แถว · ${settings.dpi || 300} DPI`;
     if(save){window.TKNPrintPlatform?.saveProductSettings?.(settings);saveState();renderBox();}
   }
 
-  function fillLabelSettingInputs(){const shared=window.TKNPrintPlatform?.getProductSettings?.()||{},settings={...DEFAULT_LABEL_SETTINGS,...(state.labelSettings||{}),...shared};state.labelSettings=settings;if(!$('labelSizePreset'))return;$('labelPrinterMode').value=settings.printerMode||'AUTO';$('labelPrinterDpi').value=String(settings.dpi||300);$('labelSizePreset').value=[...$('labelSizePreset').options].some(o=>o.value===settings.preset)?settings.preset:'50x40';$('labelCustomWidth').value=settings.customWidth||settings.width||50;$('labelCustomHeight').value=settings.customHeight||settings.height||40;$('labelColumns').value=settings.columns||1;$('labelColumns').dataset.userEdited=settings.columnsMode==='manual'?'1':'';$('labelGap').value=settings.gap??2;$('labelPageMargin').value=settings.pageMargin??0;$('labelCodeMode').value=settings.codeMode||'both';$('labelShowName').checked=settings.showName!==false;$('labelShowPrice').checked=Boolean(settings.showPrice);$('labelShowProductCode').checked=settings.showProductCode!==false;$('labelShowBarcodeText').checked=Boolean(settings.showBarcodeText);document.querySelectorAll('.sp-custom-label-size').forEach(field=>{field.hidden=$('labelSizePreset').value!=='CUSTOM'});applyRecommendedLabelColumns({force:false});applyLabelSettings(false);}
+  function fillLabelSettingInputs(){const shared=window.TKNPrintPlatform?.getProductSettings?.()||{},settings={...DEFAULT_LABEL_SETTINGS,...(state.labelSettings||{}),...shared};state.labelSettings=settings;if(!$('labelSizePreset'))return;$('labelPrinterMode').value=settings.printerMode||'AUTO';$('labelPrinterDpi').value=String(settings.dpi||300);$('labelSizePreset').value=[...$('labelSizePreset').options].find(o=>o.value.toLowerCase()===String(settings.preset).toLowerCase())?.value||'50x40';$('labelCustomWidth').value=settings.customWidth||settings.width||50;$('labelCustomHeight').value=settings.customHeight||settings.height||40;$('labelColumns').value=settings.columns||1;$('labelColumns').dataset.userEdited=settings.columnsMode==='manual'?'1':'';$('labelGap').value=settings.gap??2;$('labelPageMargin').value=settings.pageMargin??0;$('labelCodeMode').value=settings.codeMode||'both';$('labelShowName').checked=settings.showName!==false;$('labelShowPrice').checked=Boolean(settings.showPrice);$('labelShowProductCode').checked=settings.showProductCode!==false;$('labelShowBarcodeText').checked=Boolean(settings.showBarcodeText);document.querySelectorAll('.sp-custom-label-size').forEach(field=>{field.hidden=$('labelSizePreset').value!=='CUSTOM'});applyRecommendedLabelColumns({force:false});applyLabelSettings(false);}
 
   function resolvedBoxCategories() {
     return BOX_CODE.categoriesFromItems(state.box?.items || []);
@@ -1860,6 +1858,10 @@
     $('closeBoxBtn').addEventListener('click', closeBox);
   }
 
+  window.TKNPrintPlatform?.onSettingsChange('product',reason=>{
+    if(reason==='storage')fillLabelSettingInputs();
+    applyLabelSettings(false);void drawLabels();
+  });
   async function init() {
     loadState();
     fillLabelSettingInputs();

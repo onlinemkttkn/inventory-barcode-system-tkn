@@ -85,7 +85,7 @@ try {
  assert.equal(await page.locator('.tkn-shell-brand').textContent().then(x=>x.trim()),'');
  assert.equal(await page.locator('.tkn-shell-brand img').count(),1);
  const pages=['products-admin.html','receive.html','issue.html','transfer-create.html','transfer-history.html','stock-count.html','stock-count-history.html','reports.html','users-admin.html','categories-admin.html','members.html','purchase-order-create.html','purchase-order-history.html','transactions.html','stock-alerts.html','mobile-stock-check.html','box-qr-stock.html','sort-pack-qr.html','print-labels.html','pos.html','sales-return.html','sales-return-history.html','import-export.html','manual-product-import.html','stock-intake.html','stock-putaway.html','box-inspection.html','storage-locations.html','system-settings.html','universal-import.html','pos-box-sale.html'];
- for(const name of pages){
+ for(const name of process.argv.includes('--settings-only')?[]:pages){
   await page.goto(base+'/'+name);await page.waitForTimeout(450);
   if(errors.length)throw new Error(name+': '+errors.join(' | '));
   assert.match(await page.evaluate(()=>getComputedStyle(document.body).fontFamily),/Sarabun/);
@@ -96,7 +96,7 @@ try {
   console.log('PASS browser page '+name);
  }
  await page.setViewportSize({width:390,height:844});
- for(const name of ['dashboard.html','categories-admin.html','pos.html','print-labels.html']){
+ for(const name of process.argv.includes('--settings-only')?[]:['dashboard.html','categories-admin.html','pos.html','print-labels.html']){
   await page.goto(base+'/'+name);await page.waitForTimeout(500);
   await page.locator('.tkn-mobile-topbar').waitFor();
   assert.equal(await page.locator('.tkn-mobile-brand').textContent().then(x=>x.trim()),'');
@@ -106,6 +106,37 @@ try {
  }
  await page.setViewportSize({width:1280,height:720});
  assert.equal(errors.length,0);console.log('PASS bundled Sarabun fonts, logo-only headers, complete categories and mobile layouts');
+ // Exercise actual shared controls across authenticated pages and a second tab.
+ await page.goto(base+'/print-labels.html');
+ const panel=page.locator('[data-tkn-appearance]');
+ await page.locator('details').filter({has:panel}).locator('summary').click();
+ await panel.locator('[data-appearance="sizeMode"]').selectOption('manual');
+ await panel.locator('[data-appearance="qrMm"]').fill('10');await panel.locator('[data-appearance="qrMm"]').dispatchEvent('change');
+ await panel.locator('[data-appearance="barcodeMm"]').fill('4');await panel.locator('[data-appearance="barcodeMm"]').dispatchEvent('change');
+ await panel.locator('[data-appearance="fontPx"]').fill('9');await panel.locator('[data-appearance="fontPx"]').dispatchEvent('change');
+ for(const [name,host] of [['print-labels.html','#printSheet'],['sort-pack-qr.html','#labelPreview'],['box-qr-stock.html','#finalBoxQr']]){
+  console.log('Checking shared label settings: '+name);
+  await page.goto(base+'/'+name);await page.waitForFunction(selector=>document.querySelector(selector)?.style.getPropertyValue('--tkn-label-qr')==='10mm',host);
+  const actual=await page.locator(host).evaluate(node=>[node.style.getPropertyValue('--tkn-label-barcode'),node.style.getPropertyValue('--tkn-label-name-font')]);
+  assert.deepEqual(actual,['4mm','9px']);assert.equal(await page.locator('[data-appearance="qrMm"]').inputValue(),'10');
+ }
+ const second=await context.newPage();await second.goto(base+'/print-labels.html');
+ await second.locator('details').filter({has:second.locator('[data-tkn-appearance]')}).locator('summary').click();
+ await second.locator('[data-appearance="barcodeMm"]').fill('7');await second.locator('[data-appearance="barcodeMm"]').dispatchEvent('change');
+ await page.waitForFunction(()=>document.querySelector('#finalBoxQr').style.getPropertyValue('--tkn-label-barcode')==='7mm');
+ await second.locator('#paperPreset').selectOption('custom');
+ await second.locator('#customWidth').fill('63');await second.locator('#customWidth').dispatchEvent('change');
+ await second.locator('#customHeight').fill('42');await second.locator('#customHeight').dispatchEvent('change');
+ await second.goto(base+'/sort-pack-qr.html');await second.waitForFunction(()=>document.querySelector('#labelCustomWidth')?.value==='63');
+ assert.equal(await second.locator('#labelSizePreset').inputValue(),'CUSTOM');
+ assert.equal(await second.locator('#labelCustomWidth').inputValue(),'63');
+ const partial=await second.evaluate(()=>{TKNPrintPlatform.saveProductSettings({dpi:600});return TKNPrintPlatform.getProductSettings()});
+ assert.equal(partial.customWidth,63);assert.equal(partial.customHeight,42);assert.equal(partial.gap,2);assert.equal(partial.width,undefined);
+ await second.goto(base+'/print-labels.html');await second.locator('details').filter({has:second.locator('[data-tkn-appearance]')}).locator('summary').click();
+ await second.locator('[data-appearance-reset]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-appearance="sizeMode"]').value==='auto');
+ await second.close();assert.equal(errors.length,0);
+ console.log('PASS adjustable QR/barcode/font controls, cross-page and cross-tab synchronization, custom paper migration, partial settings preservation and reset');
  await page.goto(base+'/set-password.html?onboarding=1#recovery_token=0123456789abcdef0123456789abcdef0123456789abcdef01234567');
  await page.locator('#recoveryPrompt:visible').waitFor();
  assert.equal(await page.locator('#passwordForm').isVisible(),false);
