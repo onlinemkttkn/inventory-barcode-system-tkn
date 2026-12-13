@@ -1,6 +1,6 @@
 {
   "name": "tkn-inventory-barcode",
-  "version": "5.31.37",
+  "version": "5.31.38",
   "private": true,
   "scripts": {
     "start": "node scripts/serve.mjs",

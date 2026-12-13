@@ -7,7 +7,7 @@
   const DB_NAME = 'tkn_hardware_jobs_v1';
   const DB_VERSION = 1;
   const STORE_NAME = 'jobs';
-  const CLIENT_VERSION = globalThis.TKN_APP_VERSION || '5.31.37';
+  const CLIENT_VERSION = globalThis.TKN_APP_VERSION || '5.31.38';
   const DEFAULTS = Object.freeze({
     mode: 'AUTO',
     service_url: 'http://127.0.0.1:17890',
@@ -284,12 +284,19 @@
       };
     }
 
-    const result = await request(endpoint.base_url, '/print/test', {
+    const paperWidth = Number(options.paper_width_mm || settings.paper_width_mm) === 58 ? 58 : 80;
+    const testData = '\x1b@TKN PRINTER TEST\n'
+      + `Paper: ${paperWidth} mm\n`
+      + '-'.repeat(paperWidth === 58 ? 32 : 48) + '\n'
+      + '0123456789\nABCDEFGHIJKLMNOPQRSTUVWXYZ\n\n\n\n'
+      + (options.cut === false ? '' : '\x1d\x56\x00');
+    const result = await request(endpoint.base_url, '/print/raw', {
       method: 'POST',
       body: {
         printer_name: options.printer_name || settings.printer_name,
-        paper_width_mm: options.paper_width_mm || settings.paper_width_mm,
-        cut: options.cut !== false
+        paper_width_mm: paperWidth,
+        data_base64: btoa(testData),
+        job_name: 'TKN PRINTER TEST'
       },
       timeout: 12000
     });
