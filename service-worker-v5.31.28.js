@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = '5.31.34-PASSWORD-SETUP-20261213';
+const VERSION = '5.31.34-RECOVERY-CONFIRM-20261213';
 const STATIC_CACHE = `tkn-static-${VERSION}`;
 const PAGE_CACHE = `tkn-pages-${VERSION}`;
 const CORE_ASSETS = [

@@ -25,6 +25,7 @@ Completed on 2026-12-12:
 - Configured the real public frontend settings and verified the release build. Server credentials are excluded from the repository and release bundle.
 - Verified the updated PWA worker activates and caches the current public connection settings.
 - Added private password setup with actual email/password sign-in verification after saving. Cashier PIN setup is a separate optional step and cannot block saving the login password. No initial password or PIN is published.
+- Recovery links open the setup page directly and require an explicit confirmation before consuming the token. Verification stores the session in that browser and removes the token from the address bar.
 
 The owner must save a password through the private onboarding link before normal login. Set a cashier PIN before opening a cashier shift. Recovery links and session tokens must never be committed or included in public documentation.
 Camera scanning, physical barcode scanners, printers and the cash drawer still need checks on the actual devices.

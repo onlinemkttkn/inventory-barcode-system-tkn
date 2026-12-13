@@ -1,13 +1,19 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  let user = null, savingPassword = false, savingCashier = false;
+  let user = null, recoveryToken = null, verifyingRecovery = false, savingPassword = false, savingCashier = false;
   function message(id, text, error = false) {
     $(id).textContent = text;
     $(id).className = `message ${error ? 'error' : 'success'}`;
   }
   async function init() {
     if (!window.supabaseClient) throw new Error('ยังไม่ได้เชื่อมต่อระบบ กรุณาติดต่อผู้ดูแล');
+    recoveryToken = new URLSearchParams(location.hash.slice(1)).get('recovery_token');
+    if (recoveryToken) {
+      $('accountLabel').textContent = 'ยืนยันลิงก์ตั้งรหัสผ่าน';
+      $('recoveryPrompt').hidden = false;
+      return;
+    }
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
     user = data?.session?.user;
@@ -15,6 +21,26 @@
     $('accountLabel').textContent = user.email || 'บัญชีของคุณ';
     $('passwordForm').hidden = false;
   }
+  $('verifyRecovery').addEventListener('click', async () => {
+    if (verifyingRecovery || !recoveryToken) return;
+    verifyingRecovery = true;
+    $('verifyRecovery').disabled = true;
+    message('passwordMessage', 'กำลังยืนยันลิงก์...');
+    try {
+      const { data, error } = await supabaseClient.auth.verifyOtp({ token_hash: recoveryToken, type: 'recovery' });
+      if (error || !data?.session?.user) throw error || new Error('ยืนยันบัญชีไม่สำเร็จ');
+      history.replaceState(null, '', location.pathname + location.search);
+      recoveryToken = null;
+      $('recoveryPrompt').hidden = true;
+      await init();
+      message('passwordMessage', 'ยืนยันแล้ว กรุณากรอกและบันทึกรหัสผ่านใหม่');
+    } catch {
+      message('passwordMessage', 'ยืนยันลิงก์ไม่สำเร็จ ลิงก์อาจถูกใช้แล้วหรือหมดอายุ กรุณาเปิดลิงก์ใหม่', true);
+    } finally {
+      verifyingRecovery = false;
+      $('verifyRecovery').disabled = false;
+    }
+  });
   async function showCashierSetup() {
     if (new URLSearchParams(location.search).get('onboarding') !== '1') return;
     try {
