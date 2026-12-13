@@ -8,7 +8,7 @@
 body { margin: 0; min-height: 100vh; background: linear-gradient(180deg,#fff 0,#f6f3ed 100%); }
 .install-shell { min-height: 100vh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); }
 .install-card { width: min(100%, 480px); background: #fff; border: 1px solid #e7e0d6; border-radius: 28px; padding: 30px 24px; box-shadow: 0 18px 50px rgba(51,35,19,.10); text-align: center; }
-.app-icon { width: 96px; height: 96px; border-radius: 24px; object-fit: cover; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.app-icon { width: 96px; height: 96px; border-radius: 24px; object-fit: cover; border: 1px solid #b58c4a; background: #160c10; box-shadow: 0 12px 28px rgba(42,9,16,.2); }
 .eyebrow { margin: 18px 0 6px; color: #9a1521; font-weight: 800; letter-spacing: .08em; font-size: 12px; }
 h1 { margin: 0; font-size: clamp(28px,7vw,38px); line-height: 1.15; }
 .lead { color: #625b54; line-height: 1.7; margin: 16px 0 20px; }
