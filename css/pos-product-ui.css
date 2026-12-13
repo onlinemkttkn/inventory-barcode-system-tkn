@@ -24,7 +24,7 @@
 html,
 body.pos-product-ui,
 body.pos-product-ui *{
-  font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:'Sarabun',sans-serif;
 }
 
 body.pos-product-ui{

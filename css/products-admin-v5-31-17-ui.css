@@ -16,7 +16,7 @@
 }
 
 html,body{background:linear-gradient(180deg,#fbf8f3 0%,#f6f0e8 100%)!important;color:var(--tkn-text)!important}
-body{font-family:'Prompt','Sarabun',system-ui,sans-serif!important}
+body{font-family:'Sarabun',sans-serif!important}
 body .shell,
 body main.shell{
   width:calc(100vw - var(--tkn-shell-sidebar-w,236px) - 32px)!important;

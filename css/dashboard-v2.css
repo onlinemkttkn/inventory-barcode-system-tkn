@@ -14,7 +14,7 @@ body {
   overflow-x: hidden;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family:'Sarabun',sans-serif;
   background: #f1f5f9;
   color: #0f172a;
 }

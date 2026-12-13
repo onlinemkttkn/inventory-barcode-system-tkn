@@ -50,7 +50,7 @@ main.shell > *{min-width:0;box-sizing:border-box}
   color:#fff!important;
   box-shadow:none!important;
   opacity:1!important;
-  font:800 13px/1 var(--tkn-font,'Prompt',system-ui,sans-serif)!important;
+  font:800 13px/1 var(--tkn-font,'Sarabun',system-ui,sans-serif)!important;
   white-space:nowrap!important;
 }
 .products-scan-mount #tknUnifiedScanButton span{font-size:17px!important;margin-right:6px!important}

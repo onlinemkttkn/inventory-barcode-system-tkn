@@ -1,5 +1,5 @@
 *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172033;
-font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.shell{width:min(1240px,calc(100% - 28px));
+font-family:'Sarabun',sans-serif}.shell{width:min(1240px,calc(100% - 28px));
 margin:24px auto 60px}.page-head{display:flex;justify-content:space-between;align-items:flex-start;
 gap:16px;margin-bottom:18px}.page-head h1{margin:2px 0}.page-head p{margin:4px 0;color:#64748b}
 .eyebrow{font-size:12px;font-weight:900;letter-spacing:.1em;color:#3b5f91}.card{background:#fff;

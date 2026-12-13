@@ -33,7 +33,7 @@
 }
 .tkn-label-product .tkn-label-sku{
   width:100%!important;margin:0!important;overflow:hidden!important;overflow-wrap:anywhere!important;
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;
+  font-family:'Sarabun',sans-serif!important;
   font-size:var(--tkn-label-name-font)!important;font-weight:var(--tkn-label-sku-weight)!important;
   line-height:1.05!important;white-space:normal!important;text-align:center!important;
 }

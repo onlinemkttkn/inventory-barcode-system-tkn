@@ -23,7 +23,7 @@
     radial-gradient(circle at 93% 7%,rgba(255,198,45,.20),transparent 24rem),
     linear-gradient(135deg,#f8f5ef 0%,#fff8df 100%);
   color:var(--access-ink);
-  font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:'Sarabun',sans-serif;
   font-size:15px;
 }
 

@@ -19,7 +19,7 @@ html.dashboard-document{
 }
 
 body.dashboard-page{
-  font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-family:'Sarabun',sans-serif!important;
   font-size:16px;
   background:
     radial-gradient(circle at 92% 4%,rgba(255,199,44,.22),transparent 28rem),

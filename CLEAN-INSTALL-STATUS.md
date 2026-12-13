@@ -9,7 +9,7 @@ Completed on 2026-12-12:
 
 - Atomic migration assembled from 49 SQL sources, including the missing base schema and the warehouse prerequisites.
 - Frontend contract: 46 tables/views, 103 named RPCs and 115 SELECT queries, including RPC candidate lists.
-- 31 database workflow groups on PGlite PostgreSQL with a simulated Supabase Auth schema.
+- 32 database workflow groups on PGlite PostgreSQL with a simulated Supabase Auth schema.
 - 33 Chromium pages with mocked Supabase HTTP responses, including login/logout, owner password/PIN setup and the newer warehouse, import and settings pages.
 - Local file references, JavaScript syntax, public-key validation and single-client checks pass.
 - One public settings file and one shared Supabase client, with public-key validation.
@@ -31,3 +31,11 @@ The owner must save a password through the private onboarding link before normal
 Camera scanning, physical barcode scanners, printers and the cash drawer still need checks on the actual devices.
 
 Follow `INSTALL-CLEAN.md` for maintenance and fresh installations. Use new migrations for future hosted schema changes.
+
+Typography and catalog update, 2026-12-13:
+
+- Bundled Sarabun (TH Sarabun New) locally, including five weights and italic, with the original OFL license. Screen, print and exported-code text share the font.
+- Set a readable screen hierarchy: 16px body/inputs, 14px table/helper text, responsive 24–32px main headings; retained physical receipt/label sizing.
+- Removed company/version text beside the desktop and mobile header logos. The category list opens with a total count.
+- Applied `20261213025801_restore_standard_categories.sql`: all ten standard categories are active, the original general category and both existing IDs are preserved, and the hosted catalog has eleven entries.
+- Verified desktop/mobile views, local font loading and physical label geometry in screen and print media.

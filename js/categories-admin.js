@@ -86,6 +86,8 @@ function renderParentOptions({ excludeId = null, selectedId = '' } = {}) {
 
 function renderCategories() {
   const categoryMap = new Map(S.categories.map((category) => [category.id, category]));
+  const count = document.getElementById('categoryCount');
+  if (count) count.textContent = String(S.categories.length);
 
   E.categoryList.innerHTML = S.categories.map((category) => {
     const parent = category.parent_id ? categoryMap.get(category.parent_id) : null;

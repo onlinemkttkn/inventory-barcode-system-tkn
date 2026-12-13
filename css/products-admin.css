@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,#f8f5ef 0%,#fff8df 100%);color:#171717}
+body{margin:0;font-family:'Sarabun',sans-serif;background:linear-gradient(135deg,#f8f5ef 0%,#fff8df 100%);color:#171717}
 .shell{width:min(1520px,100%);margin:auto;padding:24px}
 .top{display:flex;justify-content:space-between;gap:16px;align-items:center}
 .row{display:flex;gap:9px}

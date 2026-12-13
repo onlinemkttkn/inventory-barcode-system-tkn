@@ -165,10 +165,10 @@
     document.body.appendChild(frame);
     const doc=frame.contentDocument;
     doc.open();
-    doc.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ใบสรุปปิดกะ</title><style>
-      @page{size:80mm auto;margin:4mm}*{box-sizing:border-box}body{font-family:Arial,"Tahoma",sans-serif;color:#111;font-size:12px;margin:0}.receipt{width:72mm;margin:auto}.shift-receipt-brand{text-align:center;display:grid;gap:2px}.shift-receipt-brand strong{font-size:16px}.shift-receipt-brand small{font-size:10px}.shift-receipt-title{text-align:center;border-top:1px dashed #555;border-bottom:1px dashed #555;padding:7px 0;margin:8px 0}.shift-receipt-section{display:grid;gap:4px;padding:6px 0;border-bottom:1px dashed #888}.shift-receipt-section div{display:flex;justify-content:space-between;gap:10px}.shift-receipt-section b{text-align:right}.money-block .difference{font-size:14px}.shift-receipt-notes{padding:6px 0;border-bottom:1px dashed #888}.shift-receipt-notes p{margin:3px 0;white-space:pre-wrap}footer{text-align:center;padding-top:8px;font-size:10px}</style></head><body><div class="receipt">${lastShiftReceipt.html}</div></body></html>`);
+    doc.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><link rel="stylesheet" href="${new URL('./css/global-font.css',location.href).href}?v=20261213-sarabun"><title>ใบสรุปปิดกะ</title><style>
+      @page{size:80mm auto;margin:4mm}*{box-sizing:border-box}body{font-family:Sarabun,sans-serif;color:#111;font-size:12px;margin:0}.receipt{width:72mm;margin:auto}.shift-receipt-brand{text-align:center;display:grid;gap:2px}.shift-receipt-brand strong{font-size:16px}.shift-receipt-brand small{font-size:10px}.shift-receipt-title{text-align:center;border-top:1px dashed #555;border-bottom:1px dashed #555;padding:7px 0;margin:8px 0}.shift-receipt-section{display:grid;gap:4px;padding:6px 0;border-bottom:1px dashed #888}.shift-receipt-section div{display:flex;justify-content:space-between;gap:10px}.shift-receipt-section b{text-align:right}.money-block .difference{font-size:14px}.shift-receipt-notes{padding:6px 0;border-bottom:1px dashed #888}.shift-receipt-notes p{margin:3px 0;white-space:pre-wrap}footer{text-align:center;padding-top:8px;font-size:10px}</style></head><body><div class="receipt">${lastShiftReceipt.html}</div></body></html>`);
     doc.close();
-    frame.onload=()=>setTimeout(()=>{frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),1500)},80);
+    frame.onload=async()=>{if(doc.fonts){await doc.fonts.load('400 12px Sarabun');await doc.fonts.ready;}frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),1500)};
   }
 
   function closeReceipt(){ $('shiftCloseReceiptDialog')?.close(); }

@@ -192,7 +192,7 @@ body.bq-camera-open{overflow:hidden}
 .final-box-qr{--box-label-w:70mm;--box-label-h:70mm;--box-qr-mm:43mm;--box-print-cols:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--box-label-w)),var(--box-label-w)));justify-content:center;gap:12px;overflow:auto;padding:12px 0}
 .box-qr-label{box-sizing:border-box;display:grid;grid-template-rows:1fr auto auto;place-items:center;align-content:center;width:var(--box-label-w);height:var(--box-label-h);padding:3mm;border:1px dashed #c9bdb8;border-radius:3mm;background:#fff;color:#111;text-align:center;overflow:hidden}
 .box-qr-label canvas{display:block;width:var(--box-qr-mm)!important;height:var(--box-qr-mm)!important;max-width:none!important;image-rendering:pixelated}
-.box-qr-label strong{display:block;width:100%;margin-top:1.5mm;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(10px,3.1mm,18px);line-height:1.1;overflow-wrap:anywhere}
+.box-qr-label strong{display:block;width:100%;margin-top:1.5mm;font-family:'Sarabun',sans-serif;font-size:clamp(10px,3.1mm,18px);line-height:1.1;overflow-wrap:anywhere}
 .box-qr-label small{display:block;width:100%;margin-top:1mm;color:#333;font-size:clamp(8px,2.5mm,13px);font-weight:700;line-height:1.1}
 body[data-box-show-details="false"] .box-qr-label small{display:none}
 body[data-box-show-details="false"] .box-qr-label{grid-template-rows:1fr auto}
@@ -254,7 +254,7 @@ body[data-box-show-details="false"] .box-qr-label .box-category{display:block}
 
 /* Box code above QR v5.25.6 */
 .box-qr-label{grid-template-rows:auto 1fr auto auto}
-.box-qr-label .box-code{order:1;margin:0 0 1.5mm;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(14px,4.2mm,24px);font-weight:1000;line-height:1;letter-spacing:.05em;color:#111;overflow-wrap:anywhere}
+.box-qr-label .box-code{order:1;margin:0 0 1.5mm;font-family:'Sarabun',sans-serif;font-size:clamp(14px,4.2mm,24px);font-weight:1000;line-height:1;letter-spacing:.05em;color:#111;overflow-wrap:anywhere}
 .box-qr-label canvas{order:2}
 .box-qr-label .box-category{order:3}
 .box-qr-label small{order:4}
