@@ -9,7 +9,8 @@
     "test:database": "node scripts/test-database.mjs",
     "test:browser": "node scripts/test-browser.mjs",
     "test:typography": "node scripts/test-typography.mjs",
-    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:typography",
+    "test:barcodes": "node scripts/test-barcodes.mjs",
+    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:typography && npm run test:barcodes",
     "check:connection": "node scripts/check-connection.mjs",
     "build": "node scripts/build-site.mjs",
     "build:preview": "node scripts/build-site.mjs --preview"

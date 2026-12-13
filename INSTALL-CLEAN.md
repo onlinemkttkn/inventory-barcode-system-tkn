@@ -84,7 +84,8 @@ npm test
 
 ผลอยู่ใน `test-results/` การทดสอบเหล่านี้ยังไม่แทนการทดสอบ Supabase Auth จริง กล้อง เครื่องพิมพ์ และลิ้นชักเงินบนอุปกรณ์ใช้งาน
 
-ผลตรวจของชุดนี้: ฐานข้อมูล 32 กลุ่ม, หน้าเว็บ Chromium 33 หน้า, 46 ตาราง/วิว, 103 RPC และ 115 SELECT queries
+ผลตรวจของชุดนี้: ฐานข้อมูล 33 กลุ่ม, หน้าเว็บ Chromium 33 หน้า, 46 ตาราง/วิว, 103 RPC และ 115 SELECT queries
+`npm run test:barcodes` ตรวจรหัสร่วมกันและถอด QR/Code128 จากภาพจริง ดูผลความพร้อมล่าสุดใน `READINESS-AUDIT-20261213.md`
 ทดสอบ hosted Auth จริง สิทธิ์ Owner, dashboard, Storage upload/delete และ workflow สต็อก/POS/คลังบน Supabase จริงแล้ว
 workflow ทดสอบบนคลาวด์ใช้ transaction และ rollback จึงไม่มีสินค้าหรือบิลทดสอบค้างในระบบ
 
