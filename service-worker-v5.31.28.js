@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = '5.31.34-CLEAN-SUPABASE-20261212';
+const VERSION = '5.31.34-PASSWORD-SETUP-20261213';
 const STATIC_CACHE = `tkn-static-${VERSION}`;
 const PAGE_CACHE = `tkn-pages-${VERSION}`;
 const CORE_ASSETS = [
