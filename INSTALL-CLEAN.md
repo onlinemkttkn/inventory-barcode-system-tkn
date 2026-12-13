@@ -27,10 +27,12 @@
 ```text
 supabase/migrations/20261212000100_clean_inventory.sql
 supabase/migrations/20261212113255_hosted_reports.sql
+supabase/migrations/20261213025801_restore_standard_categories.sql
 ```
 
 ไฟล์แรกสร้างจาก SQL ต้นทาง 49 ชุด และติดตั้งใน transaction เดียว หากคำสั่งใดล้มเหลวจะ rollback ทั้งชุด
 ไฟล์ที่สองเพิ่ม API รายงานรุ่นปัจจุบัน รวมส่วนลดสินค้าและช่วงวันที่ตามเวลาไทย
+ไฟล์ที่สามคืนหมวดมาตรฐานเดิม 10 หมวด โดยรักษา ID และหมวดทั่วไปเดิมไว้ รวมเป็น 11 รายการ
 ก่อนติดตั้งครั้งแรก สามารถแก้ไฟล์ต้นทางตาม `supabase/migration-sources.json` แล้วรัน `npm run build:database`
 เมื่อ migration ถูกติดตั้งแล้ว ให้สร้าง migration ใหม่สำหรับการเปลี่ยนแปลง ห้ามแก้ประวัติที่ติดตั้งไปแล้ว
 การรันซ้ำบนฐานข้อมูลที่ติดตั้งแล้วจะปฏิเสธและ rollback โดยไม่ล้างข้อมูล
@@ -82,7 +84,7 @@ npm test
 
 ผลอยู่ใน `test-results/` การทดสอบเหล่านี้ยังไม่แทนการทดสอบ Supabase Auth จริง กล้อง เครื่องพิมพ์ และลิ้นชักเงินบนอุปกรณ์ใช้งาน
 
-ผลตรวจของชุดนี้: ฐานข้อมูล 31 กลุ่ม, หน้าเว็บ Chromium 33 หน้า, 46 ตาราง/วิว, 103 RPC และ 115 SELECT queries
+ผลตรวจของชุดนี้: ฐานข้อมูล 32 กลุ่ม, หน้าเว็บ Chromium 33 หน้า, 46 ตาราง/วิว, 103 RPC และ 115 SELECT queries
 ทดสอบ hosted Auth จริง สิทธิ์ Owner, dashboard, Storage upload/delete และ workflow สต็อก/POS/คลังบน Supabase จริงแล้ว
 workflow ทดสอบบนคลาวด์ใช้ transaction และ rollback จึงไม่มีสินค้าหรือบิลทดสอบค้างในระบบ
 

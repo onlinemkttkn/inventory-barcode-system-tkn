@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createRequire} from 'node:module';
 import {projectContract} from './project-contract.mjs';
 export async function runWorkflows(db) {
  let checks=0;
@@ -8,6 +9,10 @@ export async function runWorkflows(db) {
  const value=async(sql,params=[])=>Object.values(await one(sql,params))[0];
  const quantity=async(branch,product)=>Number(await value('select quantity from public.branch_inventory where branch_id=$1 and product_id=$2',[branch,product]));
  const contract=projectContract();
+ const {CATEGORIES}=createRequire(import.meta.url)('../js/tkn-category-engine-v5-25-0.js');
+ for(const name of CATEGORIES)assert.equal(await value('select count(*) from public.categories where name=$1 and is_active',[name]),1);
+ assert.equal(await value("select count(*) from public.categories where code='GENERAL' and name='ทั่วไป'"),1);
+ pass('all standard categories are active and the existing general category is preserved');
  for(const table of contract.tables) assert.ok(await value('select to_regclass($1)', ['public.'+table]),'Missing frontend table/view: '+table);
  for(const rpc of contract.rpcs) assert.ok(await value("select exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname=$1)",[rpc]),'Missing frontend RPC: '+rpc);
  const queryErrors=[];

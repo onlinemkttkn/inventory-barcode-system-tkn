@@ -18,7 +18,7 @@
 body.category-master-page{
   min-height:100vh;
   margin:0;
-  font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-family:'Sarabun',sans-serif!important;
   font-size:15px;
   line-height:1.55;
   color:var(--master-text)!important;
@@ -31,7 +31,7 @@ body.category-master-page{
 .category-master-page input,
 .category-master-page select,
 .category-master-page textarea{
-  font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-family:'Sarabun',sans-serif!important;
 }
 
 .category-shell{
@@ -596,10 +596,10 @@ body.category-master-page{
 
 .master-item-copy em{
   color:#948a80;
-  font-size:10.5px;
+  font-size:12px;
   font-style:normal;
   font-weight:400;
-  line-height:1.35;
+  line-height:1.5;
   overflow-wrap:anywhere;
 }
 
@@ -624,7 +624,7 @@ body.category-master-page{
   border-radius:9px;
   background:#fff5ce;
   color:#664600;
-  font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:'Sarabun',sans-serif;
   font-size:12px;
   font-weight:700;
   cursor:pointer;

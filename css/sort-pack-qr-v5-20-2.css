@@ -321,7 +321,7 @@ body { overflow-x: hidden; }
 .sp-label-qr-status.is-success { color: #15803d; }
 .sp-label-qr-status.is-error { color: #c8101e; }
 .sp-label h4 { display: -webkit-box; margin: 5px 0; overflow: hidden; font-size: .92rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.sp-label small { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 400; }
+.sp-label small { display: block; font-family:'Sarabun',sans-serif; font-weight: 400; }
 .sp-label-settings{margin:14px 0;border:1px solid #d8dde6;border-radius:14px;background:#f8fafc;padding:12px}
 .sp-label-settings summary{cursor:pointer;font-weight:900;color:#202632}
 .sp-label-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:10px;margin-top:12px}

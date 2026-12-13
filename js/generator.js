@@ -368,7 +368,7 @@ async function waitForPaint() {
 }
 
 function canvasFont(size, weight = 700) {
-  return `${weight} ${size}px Prompt, Tahoma, Arial, sans-serif`;
+  return `${weight} ${size}px Sarabun, Tahoma, Arial, sans-serif`;
 }
 
 function fitTextSize(context, text, maxWidth, preferred, minimum) {

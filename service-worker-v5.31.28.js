@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = '5.31.34-RECOVERY-CONFIRM-20261213';
+const VERSION = '5.31.34-SARABUN-CATEGORIES-20261213';
 const STATIC_CACHE = `tkn-static-${VERSION}`;
 const PAGE_CACHE = `tkn-pages-${VERSION}`;
 const CORE_ASSETS = [
@@ -71,6 +71,12 @@ const CORE_ASSETS = [
   './assets/icons/tkn-app-512.png',
   './assets/icons/tkn-app-maskable-512.png',
   './css/global-font.css',
+  './assets/fonts/sarabun/Sarabun-Regular.ttf',
+  './assets/fonts/sarabun/Sarabun-Medium.ttf',
+  './assets/fonts/sarabun/Sarabun-SemiBold.ttf',
+  './assets/fonts/sarabun/Sarabun-Bold.ttf',
+  './assets/fonts/sarabun/Sarabun-ExtraBold.ttf',
+  './assets/fonts/sarabun/Sarabun-Italic.ttf',
   './css/theme-red-yellow-black.css',
   './css/ui-modern-v5-19.css',
   './css/app-shell-v5-19.css',

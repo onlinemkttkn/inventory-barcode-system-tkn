@@ -18,7 +18,7 @@
 body.bill-history-page{
   min-height:100vh;
   margin:0;
-  font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-family:'Sarabun',sans-serif!important;
   font-size:15px;
   line-height:1.55;
   color:var(--bill-text);
@@ -31,7 +31,7 @@ body.bill-history-page{
 .bill-history-page input,
 .bill-history-page select,
 .bill-history-page textarea{
-  font-family:"Prompt",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-family:'Sarabun',sans-serif!important;
 }
 
 .bill-history-page .page-shell{

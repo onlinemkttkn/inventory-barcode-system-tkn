@@ -61,7 +61,7 @@
       <title>ทดสอบ Rongta ${width}mm</title>
       <style>
         @page{size:${width}mm auto;margin:2mm}
-        body{font-family:Tahoma,sans-serif;width:${printable}mm;margin:0 auto;color:#000}
+        body{font-family:Sarabun,sans-serif;width:${printable}mm;margin:0 auto;color:#000}
         h1,p{text-align:center;margin:4px 0}hr{border:0;border-top:1px dashed #000}
       </style></head><body>
       <h1>TKN POS ERP</h1>

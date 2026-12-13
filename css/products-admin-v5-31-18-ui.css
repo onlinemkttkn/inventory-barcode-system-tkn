@@ -14,7 +14,7 @@
 }
 
 html,body{background:linear-gradient(180deg,#fbf8f4 0%,var(--pa-bg) 100%)!important}
-body{font-family:'Prompt','Sarabun',system-ui,sans-serif!important;color:var(--pa-text)!important}
+body{font-family:'Sarabun',sans-serif!important;color:var(--pa-text)!important}
 
 /* ---------- Desktop shell ---------- */
 body main.shell,

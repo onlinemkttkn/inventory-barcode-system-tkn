@@ -13,7 +13,7 @@
 }
 
 html,body{max-width:100%!important;overflow-x:hidden!important;background:linear-gradient(180deg,#fbf8f4 0%,var(--pa20-bg) 100%)!important}
-body{font-family:'Prompt','Sarabun',system-ui,sans-serif!important;color:var(--pa20-text)!important}
+body{font-family:'Sarabun',sans-serif!important;color:var(--pa20-text)!important}
 
 /* ---------- Main page ---------- */
 body main.shell,

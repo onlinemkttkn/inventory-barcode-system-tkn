@@ -1,159 +1,53 @@
-/* =========================================================
-   TKN GLOBAL TYPOGRAPHY v4.7.0
-   ใช้ฟอนต์ Prompt และกำหนดขนาดข้อความมาตรฐานทั้งระบบ
-   หมายเหตุ: หน้าพิมพ์ใบเสร็จ/ฉลากจะเปลี่ยนเฉพาะฟอนต์
-   โดยไม่บังคับขนาด เพื่อรักษารูปแบบการพิมพ์เดิม
-   ========================================================= */
+/* Sarabun (TH Sarabun New), bundled locally under the SIL Open Font License. */
+@font-face{font-family:'Sarabun';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/sarabun/Sarabun-Regular.ttf') format('truetype')}
+@font-face{font-family:'Sarabun';font-style:normal;font-weight:500;font-display:swap;src:url('../assets/fonts/sarabun/Sarabun-Medium.ttf') format('truetype')}
+@font-face{font-family:'Sarabun';font-style:normal;font-weight:600;font-display:swap;src:url('../assets/fonts/sarabun/Sarabun-SemiBold.ttf') format('truetype')}
+@font-face{font-family:'Sarabun';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/sarabun/Sarabun-Bold.ttf') format('truetype')}
+@font-face{font-family:'Sarabun';font-style:normal;font-weight:800 900;font-display:swap;src:url('../assets/fonts/sarabun/Sarabun-ExtraBold.ttf') format('truetype')}
+@font-face{font-family:'Sarabun';font-style:italic;font-weight:400;font-display:swap;src:url('../assets/fonts/sarabun/Sarabun-Italic.ttf') format('truetype')}
 
-@import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
-
-:root {
-  --tkn-font-family: 'Prompt', Tahoma, Arial, sans-serif;
-  --tkn-font-size: 15px;
-  --tkn-line-height: 1.55;
-  --tkn-heading-1: 28px;
-  --tkn-heading-2: 23px;
-  --tkn-heading-3: 19px;
-  --tkn-heading-4: 16px;
+:root{
+  --tkn-font-family:'Sarabun',sans-serif;
+  --tkn-font-size:16px;
+  --tkn-line-height:1.55;
+  --tkn-text-small:14px;
+  --tkn-text-caption:12px;
+  --tkn-heading-1:clamp(24px,1.3vw + 18px,32px);
+  --tkn-heading-2:clamp(20px,.8vw + 17px,26px);
+  --tkn-heading-3:20px;
+  --tkn-heading-4:18px;
 }
-
-html,
-body {
-  font-family: var(--tkn-font-family) !important;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+html,body{font-family:var(--tkn-font-family)!important;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+body :where(button,input,select,textarea,option,table,th,td,label,legend,summary,a,p,li,small,strong,b,em,span,div,h1,h2,h3,h4,h5,h6,code,pre,svg text):not(.material-icons):not(.material-symbols-outlined):not([data-icon-font]){
+  font-family:var(--tkn-font-family)!important;
 }
+input::placeholder,textarea::placeholder{font-family:var(--tkn-font-family)!important;opacity:.72}
 
-/* ฟอนต์สำหรับข้อความและส่วนควบคุม โดยไม่แตะฟอนต์ไอคอนเฉพาะทาง */
-body,
-button,
-input,
-select,
-textarea,
-option,
-table,
-th,
-td,
-label,
-legend,
-summary,
-a,
-p,
-li,
-small {
-  font-family: var(--tkn-font-family) !important;
+@media screen{
+  body:not(.tkn-print-layout){font-size:var(--tkn-font-size)!important;line-height:var(--tkn-line-height)}
+  body:not(.tkn-print-layout) :is(button,input,select,textarea,option){font-size:16px!important;line-height:1.45}
+  body:not(.tkn-print-layout) :is(button,.btn,.button){font-weight:600}
+  body:not(.tkn-print-layout) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){min-height:44px}
+  body:not(.tkn-print-layout) :is(th,td){font-size:14px!important;line-height:1.5}
+  body:not(.tkn-print-layout) :is(label,legend){font-size:14px!important;line-height:1.5}
+  body:not(.tkn-print-layout) :is(small,.text-small,.helper-text,.hint,.subtitle,.muted){font-size:14px!important;line-height:1.5}
+  body:not(.tkn-print-layout) :is(.badge,.chip,.status-pill,.eyebrow,.kicker){font-size:12px!important;line-height:1.45}
+  body:not(.tkn-print-layout) :is(h1,h2,h3,h4,h5,h6){line-height:1.35;font-weight:700}
+  body:not(.tkn-print-layout) h1{font-size:var(--tkn-heading-1)!important}
+  body:not(.tkn-print-layout) h2{font-size:var(--tkn-heading-2)!important}
+  body:not(.tkn-print-layout) h3{font-size:var(--tkn-heading-3)!important}
+  body:not(.tkn-print-layout) :is(h4,h5,h6){font-size:var(--tkn-heading-4)!important}
+  body .tkn-shell-menu-group h2,body .tkn-launcher-group h2{font-size:12px!important;line-height:1.5}
+  body :is(.tkn-shell-menu-item,.tkn-launcher-item){font-size:15px!important;line-height:1.45;min-height:44px}
+  body .tkn-shell-user strong,body .tkn-launcher-profile strong{font-size:15px!important;line-height:1.4}
+  body .tkn-shell-user small,body .tkn-launcher-profile small{font-size:13px!important;line-height:1.4}
+  body .tkn-shell-dock-item{font-size:12px!important;line-height:1.4}
+  body.pos-counter-classic :is(.pos-terminal-meta span,.pos-terminal-clock span,.pos-vat-breakdown>div,.pos-vat-breakdown strong,.pos-vat-option b){font-size:14px!important;line-height:1.5}
+  body.pos-counter-classic :is(.summary-line,.cart-info strong,.product-result strong){font-size:16px!important;line-height:1.5}
+  body.pos-counter-classic .pos-vat-option{min-height:66px;height:auto}
+  body.pos-counter-classic .pos-vat-option small{font-size:12px!important;line-height:1.45}
+  body.pos-counter-classic .summary-line.net span{font-size:14px!important;color:#614b1d!important}
+  body #shiftLockSubmit,body #shiftLockCancel,body #shiftLockLogout{font-size:16px!important;line-height:1.45}
 }
-
-/* ขนาดข้อความมาตรฐานสำหรับหน้าจอใช้งาน */
-body:not(.tkn-print-layout) {
-  font-size: var(--tkn-font-size) !important;
-  line-height: var(--tkn-line-height);
-}
-
-body:not(.tkn-print-layout) button,
-body:not(.tkn-print-layout) input,
-body:not(.tkn-print-layout) select,
-body:not(.tkn-print-layout) textarea,
-body:not(.tkn-print-layout) option,
-body:not(.tkn-print-layout) table,
-body:not(.tkn-print-layout) th,
-body:not(.tkn-print-layout) td,
-body:not(.tkn-print-layout) label,
-body:not(.tkn-print-layout) legend,
-body:not(.tkn-print-layout) summary,
-body:not(.tkn-print-layout) a,
-body:not(.tkn-print-layout) p,
-body:not(.tkn-print-layout) li {
-  font-size: var(--tkn-font-size) !important;
-}
-
-body:not(.tkn-print-layout) input::placeholder,
-body:not(.tkn-print-layout) textarea::placeholder {
-  font-family: var(--tkn-font-family) !important;
-  font-size: var(--tkn-font-size) !important;
-  opacity: 0.72;
-}
-
-body:not(.tkn-print-layout) button,
-body:not(.tkn-print-layout) input,
-body:not(.tkn-print-layout) select,
-body:not(.tkn-print-layout) textarea {
-  line-height: 1.4;
-}
-
-/* หัวข้อทุกหน้ามีมาตรฐานเดียวกัน แต่ยังแยกลำดับข้อมูลชัดเจน */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--tkn-font-family) !important;
-  line-height: 1.35;
-}
-
-body:not(.tkn-print-layout) h1 {
-  font-size: var(--tkn-heading-1) !important;
-  font-weight: 700 !important;
-}
-
-body:not(.tkn-print-layout) h2 {
-  font-size: var(--tkn-heading-2) !important;
-  font-weight: 700 !important;
-}
-
-body:not(.tkn-print-layout) h3 {
-  font-size: var(--tkn-heading-3) !important;
-  font-weight: 600 !important;
-}
-
-body:not(.tkn-print-layout) h4,
-body:not(.tkn-print-layout) h5,
-body:not(.tkn-print-layout) h6 {
-  font-size: var(--tkn-heading-4) !important;
-  font-weight: 600 !important;
-}
-
-body:not(.tkn-print-layout) th,
-body:not(.tkn-print-layout) button,
-body:not(.tkn-print-layout) .btn {
-  font-weight: 600;
-}
-
-/* ข้อความเสริมยังอ่านง่าย แต่ไม่แย่งลำดับจากข้อมูลหลัก */
-body:not(.tkn-print-layout) small,
-body:not(.tkn-print-layout) .text-small,
-body:not(.tkn-print-layout) .helper-text,
-body:not(.tkn-print-layout) .hint,
-body:not(.tkn-print-layout) .subtitle,
-body:not(.tkn-print-layout) .muted {
-  font-size: 13px !important;
-  line-height: 1.5;
-}
-
-/* หน้าพิมพ์: ใช้ Prompt แต่รักษาขนาดเดิมจาก CSS ใบเสร็จ/ฉลาก */
-body.tkn-print-layout,
-body.tkn-print-layout button,
-body.tkn-print-layout input,
-body.tkn-print-layout select,
-body.tkn-print-layout textarea,
-body.tkn-print-layout table,
-body.tkn-print-layout th,
-body.tkn-print-layout td,
-body.tkn-print-layout label,
-body.tkn-print-layout p,
-body.tkn-print-layout span,
-body.tkn-print-layout div {
-  font-family: var(--tkn-font-family) !important;
-}
-
-@media (max-width: 768px) {
-  :root {
-    /* คงขนาดข้อความหลัก 15px เพื่อไม่ให้ตัวหนังสือเล็กเกินไปบนมือถือ */
-    --tkn-heading-1: 24px;
-    --tkn-heading-2: 21px;
-    --tkn-heading-3: 18px;
-  }
-}
+/* Physical receipt and label sizes remain controlled by their own print layouts. */
+@media print{html,body{font-family:var(--tkn-font-family)!important}}

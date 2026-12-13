@@ -1,6 +1,6 @@
 
 *{box-sizing:border-box}
-:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#222;line-height:1.45}
+:root{font-family:'Sarabun',sans-serif;color:#222;line-height:1.45}
 body{margin:0;min-width:320px;background:#f7f3ec}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}

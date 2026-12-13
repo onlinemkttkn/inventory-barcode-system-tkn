@@ -1,6 +1,7 @@
 import {chromium} from 'playwright';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
 import {createServer} from './serve.mjs';
 const server=createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base=`http://127.0.0.1:${server.address().port}`;
@@ -12,6 +13,8 @@ try {
  let recoveryVerifications=0,passwordUpdates=0,pinSaves=0,passwordVerifications=0,failCashierSave=true;
  const user={id:'10000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'onlinetkn.mkt@gmail.com',email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email',providers:['email']},user_metadata:{},created_at:new Date().toISOString()};
  const branch={id:'20000000-0000-4000-8000-000000000001',code:'BR001',name:'โกดังเก็บสินค้า',is_active:true,sort_order:1};
+ const {CATEGORIES}=createRequire(import.meta.url)('../js/tkn-category-engine-v5-25-0.js');
+ const categories=[{id:'30000000-0000-4000-8000-000000000000',code:'GENERAL',name:'ทั่วไป',parent_id:null,is_active:true},...CATEGORIES.map((name,index)=>({id:`30000000-0000-4000-8000-${String(index+1).padStart(12,'0')}`,code:['IT','AUDIO','SHO','JEW','HOM','TOY','FAS','BAG','BEA','GEN'][index],name,parent_id:null,is_active:true}))];
  const permissionSource=fs.readFileSync('sql/MASTER-3.3-LTS.sql','utf8');
  const permissions=[...new Set([...permissionSource.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map(x=>x[1]))];
  const access={user_id:user.id,email:user.email,full_name:'TKN Owner',role:'owner',is_active:true,branch_id:null,landing_page:'./dashboard.html',permissions};
@@ -52,7 +55,7 @@ try {
     else if(name==='get_stock_alert_summary')body={};else body=[];
    }else if(url.pathname.includes('/rest/v1/')){
     const table=url.pathname.split('/').pop();
-    body=table==='branches'?[branch]:table==='categories'?[{id:'cat',code:'GENERAL',name:'ทั่วไป'}]:table==='units'?[{id:'unit',name:'ชิ้น'}]:[];
+    body=table==='branches'?[branch]:table==='categories'?categories:table==='units'?[{id:'unit',name:'ชิ้น'}]:[];
    }else body={};
    return route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*','content-range':'0-0/0'},body:JSON.stringify(body)});
   }
@@ -76,12 +79,33 @@ try {
  await page.waitForFunction(()=>document.querySelector('#dashboardMessage').textContent.includes('อัปเดตข้อมูลแล้ว'));
  assert.equal(await page.evaluate(()=>window.supabaseClient===window.tknSupabaseClient),true);
  console.log('PASS email login, shared client, authenticated dashboard, and empty data');
+ await page.evaluate(()=>document.fonts.load('400 16px Sarabun','ภาษาไทย'));
+ assert.equal(await page.evaluate(()=>document.fonts.check('400 16px Sarabun','ภาษาไทย')),true);
+ await page.locator('.tkn-shell-brand').waitFor();
+ assert.equal(await page.locator('.tkn-shell-brand').textContent().then(x=>x.trim()),'');
+ assert.equal(await page.locator('.tkn-shell-brand img').count(),1);
  const pages=['products-admin.html','receive.html','issue.html','transfer-create.html','transfer-history.html','stock-count.html','stock-count-history.html','reports.html','users-admin.html','categories-admin.html','members.html','purchase-order-create.html','purchase-order-history.html','transactions.html','stock-alerts.html','mobile-stock-check.html','box-qr-stock.html','sort-pack-qr.html','print-labels.html','pos.html','sales-return.html','sales-return-history.html','import-export.html','manual-product-import.html','stock-intake.html','stock-putaway.html','box-inspection.html','storage-locations.html','system-settings.html','universal-import.html','pos-box-sale.html'];
  for(const name of pages){
   await page.goto(base+'/'+name);await page.waitForTimeout(450);
   if(errors.length)throw new Error(name+': '+errors.join(' | '));
+  assert.match(await page.evaluate(()=>getComputedStyle(document.body).fontFamily),/Sarabun/);
+  if(name==='categories-admin.html'){
+   assert.equal(await page.locator('#categoryList .master-data-item').count(),categories.length);
+   await page.screenshot({path:'test-results/typography-desktop-categories.png',fullPage:true});
+  }
   console.log('PASS browser page '+name);
  }
+ await page.setViewportSize({width:390,height:844});
+ for(const name of ['dashboard.html','categories-admin.html','pos.html','print-labels.html']){
+  await page.goto(base+'/'+name);await page.waitForTimeout(500);
+  await page.locator('.tkn-mobile-topbar').waitFor();
+  assert.equal(await page.locator('.tkn-mobile-brand').textContent().then(x=>x.trim()),'');
+  assert.equal(await page.locator('.tkn-mobile-brand img').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.screenshot({path:'test-results/typography-mobile-'+name.replace('.html','.png'),fullPage:true});
+ }
+ await page.setViewportSize({width:1280,height:720});
+ assert.equal(errors.length,0);console.log('PASS bundled Sarabun fonts, logo-only headers, complete categories and mobile layouts');
  await page.goto(base+'/set-password.html?onboarding=1#recovery_token=0123456789abcdef0123456789abcdef0123456789abcdef01234567');
  await page.locator('#recoveryPrompt:visible').waitFor();
  assert.equal(await page.locator('#passwordForm').isVisible(),false);

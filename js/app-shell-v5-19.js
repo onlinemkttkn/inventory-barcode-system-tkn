@@ -460,7 +460,6 @@
     sidebar.innerHTML = `
       <a class="tkn-shell-brand" href="./dashboard.html" aria-label="${COMPANY}">
         <img src="${escapeHtml(BRANDING.logo_url || `./assets/tkn-company-logo.png?v=${VERSION}`)}" alt="${escapeHtml(COMPANY)}">
-        <span><strong>${escapeHtml(COMPANY)}</strong><small>ระบบบริหารร้านค้า · Final v${VERSION}</small></span>
       </a>
       <div class="tkn-shell-user">
         <span class="tkn-shell-avatar" aria-hidden="true">${escapeHtml((access.full_name || access.email || 'U').trim().charAt(0).toUpperCase())}</span>
@@ -489,7 +488,6 @@
       ${isHome() ? '' : `<button class="tkn-mobile-back" type="button" aria-label="ย้อนกลับ" title="ย้อนกลับ"><span class="tkn-shell-icon">${ICONS.back}</span></button>`}
       <a class="tkn-mobile-brand" href="./dashboard.html" aria-label="${COMPANY}">
         <img src="${escapeHtml(BRANDING.logo_url || `./assets/tkn-company-logo.png?v=${VERSION}`)}" alt="${escapeHtml(COMPANY)}">
-        <span class="tkn-mobile-title-copy"><strong>${escapeHtml(pageTitle())}</strong><small>Final v${VERSION}</small></span>
       </a>`;
     header.querySelector('.tkn-mobile-back')?.addEventListener('click', safeBack);
     document.body.prepend(header);

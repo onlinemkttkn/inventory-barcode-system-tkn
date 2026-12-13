@@ -57,17 +57,17 @@
     const testWindow = window.open('', '_blank', 'width=420,height=640');
     if (!testWindow) throw new Error('Browser บล็อกหน้าต่างพิมพ์');
     testWindow.document.write(`
-      <!doctype html><html lang="th"><head><meta charset="utf-8">
+      <!doctype html><html lang="th"><head><meta charset="utf-8"><link rel="stylesheet" href="${new URL('./css/global-font.css',location.href).href}?v=20261213-sarabun">
       <title>ทดสอบ Rongta ${width}mm</title>
       <style>
         @page{size:${width}mm auto;margin:2mm}
-        body{font-family:Tahoma,sans-serif;width:${printable}mm;margin:0 auto;color:#000}
+        body{font-family:Sarabun,sans-serif;width:${printable}mm;margin:0 auto;color:#000}
         h1,p{text-align:center;margin:4px 0}hr{border:0;border-top:1px dashed #000}
       </style></head><body>
       <h1>TKN POS ERP</h1>
       <p>Browser / Driver Test ${width} mm</p>
       <hr><p>${new Date().toLocaleString('th-TH')}</p>
-      <script>window.onload=()=>window.print()<\/script>
+      <script>window.onload=async()=>{if(document.fonts){await document.fonts.ready;}window.print()}<\/script>
       </body></html>
     `);
     testWindow.document.close();

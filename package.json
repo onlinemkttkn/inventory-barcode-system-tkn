@@ -8,7 +8,8 @@
     "check": "node scripts/check-project.mjs",
     "test:database": "node scripts/test-database.mjs",
     "test:browser": "node scripts/test-browser.mjs",
-    "test": "npm run check && npm run test:database && npm run test:browser",
+    "test:typography": "node scripts/test-typography.mjs",
+    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:typography",
     "check:connection": "node scripts/check-connection.mjs",
     "build": "node scripts/build-site.mjs",
     "build:preview": "node scripts/build-site.mjs --preview"

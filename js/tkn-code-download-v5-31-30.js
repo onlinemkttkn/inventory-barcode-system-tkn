@@ -6,7 +6,7 @@
   const qrEngine=()=>global.QRCode?.toCanvas||global.TKNQR?.toCanvas;
   const blob=(canvas)=>new Promise((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(new Error('สร้างไฟล์ PNG ไม่สำเร็จ')),'image/png'));
   function downloadBlob(value,name){const url=URL.createObjectURL(value);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-  function fitText(ctx,text,maxWidth,start=34,min=18){let size=start;do{ctx.font=`800 ${size}px Prompt,Tahoma,sans-serif`;if(ctx.measureText(text).width<=maxWidth)return size;size-=1}while(size>min);return min}
+  function fitText(ctx,text,maxWidth,start=34,min=18){let size=start;do{ctx.font=`800 ${size}px Sarabun,Tahoma,sans-serif`;if(ctx.measureText(text).width<=maxWidth)return size;size-=1}while(size>min);return min}
   function normalized(input){
     const kind=input.kind==='BOX'?'BOX':'PRODUCT';
     const pattern=global.TKNProductPattern;
@@ -15,14 +15,15 @@
     return{kind,title:input.label_name||input.name||'สินค้า',qr:String(input.qr_value||pattern?.qrValue?.(input)||(barcode?`TKN-P-${barcode}`:'')),barcode,meta:input.meta||[input.product_type_th,input.brand_name,input.model_name].filter(Boolean).join(' · ')};
   }
   async function renderParts(raw){
+    if(document.fonts){await Promise.all([500,600,700,800].map(weight=>document.fonts.load(`${weight} 24px Sarabun`)));await document.fonts.ready;}
     const item=normalized(raw);if(!item.qr||!item.barcode)throw new Error('ไม่พบรหัสสำหรับสร้าง QR Code หรือ Barcode');
     const toCanvas=qrEngine();if(typeof toCanvas!=='function')throw new Error('ระบบสร้าง QR Code ยังไม่พร้อม กรุณารีเฟรชหน้า');
     if(typeof global.JsBarcode!=='function')throw new Error('ระบบสร้าง Barcode ยังไม่พร้อม กรุณารีเฟรชหน้า');
     const qr=document.createElement('canvas');await toCanvas(qr,item.qr,{width:420,margin:2,errorCorrectionLevel:'M'});
-    const bar=document.createElement('canvas');global.JsBarcode(bar,item.barcode,{format:'CODE128',displayValue:true,font:'Tahoma',fontSize:22,textMargin:8,margin:12,width:item.barcode.length>24?1.25:1.65,height:125,background:'#fff',lineColor:'#000'});
+    const bar=document.createElement('canvas');global.JsBarcode(bar,item.barcode,{format:'CODE128',displayValue:true,font:'Sarabun',fontSize:22,textMargin:8,margin:12,width:item.barcode.length>24?1.25:1.65,height:125,background:'#fff',lineColor:'#000'});
     const combined=document.createElement('canvas');combined.width=1200;combined.height=720;const c=combined.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,combined.width,combined.height);c.strokeStyle='#d7dce3';c.lineWidth=3;c.strokeRect(3,3,1194,714);
-    c.fillStyle='#111';c.textAlign='center';const size=fitText(c,item.title,1080);c.font=`800 ${size}px Prompt,Tahoma,sans-serif`;c.fillText(item.title,600,58);c.drawImage(qr,55,105,420,420);c.drawImage(bar,520,165,625,230);
-    c.font='700 25px ui-monospace,monospace';c.fillText(item.kind==='BOX'?item.barcode:item.barcode,832,435);c.font='500 24px Prompt,Tahoma,sans-serif';c.fillStyle='#424a57';c.fillText(item.meta||`${item.kind==='BOX'?'QR กล่อง':'QR และ Barcode สินค้า'}`,832,485);c.font='700 22px ui-monospace,monospace';c.fillStyle='#111';c.fillText(item.qr,265,570);c.font='600 20px Prompt,Tahoma,sans-serif';c.fillStyle='#667085';c.fillText('TKN POS / ERP · รหัสเดียวกับระบบขายและสต็อก',600,665);
+    c.fillStyle='#111';c.textAlign='center';const size=fitText(c,item.title,1080);c.font=`800 ${size}px Sarabun,Tahoma,sans-serif`;c.fillText(item.title,600,58);c.drawImage(qr,55,105,420,420);c.drawImage(bar,520,165,625,230);
+    c.font='700 25px Sarabun,sans-serif';c.fillText(item.kind==='BOX'?item.barcode:item.barcode,832,435);c.font='500 24px Sarabun,Tahoma,sans-serif';c.fillStyle='#424a57';c.fillText(item.meta||`${item.kind==='BOX'?'QR กล่อง':'QR และ Barcode สินค้า'}`,832,485);c.font='700 22px Sarabun,sans-serif';c.fillStyle='#111';c.fillText(item.qr,265,570);c.font='600 20px Sarabun,Tahoma,sans-serif';c.fillStyle='#667085';c.fillText('TKN POS / ERP · รหัสเดียวกับระบบขายและสต็อก',600,665);
     return{item,qr,bar,combined};
   }
   function ensureModal(){
