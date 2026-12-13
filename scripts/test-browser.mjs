@@ -65,6 +65,7 @@ try {
  await context.routeWebSocket(/inventory-test\.supabase\.co/,ws=>ws.close());
  const page=await context.newPage();const errors=[];
  page.on('pageerror',error=>errors.push(error.message));page.on('dialog',dialog=>dialog.dismiss());
+ page.on('response',response=>{if(response.url().startsWith(base+'/')&&response.status()>=400)errors.push('Local asset HTTP '+response.status()+': '+new URL(response.url()).pathname)});
  await page.goto(base+'/dashboard.html');
  await page.locator('#loginCard:not(.hidden)').waitFor();
  assert.equal(await page.locator('#loginForm button[type=submit]').isDisabled(),true);
