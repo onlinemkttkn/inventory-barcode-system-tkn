@@ -24,9 +24,9 @@ Completed on 2026-12-12:
 - Confirmed zero products, sales, cashier profiles and boxes after rollback, with RLS on every public table.
 - Configured the real public frontend settings and verified the release build. Server credentials are excluded from the repository and release bundle.
 - Verified the updated PWA worker activates and caches the current public connection settings.
-- Added private first-use password/PIN setup; the owner chooses both. No initial password or PIN is published.
+- Added private password setup with actual email/password sign-in verification after saving. Cashier PIN setup is a separate optional step and cannot block saving the login password. No initial password or PIN is published.
 
-The owner must complete the private onboarding link before normal login or opening a cashier shift. Recovery links and session tokens must never be committed or included in public documentation.
+The owner must save a password through the private onboarding link before normal login. Set a cashier PIN before opening a cashier shift. Recovery links and session tokens must never be committed or included in public documentation.
 Camera scanning, physical barcode scanners, printers and the cash drawer still need checks on the actual devices.
 
 Follow `INSTALL-CLEAN.md` for maintenance and fresh installations. Use new migrations for future hosted schema changes.
