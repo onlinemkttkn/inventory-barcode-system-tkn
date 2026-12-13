@@ -5,7 +5,7 @@
 สำหรับการเริ่มจาก Supabase ใหม่ ให้อ่าน [INSTALL-CLEAN.md](INSTALL-CLEAN.md)
 รัน migration ใน `supabase/migrations/` ตามลำดับชื่อไฟล์ หรือใช้ Supabase CLI db push
 ผลตรวจระบบล่าสุดอยู่ใน [READINESS-AUDIT-20261213.md](READINESS-AUDIT-20261213.md) และรายละเอียดชุดไฟล์อยู่ใน [CLEANUP-20261213.md](CLEANUP-20261213.md)
-การแก้ไขรุ่น 5.31.39 และขั้นตอนเชื่อมเครื่องพิมพ์อยู่ใน [STABILITY-20261213.md](STABILITY-20261213.md)
+การแก้ไขรุ่น 5.31.40 และขั้นตอนเชื่อมเครื่องพิมพ์อยู่ใน [STABILITY-20261213.md](STABILITY-20261213.md)
 
 เชื่อมต่อ Supabase `unkmxnrutpknbkbvtrhe` ในบัญชี `onlinetkn.mkt@gmail.com` แล้ว
 เว็บใช้งาน: https://onlinemkttkn.github.io/inventory-barcode-system-tkn/

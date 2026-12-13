@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 export function syncRelease(root=fileURLToPath(new URL('../',import.meta.url))){
   const {version}=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
@@ -18,7 +19,15 @@ export function syncRelease(root=fileURLToPath(new URL('../',import.meta.url))){
   const manifestPath=path.join(root,'manifest.webmanifest'),manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
   manifest.version=version;const start=new URL(manifest.start_url,'https://release.invalid/');start.searchParams.set('v',version);manifest.start_url='./'+start.pathname.slice(1)+start.search;
   const stampIcon=icon=>{
-    const ref=new URL(icon.src,'https://release.invalid/');ref.searchParams.set('v',version);
+    const ref=new URL(icon.src,'https://release.invalid/');
+    const fingerprint=ref.pathname.match(/-([a-f0-9]{12})\.[a-z]+$/i);
+    if(fingerprint){
+      if(ref.origin==='https://release.invalid'){
+        const actual=createHash('sha256').update(fs.readFileSync(path.join(root,ref.pathname.slice(1)))).digest('hex').slice(0,12);
+        if(actual!==fingerprint[1])throw new Error('Icon content changed: give it a new fingerprinted filename');
+      }
+      ref.searchParams.delete('v');
+    }else ref.searchParams.set('v',version);
     return {...icon,src:icon.src.split(/[?#]/)[0]+ref.search+ref.hash};
   };
   manifest.icons=manifest.icons.map(stampIcon);

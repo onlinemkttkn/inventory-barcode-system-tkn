@@ -5,7 +5,7 @@
   "description": "ระบบ POS สต็อก QR Barcode และ Box QR สำหรับใช้งานบนมือถือ แท็บเล็ต และคอมพิวเตอร์",
   "lang": "th",
   "dir": "ltr",
-  "start_url": "./dashboard.html?source=mobile-app&v=5.31.39",
+  "start_url": "./dashboard.html?source=mobile-app&v=5.31.40",
   "scope": "./",
   "display": "standalone",
   "display_override": [
@@ -22,13 +22,13 @@
   ],
   "icons": [
     {
-      "src": "./assets/icons/tkn-app-192.png?v=5.31.39",
+      "src": "./assets/icons/tkn-premium-192-3e765f919a4d.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/icons/tkn-app-512.png?v=5.31.39",
+      "src": "./assets/icons/tkn-premium-512-1f0ef82fef0e.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -41,7 +41,7 @@
       "url": "./pos.html?source=mobile-shortcut",
       "icons": [
         {
-          "src": "./assets/icons/tkn-app-192.png?v=5.31.39",
+          "src": "./assets/icons/tkn-premium-192-3e765f919a4d.png",
           "sizes": "192x192"
         }
       ]
@@ -52,7 +52,7 @@
       "url": "./mobile-stock-check.html?source=mobile-shortcut",
       "icons": [
         {
-          "src": "./assets/icons/tkn-app-192.png?v=5.31.39",
+          "src": "./assets/icons/tkn-premium-192-3e765f919a4d.png",
           "sizes": "192x192"
         }
       ]
@@ -63,7 +63,7 @@
       "url": "./box-qr-stock.html?source=mobile-shortcut",
       "icons": [
         {
-          "src": "./assets/icons/tkn-app-192.png?v=5.31.39",
+          "src": "./assets/icons/tkn-premium-192-3e765f919a4d.png",
           "sizes": "192x192"
         }
       ]
@@ -74,11 +74,11 @@
       "url": "./products-admin.html?source=mobile-shortcut",
       "icons": [
         {
-          "src": "./assets/icons/tkn-app-192.png?v=5.31.39",
+          "src": "./assets/icons/tkn-premium-192-3e765f919a4d.png",
           "sizes": "192x192"
         }
       ]
     }
   ],
-  "version": "5.31.39"
+  "version": "5.31.40"
 }

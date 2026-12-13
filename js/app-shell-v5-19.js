@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.31.39';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.31.40';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -633,7 +633,7 @@
       overlay.innerHTML = `
         <section class="tkn-app-install-card" role="dialog" aria-modal="true" aria-label="ติดตั้งแอป">
           <button class="tkn-app-install-close" type="button" aria-label="ปิด">×</button>
-          <div class="tkn-app-install-logo"><img src="./assets/icons/tkn-app-192.png?v=${VERSION}" width="192" height="192" alt="TKN POS ERP"></div>
+          <div class="tkn-app-install-logo"><img src="./assets/icons/tkn-premium-192-3e765f919a4d.png?v=${VERSION}" width="192" height="192" alt="TKN POS ERP"></div>
           <span class="tkn-app-install-kicker">INSTALL APP</span>
           <h2>${escapeHtml(BRANDING.app_name || COMPANY)}</h2>
           <p>${escapeHtml(BRANDING.install_message || 'ติดตั้งระบบไว้บนหน้าจอหลักเพื่อเปิดใช้งานได้รวดเร็วขึ้น')}</p>
