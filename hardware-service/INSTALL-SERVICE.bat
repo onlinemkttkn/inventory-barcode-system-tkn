@@ -7,4 +7,5 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Hardware service installed or updated. Existing printer configuration was preserved.
+call "%~dp0CONNECT-WEB.bat"
 pause

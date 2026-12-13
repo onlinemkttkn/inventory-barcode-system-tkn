@@ -1,6 +1,6 @@
 {
   "name": "tkn-inventory-barcode",
-  "version": "5.31.28-HF14",
+  "version": "5.31.37",
   "private": true,
   "scripts": {
     "start": "node scripts/serve.mjs",
@@ -11,7 +11,8 @@
     "test:typography": "node scripts/test-typography.mjs",
     "test:barcodes": "node scripts/test-barcodes.mjs",
     "test:hardware": "node scripts/test-hardware.mjs",
-    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:typography && npm run test:barcodes && npm run test:hardware",
+    "test:hardware:native": "node scripts/test-hardware-native.mjs",
+    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:typography && npm run test:barcodes && npm run test:hardware && npm run test:hardware:native",
     "check:connection": "node scripts/check-connection.mjs",
     "build": "node scripts/build-site.mjs",
     "build:preview": "node scripts/build-site.mjs --preview"

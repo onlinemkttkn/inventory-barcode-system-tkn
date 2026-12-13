@@ -28,11 +28,13 @@
 supabase/migrations/20261212000100_clean_inventory.sql
 supabase/migrations/20261212113255_hosted_reports.sql
 supabase/migrations/20261213025801_restore_standard_categories.sql
+supabase/migrations/20261213090000_stable_catalog_and_export.sql
 ```
 
 ไฟล์แรกสร้างจาก SQL ต้นทาง 49 ชุด และติดตั้งใน transaction เดียว หากคำสั่งใดล้มเหลวจะ rollback ทั้งชุด
 ไฟล์ที่สองเพิ่ม API รายงานรุ่นปัจจุบัน รวมส่วนลดสินค้าและช่วงวันที่ตามเวลาไทย
 ไฟล์ที่สามคืนหมวดมาตรฐานเดิม 10 หมวด โดยรักษา ID และหมวดทั่วไปเดิมไว้ รวมเป็น 11 รายการ
+ไฟล์ที่สี่เพิ่ม API แบ่งหน้าสินค้าและส่งออกครบชุด โดยไม่เปลี่ยนข้อมูลธุรกิจเดิม
 ก่อนติดตั้งครั้งแรก สามารถแก้ไฟล์ต้นทางตาม `supabase/migration-sources.json` แล้วรัน `npm run build:database`
 เมื่อ migration ถูกติดตั้งแล้ว ให้สร้าง migration ใหม่สำหรับการเปลี่ยนแปลง ห้ามแก้ประวัติที่ติดตั้งไปแล้ว
 การรันซ้ำบนฐานข้อมูลที่ติดตั้งแล้วจะปฏิเสธและ rollback โดยไม่ล้างข้อมูล

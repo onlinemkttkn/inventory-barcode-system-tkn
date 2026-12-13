@@ -150,12 +150,40 @@ export async function runWorkflows(db) {
  const settings=await value("select public.tkn_admin_save_system_settings('{\"company_name\":\"ทดสอบคลัง\",\"service_role_key\":\"must-not-save\"}')");
  assert.equal(settings.company_name,'ทดสอบคลัง');assert.equal(settings.service_role_key,undefined);pass('branding settings save only whitelisted public fields');
  const shiftReview=await value('select public.get_cashier_shift_close_review_v5_31_29($1)',[secondShift.shift_id]);assert.equal(shiftReview.blocker_count,0);pass('latest shift closing review');
+ const bulkCategory=await value("select (public.upsert_category_master_v5_2(null,'AUDITBULK','Audit bulk',null)).id");
+ await db.exec('reset role');
+ await db.query("insert into public.products(product_code,barcode,name,category_id,unit_id,cost_price,selling_price,is_active,updated_at) select 'BULK-'||lpad(n::text,4,'0'),'BULK-'||lpad(n::text,4,'0'),case when n>1000 then 'Rare %_ item '||n else 'Bulk item '||n end,case when n>1000 then $1::uuid else $2::uuid end,$3,0,1,true,'2000-01-01'::timestamptz from generate_series(1,1005) n",[bulkCategory,category,unit]);
+ await db.exec('set role authenticated');
+ const catalogFirst=await value("select public.catalog_products_page_v1()"),catalogExpected=Number(catalogFirst.total),catalogIds=new Set();
+ assert.ok(catalogExpected>1000);assert.equal(catalogFirst.summary.total,catalogExpected);assert.equal(catalogFirst.items.length,50);
+ for(let page=1;page<=Math.ceil(catalogExpected/100);page++){
+  const part=await value("select public.catalog_products_page_v1('',null,'',null,'updated',$1,100)",[page]);
+  for(const item of part.items){assert.equal(catalogIds.has(item.id),false);catalogIds.add(item.id);}
+ }
+ assert.equal(catalogIds.size,catalogExpected);
+ const rare=await value("select public.catalog_products_page_v1('',$1)",[bulkCategory]);assert.equal(rare.total,5);assert.equal(rare.items.length,5);
+ assert.equal((await value("select public.catalog_products_page_v1('%_')")).total,5);
+ assert.equal((await value("select public.catalog_products_page_v1('',null,'',null,'updated',1,9999)")).items.length,100);
+ pass('catalog pagination, global counts, literal searches and filters beyond 1000 products');
+ const exported=new Set();let exportCursor=null,exportSnapshot=null,exportExpected=null,exportPages=0;
+ do{
+  const part=await value('select public.export_products_page_v1($1,500,$2)',[exportCursor,exportSnapshot]);
+  if(exportExpected===null){exportExpected=Number(part.total);exportSnapshot=part.snapshot_at;}
+  assert.equal(Number(part.total),exportExpected);assert.equal(part.snapshot_at,exportSnapshot);assert.ok(part.items.length<=500);
+  for(const item of part.items){assert.equal(exported.has(item.product_code),false);assert.equal(item.product_name,item.name);exported.add(item.product_code);}
+  exportPages++;if(!part.has_more)break;assert.ok(part.next_cursor&&part.next_cursor!==exportCursor);exportCursor=part.next_cursor;assert.ok(exportPages<100);
+ }while(true);
+ assert.equal(exported.size,exportExpected);assert.equal(exportExpected,catalogExpected);assert.ok(exportPages>=3);
+ assert.equal(await value("select proretset from pg_proc where oid='public.export_products_page_v1(text,integer,timestamptz)'::regprocedure"),false);
+ pass('complete product export above 1000 rows with bounded pages and a stable snapshot');
  await db.exec('reset role');
  const inactive=await value("insert into auth.users(email) values('inactive@example.test') returning id");
  await db.query("insert into public.app_user_roles(user_id,role_id) select $1,id from public.app_roles where code='owner'",[inactive]);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[inactive]);await db.exec('set role authenticated');
  assert.equal((await db.query('select * from public.products')).rows.length,0);
- await assert.rejects(()=>db.query('select public.get_dashboard_range_v5_13(current_date,current_date)'),/PERMISSION_DENIED/);pass('inactive accounts cannot read stock or call protected RPCs');
+ await assert.rejects(()=>db.query('select public.get_dashboard_range_v5_13(current_date,current_date)'),/PERMISSION_DENIED/);
+ await assert.rejects(()=>db.query('select public.catalog_products_page_v1()'),/PERMISSION_DENIED/);
+ await assert.rejects(()=>db.query('select public.export_products_page_v1()'),/PERMISSION_DENIED/);pass('inactive accounts cannot read stock or call protected RPCs');
  await db.exec('reset role');
  await db.query("update public.profiles set is_active=true,role='staff' where id=$1",[inactive]);
  await db.query('delete from public.app_user_roles where user_id=$1',[inactive]);

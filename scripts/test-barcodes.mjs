@@ -72,9 +72,22 @@ try{
   document.querySelector('#tknCodeDownloadDialog').close();
   }return output;
  },cases);
+ const fontChecks=await page.evaluate(async()=>{
+  const original=CanvasRenderingContext2D.prototype.fillText,draws=[],output=[];
+  CanvasRenderingContext2D.prototype.fillText=function(text,...args){draws.push({text,font:this.font});return original.call(this,text,...args)};
+  try{
+   TKNPrintPlatform.saveProductSettings({preset:'label58',dpi:300});
+   for(const fontPx of [8,12]){
+    TKNPrintPlatform.saveAppearanceSettings({sizeMode:'manual',qrMm:10,barcodeMm:4,fontPx});draws.length=0;
+    await TKNCodeDownload.openProduct({product_code:'AUDIT-001-A50',name:'Audit title'});
+    output.push({fontPx,title:draws.find(row=>row.text==='Audit title')?.font,caption:draws.find(row=>row.text==='AUDIT-001-A50')?.font});document.querySelector('#tknCodeDownloadDialog').close();
+   }
+  }finally{CanvasRenderingContext2D.prototype.fillText=original;}return output;
+ });
+ assert.notEqual(fontChecks[0].title,fontChecks[1].title);assert.notEqual(fontChecks[0].caption,fontChecks[1].caption);
  await page.screenshot({path:'test-results/barcode-audit-samples.png',fullPage:true});
  console.log(JSON.stringify(results));
  for(const result of results){const expected=result.sku||result.box;assert.equal(result.barcode,expected);assert.equal(result.qr,result.sku?'TKN-P-'+expected:expected);}
- fs.writeFileSync('test-results/barcodes.json',JSON.stringify({status:'passed',base:appBase,productCases:cases.length,boxCases:1,configurations:4,decodedImages:results.length*2,results,physicalScannerTested:false},null,2));
+ fs.writeFileSync('test-results/barcodes.json',JSON.stringify({status:'passed',base:appBase,productCases:cases.length,boxCases:1,configurations:4,decodedImages:results.length*2,results,fontChecks,physicalScannerTested:false},null,2));
  console.log(`PASS ${results.length*2} generated QR/Code128 images decode to the expected product/box identities`);
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

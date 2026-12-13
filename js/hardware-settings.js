@@ -31,6 +31,12 @@
     E.message.textContent = text;
     E.message.className = `hardware-message ${type}`.trim();
   }
+  const pairing=new URLSearchParams(location.hash.slice(1)),pairingToken=pairing.get('hardware_token');
+  if(pairingToken){
+    if(/^[a-f0-9]{64}$/i.test(pairingToken))window.TKNHardware.setSessionToken(pairingToken);
+    pairing.delete('hardware_token');const rest=pairing.toString();
+    history.replaceState(null,'',location.pathname+location.search+(rest?'#'+rest:''));
+  }
 
   async function writeHardwareAudit(actionType, label, details = {}) {
     try {
@@ -128,15 +134,18 @@
         && !window.TKNHardware.getSessionToken();
       const selected=result.selected==='SERVICE'?result.service:result.powershell;
       const printerError=selected?.printer_ready===false;
+      const updateRequired=result.ok&&selected?.token_required!==true;
       showMessage(
-        tokenMissing
+        updateRequired
+          ? 'กรุณารันตัวอัปเดตบริการพิมพ์ด้วยสิทธิ์ Administrator แล้วเชื่อมต่อเครื่องนี้ใหม่'
+        : tokenMissing
           ? 'พบ Hardware Service แล้ว แต่ยังไม่ได้ใส่ Hardware Security Token'
           : printerError
             ? `เชื่อมต่อ ${result.selected} แล้ว แต่เครื่องพิมพ์ ${selected.printer_error||'Error'} กรุณาตรวจไฟ สาย USB และกระดาษ แล้วกดตรวจสอบอีกครั้ง`
           : result.ok
             ? (selected?.printer_ready===true?`พร้อมใช้งานผ่าน ${result.selected}`:`เชื่อมต่อ ${result.selected} แล้ว ยังต้องตรวจสถานะเครื่องพิมพ์`)
             : 'ไม่พบ Service/Bridge — ใบเสร็จยังใช้ Browser Print ได้',
-        printerError?'error':tokenMissing ? 'warning' : (result.ok ? 'ok' : 'warning')
+        printerError?'error':tokenMissing||updateRequired ? 'warning' : (result.ok ? 'ok' : 'warning')
       );
     } catch (error) {
       showMessage(error.message, 'error');
@@ -151,7 +160,7 @@
     window.TKNHardware.setSessionToken(E.hardwareToken?.value || '');
     fill(settings);
     showMessage(window.TKNHardware.getSessionToken()
-      ? 'บันทึกการตั้งค่าและ Hardware Token ของ session นี้แล้ว'
+      ? 'บันทึกการตั้งค่าและเชื่อมต่ออุปกรณ์สำหรับเบราว์เซอร์เครื่องนี้แล้ว'
       : 'บันทึกการตั้งค่าแล้ว แต่ยังไม่ได้ใส่ Hardware Token',
       window.TKNHardware.getSessionToken() ? 'ok' : 'warning');
     refreshStatus();

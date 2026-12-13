@@ -11,7 +11,7 @@ echo.
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass ^
   -File "%~dp0start-rongta-bridge.ps1" ^
   -PrinterName "RONGTA 80mm Series Printer" ^
-  -Port 17890
+  -Port 17891
 
 echo.
 echo Bridge stopped or failed to start.

@@ -58,10 +58,11 @@ function esc(value) {
 
 function csvEscape(value) {
   const text = String(value ?? "");
-  if (/[",\n\r]/.test(text)) {
-    return `"${text.replace(/"/g, '""')}"`;
-  }
-  return text;
+  // Quoted tab prefixes keep formulas and numeric-looking identifiers as text in Excel.
+  // The app's CSV importer trims the prefix, preserving its normal round trip.
+  const protect=typeof value==='string'&&(/^[\s]*[=+\-@＝＋－＠]/u.test(text)||/^[\t\r\n]/.test(text)||/^0\d/.test(text)||/^\d{16,}$/.test(text));
+  const safe=protect?'\t'+text:text;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 function downloadText(filename, text, mime = "text/csv;charset=utf-8") {
@@ -570,20 +571,32 @@ async function importRows() {
   );
 }
 
+let exportInProgress=false;
 async function exportProducts() {
   if (!ensurePageAccess()) return;
+  if(exportInProgress)return;
+  exportInProgress=true;E.exportBtn.disabled=true;
   msg("กำลัง Export ข้อมูลสินค้า...");
-
-  const { data, error } = await supabaseClient.rpc(
-    "export_products_secure_v5_6_0"
-  );
-
-  if (error) {
-    msg(error.message, "error");
-    return;
+  try{
+  const exportRows=[],seen=new Set(),cursors=new Set();let cursor=null,snapshot=null,expected=null;
+  while(true){
+    const {data,error}=await supabaseClient.rpc('export_products_page_v1',{p_after_code:cursor,p_limit:500,p_snapshot_at:snapshot});
+    if(error)throw error;
+    if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(Number(data.total))||Number(data.total)<0)throw new Error('ข้อมูลส่งออกไม่สมบูรณ์ กรุณาลองใหม่');
+    if(expected===null){expected=Number(data.total);snapshot=data.snapshot_at;if(!snapshot)throw new Error('ไม่พบเวลาของชุดข้อมูลส่งออก');}
+    if(expected!==Number(data.total)||snapshot!==data.snapshot_at)throw new Error('ข้อมูลเปลี่ยนระหว่างส่งออก กรุณาลองใหม่');
+    for(const row of data.items){
+      const code=String(row.product_code||'');
+      if(!code||seen.has(code))throw new Error('ข้อมูลส่งออกมีรหัสซ้ำหรือไม่ครบ กรุณาลองใหม่');
+      seen.add(code);exportRows.push(row);
+    }
+    if(exportRows.length>expected)throw new Error('จำนวนข้อมูลส่งออกไม่ตรงกัน กรุณาลองใหม่');
+    msg(`กำลัง Export ${exportRows.length.toLocaleString('th-TH')} / ${expected.toLocaleString('th-TH')} รายการ...`);
+    if(!data.has_more)break;
+    if(!data.items.length||!data.next_cursor||cursors.has(data.next_cursor)||data.next_cursor===cursor)throw new Error('ส่งออกข้อมูลต่อไม่ได้ กรุณาลองใหม่');
+    cursor=data.next_cursor;cursors.add(cursor);
   }
-
-  const exportRows = Array.isArray(data) ? data : [];
+  if(exportRows.length!==expected)throw new Error('ได้รับข้อมูลส่งออกไม่ครบ กรุณาลองใหม่');
 
   const headers = [
     "product_code",
@@ -612,10 +625,12 @@ async function exportProducts() {
     ),
   ].join("\r\n");
 
-  const date = new Date().toISOString().slice(0, 10);
+  const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   downloadText(`products-export-${date}.csv`, csv);
 
   msg(`Export สำเร็จ ${exportRows.length} รายการ`, "success-text");
+  }catch(error){msg(`Export ไม่สำเร็จ: ${error.message||'ตรวจการเชื่อมต่อแล้วลองอีกครั้ง'}`,'error');}
+  finally{exportInProgress=false;E.exportBtn.disabled=false;}
 }
 
 function downloadTemplate() {

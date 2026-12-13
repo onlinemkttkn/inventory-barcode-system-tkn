@@ -1,6 +1,7 @@
 'use strict';
 
-const VERSION = '5.31.36-CLEAN-FILES-20261213';
+importScripts('./js/tkn-release.js');
+const VERSION = globalThis.TKN_APP_VERSION;
 const STATIC_CACHE = `tkn-static-${VERSION}`;
 const PAGE_CACHE = `tkn-pages-${VERSION}`;
 const CORE_ASSETS = [
@@ -196,6 +197,7 @@ const CORE_ASSETS = [
   "./js/tkn-print-platform-v5-30-4.js",
   "./js/tkn-product-pattern-v5-25-1.js",
   "./js/tkn-qr-health-v5.16.4.js",
+  "./js/tkn-release.js",
   "./js/tkn-safe-back.js",
   "./js/tkn-thai-product-name-v5-31-8.js",
   "./js/tkn-unified-label-layout-v5-30-4.js",

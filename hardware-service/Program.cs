@@ -6,7 +6,8 @@ using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Text;
 using System.Threading;
-using Microsoft.Win32;
+using System.Security.Cryptography;
+using System.Web.Script.Serialization;
 
 namespace TknHardwareService {
   public sealed class HardwareService : ServiceBase {
@@ -15,8 +16,10 @@ namespace TknHardwareService {
     private volatile bool stopping;
     private readonly string configPath;
     private Config config;
+    private readonly bool bridgeMode;
 
-    public HardwareService() {
+    public HardwareService(bool bridge = false) {
+      bridgeMode=bridge;
       ServiceName = "TKNHardwareService";
       CanStop = true;
       CanShutdown = true;
@@ -64,15 +67,18 @@ namespace TknHardwareService {
 
     private void Handle(HttpListenerContext ctx) {
       try {
-        AddCors(ctx);
+        if(!AddCors(ctx)){Json(ctx,403,"{\"ok\":false,\"error\":\"Origin not allowed\"}");return;}
         if (ctx.Request.HttpMethod == "OPTIONS") { ctx.Response.StatusCode = 204; return; }
         var path = ctx.Request.Url.AbsolutePath.TrimEnd('/').ToLowerInvariant();
         if (path == "") path = "/";
 
         if (ctx.Request.HttpMethod == "GET" && path == "/health") {
           var state=PrinterNative.GetState(config.PrinterName);
-          Json(ctx, 200, "{\"ok\":true,\"service\":\"tkn-hardware-service\",\"version\":\"1.1.0\",\"printer\":\"" + J(config.PrinterName) + "\",\"port\":" + config.Port + ",\"printer_ready\":"+(state.Ready?"true":"false")+",\"printer_status\":"+state.Status+",\"queued_jobs\":"+state.Jobs+",\"printer_error\":\""+J(state.Error)+"\"}");
+          Json(ctx, 200, "{\"ok\":true,\"service\":\""+(bridgeMode?"tkn-rongta-bridge":"tkn-hardware-service")+"\",\"version\":\"1.2.0\",\"token_required\":true,\"printer\":\"" + J(config.PrinterName) + "\",\"port\":" + config.Port + ",\"printer_ready\":"+(state.Ready?"true":"false")+",\"printer_status\":"+state.Status+",\"queued_jobs\":"+state.Jobs+",\"printer_error\":\""+J(state.Error)+"\"}");
           return;
+        }
+        if(!config.TokenMatches(ctx.Request.Headers["X-TKN-Hardware-Token"])){
+          Json(ctx,401,"{\"ok\":false,\"error\":\"Device pairing required\"}");return;
         }
         if (ctx.Request.HttpMethod == "GET" && path == "/printers") {
           var names = PrinterNative.GetInstalledPrinters();
@@ -93,8 +99,9 @@ namespace TknHardwareService {
         if (ctx.Request.HttpMethod == "POST" && path == "/print/raw") {
           var state=PrinterNative.GetState(config.PrinterName);
           if(!state.Ready){Json(ctx,503,"{\"ok\":false,\"error\":\"Printer not ready: "+J(state.Error)+"\",\"printer_status\":"+state.Status+"}");return;}
+          if(ctx.Request.ContentLength64<=0||ctx.Request.ContentLength64>1048576){Json(ctx,413,"{\"ok\":false,\"error\":\"Invalid print payload size\"}");return;}
           string body; using(var sr=new StreamReader(ctx.Request.InputStream, ctx.Request.ContentEncoding ?? Encoding.UTF8)) body=sr.ReadToEnd();
-          string b64=ExtractJsonString(body,"data_base64");
+          string b64;try{var payload=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(body);b64=payload!=null&&payload.ContainsKey("data_base64")?payload["data_base64"] as string:null;}catch{Json(ctx,400,"{\"ok\":false,\"error\":\"Invalid JSON payload\"}");return;}
           if (String.IsNullOrWhiteSpace(b64)) { Json(ctx,400,"{\"ok\":false,\"error\":\"data_base64 required\"}"); return; }
           byte[] data; try { data=Convert.FromBase64String(b64); } catch { Json(ctx,400,"{\"ok\":false,\"error\":\"invalid base64\"}"); return; }
           int err; bool ok=PrinterNative.Send(config.PrinterName,data,out err);
@@ -106,42 +113,59 @@ namespace TknHardwareService {
       finally { try { ctx.Response.Close(); } catch { } }
     }
 
-    private static string ExtractJsonString(string json,string key) {
-      string marker="\""+key+"\""; int p=json.IndexOf(marker,StringComparison.OrdinalIgnoreCase); if(p<0)return null;
-      p=json.IndexOf(':',p+marker.Length); if(p<0)return null; p=json.IndexOf('"',p+1); if(p<0)return null;
-      int e=p+1; var sb=new StringBuilder(); bool esc=false;
-      for(;e<json.Length;e++){ char c=json[e]; if(esc){ sb.Append(c); esc=false; continue;} if(c=='\\'){esc=true;continue;} if(c=='"')return sb.ToString(); sb.Append(c);} return null;
-    }
-    private static void AddCors(HttpListenerContext c) {
-      string origin=c.Request.Headers["Origin"]; if(String.IsNullOrWhiteSpace(origin)) origin="*";
-      c.Response.Headers["Access-Control-Allow-Origin"]=origin; c.Response.Headers["Vary"]="Origin";
-      c.Response.Headers["Access-Control-Allow-Headers"]="Content-Type";
+    private bool AddCors(HttpListenerContext c) {
+      string origin=c.Request.Headers["Origin"];
+      c.Response.Headers["Cache-Control"]="no-store";
+      if(!config.OriginAllowed(origin))return false;
+      if(!String.IsNullOrEmpty(origin))c.Response.Headers["Access-Control-Allow-Origin"]=origin;
+      c.Response.Headers["Vary"]="Origin";
+      c.Response.Headers["Access-Control-Allow-Headers"]="Content-Type,X-TKN-Hardware-Token";
       c.Response.Headers["Access-Control-Allow-Methods"]="GET,POST,OPTIONS";
       c.Response.Headers["Access-Control-Allow-Private-Network"]="true";
-      c.Response.Headers["Cache-Control"]="no-store";
+      return true;
     }
     private static void Json(HttpListenerContext c,int code,string json) {
       byte[] b=Encoding.UTF8.GetBytes(json); c.Response.StatusCode=code; c.Response.ContentType="application/json; charset=utf-8"; c.Response.ContentLength64=b.Length; c.Response.OutputStream.Write(b,0,b.Length);
     }
-    private static string J(string s){ return (s??"").Replace("\\","\\\\").Replace("\"","\\\"").Replace("\r","\\r").Replace("\n","\\n"); }
+    private static string J(string s){var encoded=new JavaScriptSerializer().Serialize(s??"");return encoded.Substring(1,encoded.Length-2);}
 
     public static void Main(string[] args) {
-      if (Environment.UserInteractive || (args.Length>0 && args[0].Equals("--console",StringComparison.OrdinalIgnoreCase))) new HardwareService().RunConsole();
+      bool bridge=Array.IndexOf(args,"--bridge")>=0;
+      if (Environment.UserInteractive || Array.IndexOf(args,"--console")>=0) new HardwareService(bridge).RunConsole();
       else ServiceBase.Run(new HardwareService());
     }
   }
 
   public sealed class Config {
     public int Port=17890; public string PrinterName="RONGTA 80mm Series Printer"; public bool TryPin5=true;
+    public string HardwareToken;
+    public string[] AllowedOrigins={"https://onlinemkttkn.github.io","http://127.0.0.1:5500","http://localhost:5500"};
     public static Config Load(string path) {
-      var c=new Config(); if(!File.Exists(path)){ File.WriteAllText(path,c.ToJson(),new UTF8Encoding(false)); return c; }
-      string j=File.ReadAllText(path); c.Port=IntVal(j,"port",c.Port); c.PrinterName=StrVal(j,"printer_name",c.PrinterName); c.TryPin5=BoolVal(j,"try_pin5",true); return c;
+      var serializer=new JavaScriptSerializer();
+      var values=File.Exists(path)?serializer.Deserialize<Dictionary<string,object>>(File.ReadAllText(path)):new Dictionary<string,object>();
+      if(values==null)throw new InvalidDataException("Invalid hardware configuration");
+      var c=new Config();bool changed=false;
+      if(values.ContainsKey("port"))c.Port=Convert.ToInt32(values["port"]);else{values["port"]=c.Port;changed=true;}
+      if(c.Port<1||c.Port>65535)throw new InvalidDataException("Invalid hardware port");
+      if(values.ContainsKey("printer_name"))c.PrinterName=Convert.ToString(values["printer_name"]);else{values["printer_name"]=c.PrinterName;changed=true;}
+      if(String.IsNullOrWhiteSpace(c.PrinterName))throw new InvalidDataException("Printer name is required");
+      if(values.ContainsKey("try_pin5"))c.TryPin5=Convert.ToBoolean(values["try_pin5"]);else{values["try_pin5"]=c.TryPin5;changed=true;}
+      if(values.ContainsKey("allowed_origins")){
+        var origins=values["allowed_origins"] as System.Collections.IEnumerable;if(origins==null||origins is string)throw new InvalidDataException("Invalid allowed origins");
+        var list=new List<string>();foreach(var value in origins){var origin=NormalizeOrigin(Convert.ToString(value));if(origin==null)throw new InvalidDataException("Allowed origins must be exact HTTP(S) origins");list.Add(origin);}c.AllowedOrigins=list.ToArray();
+      }else{values["allowed_origins"]=c.AllowedOrigins;changed=true;}
+      c.HardwareToken=values.ContainsKey("hardware_token")?Convert.ToString(values["hardware_token"]):null;
+      if(String.IsNullOrWhiteSpace(c.HardwareToken)){
+        byte[] random=new byte[32];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(random);
+        c.HardwareToken=BitConverter.ToString(random).Replace("-","").ToLowerInvariant();values["hardware_token"]=c.HardwareToken;changed=true;
+      }
+      if(!System.Text.RegularExpressions.Regex.IsMatch(c.HardwareToken,"^[a-fA-F0-9]{64}$"))throw new InvalidDataException("Device token must contain 64 hexadecimal characters");
+      if(changed)File.WriteAllText(path,serializer.Serialize(values),new UTF8Encoding(false));return c;
     }
     public IEnumerable<byte[]> DrawerCommands(){ yield return new byte[]{27,112,0,25,250}; if(TryPin5) yield return new byte[]{27,112,1,25,250}; }
-    public string ToJson(){ return "{\r\n  \"port\": "+Port+",\r\n  \"printer_name\": \""+PrinterName.Replace("\\","\\\\").Replace("\"","\\\"")+"\",\r\n  \"try_pin5\": true\r\n}\r\n"; }
-    static string StrVal(string j,string k,string d){ string m="\""+k+"\"";int p=j.IndexOf(m,StringComparison.OrdinalIgnoreCase);if(p<0)return d;p=j.IndexOf(':',p);p=j.IndexOf('"',p);if(p<0)return d;int e=j.IndexOf('"',p+1);return e<0?d:j.Substring(p+1,e-p-1);}
-    static int IntVal(string j,string k,int d){ string m="\""+k+"\"";int p=j.IndexOf(m,StringComparison.OrdinalIgnoreCase);if(p<0)return d;p=j.IndexOf(':',p)+1;while(p<j.Length&&!Char.IsDigit(j[p]))p++;int e=p;while(e<j.Length&&Char.IsDigit(j[e]))e++;int v;return Int32.TryParse(j.Substring(p,e-p),out v)?v:d;}
-    static bool BoolVal(string j,string k,bool d){ string m="\""+k+"\"";int p=j.IndexOf(m,StringComparison.OrdinalIgnoreCase);if(p<0)return d;p=j.IndexOf(':',p)+1;string r=j.Substring(p).TrimStart();return r.StartsWith("true",StringComparison.OrdinalIgnoreCase)?true:r.StartsWith("false",StringComparison.OrdinalIgnoreCase)?false:d;}
+    public static string NormalizeOrigin(string value){Uri uri;if(!Uri.TryCreate(value,UriKind.Absolute,out uri)||(uri.Scheme!="https"&&uri.Scheme!="http")||uri.AbsolutePath!="/"||uri.Query!=""||uri.Fragment!=""||uri.UserInfo!="")return null;return uri.GetLeftPart(UriPartial.Authority).TrimEnd('/');}
+    public bool OriginAllowed(string origin){if(String.IsNullOrEmpty(origin))return true;var clean=NormalizeOrigin(origin);return clean!=null&&Array.Exists(AllowedOrigins,value=>String.Equals(value,clean,StringComparison.OrdinalIgnoreCase));}
+    public bool TokenMatches(string supplied){if(supplied==null||HardwareToken==null||supplied.Length!=HardwareToken.Length)return false;int difference=0;for(int i=0;i<supplied.Length;i++)difference|=supplied[i]^HardwareToken[i];return difference==0;}
   }
 
   public static class PrinterNative {
