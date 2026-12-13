@@ -9,7 +9,7 @@ Completed on 2026-12-12:
 
 - Atomic migration assembled from 49 SQL sources, including the missing base schema and the warehouse prerequisites.
 - Frontend contract: 46 tables/views, 103 named RPCs and 115 SELECT queries, including RPC candidate lists.
-- 32 database workflow groups on PGlite PostgreSQL with a simulated Supabase Auth schema.
+- 33 database workflow groups on PGlite PostgreSQL with a simulated Supabase Auth schema.
 - 33 Chromium pages with mocked Supabase HTTP responses, including login/logout, owner password/PIN setup and the newer warehouse, import and settings pages.
 - Local file references, JavaScript syntax, public-key validation and single-client checks pass.
 - One public settings file and one shared Supabase client, with public-key validation.
@@ -39,3 +39,10 @@ Typography and catalog update, 2026-12-13:
 - Removed company/version text beside the desktop and mobile header logos. The category list opens with a total count.
 - Applied `20261213025801_restore_standard_categories.sql`: all ten standard categories are active, the original general category and both existing IDs are preserved, and the hosted catalog has eleven entries.
 - Verified desktop/mobile views, local font loading and physical label geometry in screen and print media.
+
+Readiness and barcode audit, 2026-12-13:
+
+- All 51 current pages pass against the live Auth/REST APIs. Owner and cashier setup are active.
+- Hosted transaction tests also cover PO, supplier, manual import idempotency, members, promotions, voids, held bills, QR claiming and branding settings; test business data was rolled back.
+- Fixed combined PNG exports that rescaled barcode/QR pixels and failed digital decoding for some decimal/long SKUs. Native whole-pixel rendering now passes 12 image decodes and real database lookup of the decoded values.
+- Printer bridge health passes, but Windows reports the Rongta printer in Error with five queued jobs. Physical printing/scanning/drawer verification remains pending. See `READINESS-AUDIT-20261213.md`.

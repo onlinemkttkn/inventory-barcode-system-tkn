@@ -36,6 +36,26 @@ export async function runWorkflows(db) {
  await assert.rejects(()=>db.query('select public.upsert_category_master_v5_2($1,\'TEST\',\'หมวดทดสอบ\',$1)',[category]),/CATEGORY_CYCLE/);
  const product=await value("select (public.create_product_admin('TEST-001','สินค้าทดสอบ','8850000000001',$1,$2,null,50,100,2,7,null,null,true,null,0)).id",[category,unit]);
  pass('master data, cycle rejection, and product creation');
+ for(const scan of ['TEST-001','8850000000001','TKN-P-TEST-001',' tkn-p-TEST-001 ']){
+  assert.equal(await value('select id from public.find_product_by_barcode($1)',[scan]),product);
+ }
+ assert.equal((await db.query("select * from public.find_product_by_barcode('TKN-P-test-001')")).rows.length,0);
+ const lot=await value("select to_jsonb(public.create_product_lot_v5250(p_base_sku=>'00001234',p_name=>'ทดสอบรหัสล็อต',p_source_barcode=>'8850999999991',p_category_id=>$1,p_unit_id=>$2,p_cost_price=>120.5,p_cost_letter=>'A'))",[category,unit]);
+ assert.equal(lot.product_code,'00001234-A120.5');assert.equal(lot.barcode,lot.product_code);
+ for(const scan of [lot.product_code,lot.barcode,'TKN-P-'+lot.product_code,lot.source_barcode])assert.equal(await value('select id from public.find_product_by_barcode($1)',[scan]),lot.id);
+ await assert.rejects(()=>db.query("insert into public.tkn_product_barcode_master(barcode,product_id,internal_sku) values('AUDIT-ALIAS',$1,$2)",[lot.id,lot.product_code]),/permission denied/i);
+ await db.exec('reset role');
+ await db.query("insert into public.tkn_product_barcode_master(barcode,product_id,internal_sku) values('AUDIT-ALIAS',$1,$2)",[lot.id,lot.product_code]);
+ await db.exec('set role authenticated');
+ assert.equal(await value("select id from public.find_product_by_barcode('AUDIT-ALIAS')"),lot.id);
+ await db.exec('reset role');
+ await db.query("update public.tkn_product_barcode_master set is_active=false where barcode='AUDIT-ALIAS'");
+ await db.exec('set role authenticated');
+ assert.equal((await db.query("select * from public.find_product_by_barcode('AUDIT-ALIAS')")).rows.length,0);
+ const otherLot=await value("select to_jsonb(public.create_product_lot_v5250(p_base_sku=>'00001234',p_name=>'ทดสอบหลายล็อต',p_source_barcode=>'8850999999991',p_category_id=>$1,p_unit_id=>$2,p_cost_price=>150,p_cost_letter=>'B'))",[category,unit]);
+ await assert.rejects(()=>db.query("select * from public.find_product_by_barcode('8850999999991')"),/AMBIGUOUS_PRODUCT_CODE/);
+ assert.equal(await value('select id from public.find_product_by_barcode($1)',[otherLot.product_code]),otherLot.id);
+ pass('barcode/QR identity, current product-lot creation, alias activation and ambiguous-source rejection');
  const items=JSON.stringify([{product_id:product,quantity:10,unit_cost:50}]);
  const received=await value('select (public.receive_branch_inventory($1,$2::jsonb,null,null,null,\'test-receive\')).id',[branch,items]);
  assert.equal(await quantity(branch,product),10);
