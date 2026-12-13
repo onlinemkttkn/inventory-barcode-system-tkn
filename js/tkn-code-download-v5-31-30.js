@@ -1,6 +1,6 @@
 (function initTknCodeDownload(global){
   'use strict';
-  const VERSION='5.31.35';
+  const VERSION=globalThis.TKN_APP_VERSION||'5.31.37';
   let currentInput=null,renderSequence=0;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const cleanFile=v=>String(v||'code').replace(/[^0-9A-Za-zก-๙._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'code';
@@ -26,11 +26,15 @@
     const bar=document.createElement('canvas');global.JsBarcode(bar,item.barcode,{format:'CODE128',displayValue:settings.showBarcodeText,font:'Sarabun',fontSize:Math.round(profile.nameFont*settings.dpi/96),textMargin:8,margin:20,width:Math.max(1,Math.round(settings.dpi/150)),height:profile.barcodePx,background:'#fff',lineColor:'#000'});
     // Keep modules on whole pixels. Expand long-code exports instead of compressing bars.
     const leftWidth=Math.max(420,qr.width),rightStart=leftWidth+100;
-    const combined=document.createElement('canvas');combined.width=Math.max(1200,rightStart+bar.width+55);combined.height=Math.max(720,Math.max(qr.height,bar.height)+340);const columnWidth=combined.width-rightStart-55,columnCenter=rightStart+columnWidth/2,center=combined.width/2;const c=combined.getContext('2d');c.imageSmoothingEnabled=false;c.fillStyle='#fff';c.fillRect(0,0,combined.width,combined.height);c.strokeStyle='#d7dce3';c.lineWidth=3;c.strokeRect(3,3,combined.width-6,combined.height-6);
-    const symbolHeight=Math.max(420,qr.height,bar.height),qrBounds=[55+Math.floor((leftWidth-qr.width)/2),105+Math.floor((symbolHeight-qr.height)/2),qr.width,qr.height],barcodeBounds=[rightStart+Math.floor((columnWidth-bar.width)/2),105+Math.floor((symbolHeight-bar.height)/2),bar.width,bar.height];
+    const captionFont=Math.round(profile.nameFont*settings.dpi/96),titleY=Math.max(58,captionFont+16),symbolTop=Math.max(105,titleY+captionFont/2+30);
+    const symbolHeight=Math.max(420,qr.height,bar.height),captionY=symbolTop+symbolHeight+captionFont+12,metaY=captionY+captionFont+24;
+    const combined=document.createElement('canvas');combined.width=Math.max(1200,rightStart+bar.width+55);combined.height=Math.max(720,Math.ceil(metaY+captionFont+90));const columnWidth=combined.width-rightStart-55,columnCenter=rightStart+columnWidth/2,center=combined.width/2;const c=combined.getContext('2d');c.imageSmoothingEnabled=false;c.fillStyle='#fff';c.fillRect(0,0,combined.width,combined.height);c.strokeStyle='#d7dce3';c.lineWidth=3;c.strokeRect(3,3,combined.width-6,combined.height-6);
+    const qrBounds=[55+Math.floor((leftWidth-qr.width)/2),Math.ceil(symbolTop+Math.floor((symbolHeight-qr.height)/2)),qr.width,qr.height],barcodeBounds=[rightStart+Math.floor((columnWidth-bar.width)/2),Math.ceil(symbolTop+Math.floor((symbolHeight-bar.height)/2)),bar.width,bar.height];
     combined.dataset.qrBounds=JSON.stringify(qrBounds);combined.dataset.barcodeBounds=JSON.stringify(barcodeBounds);
-    c.fillStyle='#111';c.textAlign='center';const size=fitText(c,item.title,combined.width-120,Math.round(profile.nameFont*settings.dpi/96),12);c.font=`800 ${size}px Sarabun,Tahoma,sans-serif`;c.fillText(item.title,center,58);c.drawImage(qr,qrBounds[0],qrBounds[1]);c.drawImage(bar,barcodeBounds[0],barcodeBounds[1]);
-    c.font='700 25px Sarabun,sans-serif';c.fillText(item.barcode,columnCenter,105+symbolHeight+45);const qrCaptionSize=fitText(c,item.qr,leftWidth,22,12);c.font=`700 ${qrCaptionSize}px Sarabun,sans-serif`;c.fillText(item.qr,55+leftWidth/2,105+symbolHeight+45);c.font='500 24px Sarabun,Tahoma,sans-serif';c.fillStyle='#424a57';c.fillText(item.meta||`${item.kind==='BOX'?'QR กล่อง':'QR และ Barcode สินค้า'}`,center,combined.height-90);c.font='600 20px Sarabun,Tahoma,sans-serif';c.fillStyle='#667085';c.fillText('TKN POS / ERP · รหัสเดียวกับระบบขายและสต็อก',center,combined.height-35);
+    c.fillStyle='#111';c.textAlign='center';const size=fitText(c,item.title,combined.width-120,captionFont,12);c.font=`800 ${size}px Sarabun,Tahoma,sans-serif`;c.fillText(item.title,center,titleY);c.drawImage(qr,qrBounds[0],qrBounds[1]);c.drawImage(bar,barcodeBounds[0],barcodeBounds[1]);
+    const barcodeCaptionSize=fitText(c,item.barcode,columnWidth,captionFont,8);c.font=`700 ${barcodeCaptionSize}px Sarabun,sans-serif`;c.fillText(item.barcode,columnCenter,captionY);
+    const qrCaptionSize=fitText(c,item.qr,leftWidth,captionFont,8);c.font=`700 ${qrCaptionSize}px Sarabun,sans-serif`;c.fillText(item.qr,55+leftWidth/2,captionY);
+    const metaText=item.meta||`${item.kind==='BOX'?'QR กล่อง':'QR และ Barcode สินค้า'}`;c.font=`500 ${fitText(c,metaText,combined.width-110,captionFont,8)}px Sarabun,Tahoma,sans-serif`;c.fillStyle='#424a57';c.fillText(metaText,center,metaY);c.font=`600 ${Math.min(captionFont,Math.max(12,Math.floor(combined.width/45)))}px Sarabun,sans-serif`;c.fillStyle='#667085';c.fillText('TKN POS / ERP · รหัสเดียวกับระบบขายและสต็อก',center,combined.height-35);
     return{item,qr,bar,combined,profile};
   }
   function ensureModal(){

@@ -4,31 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>จัดการสินค้า</title>
-  <link rel="stylesheet" href="./css/navigation.css?v=5.19.0">
-  <link rel="icon" href="./assets/icons/favicon.svg?v=1.0.2">
-  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=3.6.8">
-  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=3.6.8">
-  <link rel="stylesheet" href="./css/products-admin.css?v=5.4.4">
-  <link rel="stylesheet" href="./css/products-admin-v5-25-0.css?v=5.25.0">
+  <link rel="stylesheet" href="./css/navigation.css?v=5.31.37">
+  <link rel="icon" href="./assets/icons/favicon.svg?v=5.31.37">
+  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/products-admin.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/products-admin-v5-25-0.css?v=5.31.37">
   <!-- TKN Global Sarabun Typography -->
-  <link rel="stylesheet" href="css/global-font.css?v=20261213-sarabun">
+  <link rel="stylesheet" href="css/global-font.css?v=5.31.37">
   <meta name="theme-color" content="#c8101e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="เถ้าแก่น้อย ชลบุรี">
-  <link rel="apple-touch-icon" href="./assets/icons/tkn-app-192.png">
-  <link rel="manifest" href="./manifest.webmanifest?v=5.25.9">
+  <link rel="apple-touch-icon" href="./assets/icons/tkn-app-192.png?v=5.31.37">
+  <link rel="manifest" href="./manifest.webmanifest?v=5.31.37">
 
-  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.19.0">
-  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=20261213-sarabun">
-  <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.20.4">
-  <link rel="stylesheet" href="./css/tkn-unified-scanner-v5-29-0.css?v=5.29.0">
-  <link rel="stylesheet" href="./css/tkn-warehouse-context-v5-30-0.css?v=5.30.0">
-  <link rel="stylesheet" href="./css/products-admin-v5-31-21-ui.css?v=5.31.21">
-  <link rel="stylesheet" href="./css/products-admin-v5-31-24-organized-ui.css?v=5.31.24">
-  <link rel="stylesheet" href="./css/tkn-code-download-v5-31-30.css?v=5.31.30">
-<link rel="stylesheet" href="./css/tkn-print-platform-v5-30-4.css?v=5.31.35">
+  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/tkn-unified-scanner-v5-29-0.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/tkn-warehouse-context-v5-30-0.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/products-admin-v5-31-21-ui.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/products-admin-v5-31-24-organized-ui.css?v=5.31.37">
+  <link rel="stylesheet" href="./css/tkn-code-download-v5-31-30.css?v=5.31.37">
+<link rel="stylesheet" href="./css/tkn-print-platform-v5-30-4.css?v=5.31.37">
+<script src="./js/tkn-release.js?v=5.31.37"></script>
 </head>
 <body>
 <main class="shell">
@@ -131,7 +132,7 @@
     <div class="table-scroll">
       <table data-no-mobile-wrap="true">
         <thead><tr>
-          <th><input id="selectAllProductCodes" class="code-select" type="checkbox" aria-label="เลือกสินค้าที่แสดงทั้งหมด"></th><th>สินค้า</th><th>รหัส / บาร์โค้ด</th><th>หมวดหมู่</th>
+          <th><input id="selectAllProductCodes" class="code-select" type="checkbox" aria-label="เลือกสินค้าทั้งหมดในหน้านี้"></th><th>สินค้า</th><th>รหัส / บาร์โค้ด</th><th>หมวดหมู่</th>
           <th>ราคาทุน</th><th>ราคาขาย</th><th>คงเหลือ</th>
           <th>สถานะ</th><th class="align-right">จัดการ</th>
         </tr></thead>
@@ -139,7 +140,13 @@
       </table>
     </div>
     <div id="emptyState" class="empty-state hidden"><span>⌕</span><h3>ไม่พบสินค้า</h3><p>ลองเปลี่ยนคำค้นหาหรือตัวกรองอีกครั้ง</p></div>
-    <p id="message" class="msg list-message"></p>
+    <nav class="code-batch-toolbar" aria-label="หน้ารายการสินค้า">
+      <button id="catalogPrevious" class="code-batch-btn" type="button" disabled>ก่อนหน้า</button>
+      <span id="catalogPageInfo" aria-live="polite">หน้า 1</span>
+      <button id="catalogNext" class="code-batch-btn" type="button" disabled>ถัดไป</button>
+      <label>แสดง <select id="catalogPageSize" aria-label="จำนวนสินค้าต่อหน้า"><option value="50">50</option><option value="100">100</option></select> รายการต่อหน้า</label>
+    </nav>
+    <p id="message" class="msg list-message" role="status" aria-live="polite"></p>
   </section>
 </main>
 
@@ -256,24 +263,24 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./js/supabase-settings.js?v=clean-1"></script>
-<script src="./js/supabase-config.js?v=clean-1"></script>
-<script src="./js/auth-guard.js?v=clean-1"></script>
-<script src="./js/tkn-warehouse-context-v5-31-25.js?v=5.31.25"></script>
-<script src="./js/tkn-product-pattern-v5-25-1.js?v=5.31.31"></script>
-<script src="./js/vendor/tkn-qrcode-local-v5.16.4.js?v=5.16.4"></script>
-<script src="./js/tkn-qr-health-v5.16.4.js?v=5.16.4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+<script src="./js/supabase-settings.js?v=5.31.37"></script>
+<script src="./js/supabase-config.js?v=5.31.37"></script>
+<script src="./js/auth-guard.js?v=5.31.37"></script>
+<script src="./js/tkn-warehouse-context-v5-31-25.js?v=5.31.37"></script>
+<script src="./js/tkn-product-pattern-v5-25-1.js?v=5.31.37"></script>
+<script src="./js/vendor/tkn-qrcode-local-v5.16.4.js?v=5.31.37"></script>
+<script src="./js/tkn-qr-health-v5.16.4.js?v=5.31.37"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.1/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="./js/tkn-unified-label-layout-v5-30-4.js?v=5.31.35"></script>
-<script src="./js/tkn-print-platform-v5-30-4.js?v=5.31.35"></script>
-<script src="./js/tkn-code-download-v5-31-30.js?v=5.31.35"></script>
-<script src="./js/products-admin-v5-25-9.js?v=5.31.30"></script>
-<script src="./js/products-admin-ui-v5-31-21.js?v=5.31.21"></script>
-<script src="./js/tkn-safe-back.js?v=5.25.9"></script>
-  <script src="./js/app-shell-v5-19.js?v=5.31.36" defer></script>
-  <script src="./js/ui-refinement-v5-20-4.js?v=5.25.9" defer></script>
-<script src="./js/tkn-unified-scanner-v5-29-0.js?v=5.31.31"></script>
+<script src="./js/tkn-unified-label-layout-v5-30-4.js?v=5.31.37"></script>
+<script src="./js/tkn-print-platform-v5-30-4.js?v=5.31.37"></script>
+<script src="./js/tkn-code-download-v5-31-30.js?v=5.31.37"></script>
+<script src="./js/products-admin-v5-25-9.js?v=5.31.37"></script>
+<script src="./js/products-admin-ui-v5-31-21.js?v=5.31.37"></script>
+<script src="./js/tkn-safe-back.js?v=5.31.37"></script>
+  <script src="./js/app-shell-v5-19.js?v=5.31.37" defer></script>
+  <script src="./js/ui-refinement-v5-20-4.js?v=5.31.37" defer></script>
+<script src="./js/tkn-unified-scanner-v5-29-0.js?v=5.31.37"></script>
 </body>
 </html>

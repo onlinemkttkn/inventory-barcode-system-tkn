@@ -7,7 +7,7 @@
   const DB_NAME = 'tkn_hardware_jobs_v1';
   const DB_VERSION = 1;
   const STORE_NAME = 'jobs';
-  const CLIENT_VERSION = '5.7.0';
+  const CLIENT_VERSION = globalThis.TKN_APP_VERSION || '5.31.37';
   const DEFAULTS = Object.freeze({
     mode: 'AUTO',
     service_url: 'http://127.0.0.1:17890',
@@ -54,19 +54,23 @@
 
 
   function getSessionToken() {
-    try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+    try {return localStorage.getItem(TOKEN_KEY)||'';}catch{try{return sessionStorage.getItem(TOKEN_KEY)||'';}catch{return '';}}
   }
 
   function setSessionToken(token) {
     const normalized = String(token || '').trim();
     try {
-      if (normalized) sessionStorage.setItem(TOKEN_KEY, normalized);
-      else sessionStorage.removeItem(TOKEN_KEY);
-    } catch {}
+      if(normalized)localStorage.setItem(TOKEN_KEY,normalized);else localStorage.removeItem(TOKEN_KEY);
+      try{sessionStorage.removeItem(TOKEN_KEY);}catch{}
+    } catch {
+      try{if(normalized)sessionStorage.setItem(TOKEN_KEY,normalized);else sessionStorage.removeItem(TOKEN_KEY);}catch{}
+    }
     return normalized;
   }
 
   async function request(baseUrl, path, options = {}) {
+    const endpoint=new URL(baseUrl);
+    if(!['http:','https:'].includes(endpoint.protocol)||!['127.0.0.1','localhost','[::1]'].includes(endpoint.hostname)||endpoint.username||endpoint.password||endpoint.search||endpoint.hash||!['','/'].includes(endpoint.pathname))throw new Error('ที่อยู่บริการพิมพ์ต้องเป็น localhost ของเครื่องนี้');
     const controller = new AbortController();
     const timeout = options.timeout || getSettings().request_timeout_ms;
     const timer = setTimeout(() => controller.abort(), timeout);
@@ -76,7 +80,7 @@
         method: options.method || 'GET',
         headers: {
           'Content-Type': 'application/json',
-          ...(getSessionToken() ? {'X-TKN-Hardware-Token': getSessionToken()} : {})
+          ...(!options.anonymous&&getSessionToken() ? {'X-TKN-Hardware-Token': getSessionToken()} : {})
         },
         body: options.body ? JSON.stringify(options.body) : undefined,
         signal: controller.signal,
@@ -96,7 +100,7 @@
 
   async function probe(baseUrl, expectedService) {
     try {
-      const data = await request(baseUrl, '/health', {timeout: 1800});
+      const data = await request(baseUrl, '/health', {timeout: 1800,anonymous:true});
       const service = String(data.service || '');
       if (expectedService && service !== expectedService) {
         return {
@@ -136,7 +140,7 @@
       'tkn-rongta-bridge'
     );
 
-    const selected=settings.mode==='BROWSER'?'BROWSER':settings.mode==='SERVICE'?'SERVICE':settings.mode==='POWERSHELL'?'POWERSHELL':serviceResult.ok?'SERVICE':powershellResult.ok?'POWERSHELL':'BROWSER';
+    const selected=settings.mode==='BROWSER'?'BROWSER':settings.mode==='SERVICE'?'SERVICE':settings.mode==='POWERSHELL'?'POWERSHELL':serviceResult.ok&&serviceResult.token_required===true?'SERVICE':powershellResult.ok&&powershellResult.token_required===true?'POWERSHELL':serviceResult.ok?'SERVICE':powershellResult.ok?'POWERSHELL':'BROWSER';
     const selectedResult=selected==='SERVICE'?serviceResult:selected==='POWERSHELL'?powershellResult:null;
     return {
       printer_ready:selectedResult?.printer_ready??null,
@@ -151,6 +155,8 @@
   }
 
   function checkedEndpoint(type,baseUrl,result,action){
+    if(result.token_required!==true){const error=new Error('กรุณาอัปเดตบริการพิมพ์และเชื่อมต่อเครื่องนี้ใหม่');error.code='HARDWARE_UPDATE_REQUIRED';throw error;}
+    if(!getSessionToken()){const error=new Error('กรุณาเชื่อมต่อเครื่องพิมพ์นี้ในหน้าตั้งค่าอุปกรณ์');error.code='HARDWARE_PAIRING_REQUIRED';throw error;}
     if(action!=='PRINTERS'&&result.printer_ready===false){
       const error=new Error('Printer not ready: '+(result.printer_error||'ERROR')+' (queued jobs: '+(result.queued_jobs??'?')+')');
       error.code='PRINTER_NOT_READY';throw error;
@@ -189,7 +195,7 @@
       settings.service_url,
       'tkn-hardware-service'
     );
-    if (serviceResult.ok) {
+    if (serviceResult.ok&&serviceResult.token_required===true) {
       return checkedEndpoint('SERVICE',settings.service_url,serviceResult,action);
     }
 
@@ -197,9 +203,11 @@
       settings.powershell_url,
       'tkn-rongta-bridge'
     );
-    if (powershellResult.ok) {
+    if (powershellResult.ok&&powershellResult.token_required===true) {
       return checkedEndpoint('POWERSHELL',settings.powershell_url,powershellResult,action);
     }
+    if(serviceResult.ok)return checkedEndpoint('SERVICE',settings.service_url,serviceResult,action);
+    if(powershellResult.ok)return checkedEndpoint('POWERSHELL',settings.powershell_url,powershellResult,action);
 
     if (action === 'PRINT' && settings.browser_print_fallback) {
       return {type: 'BROWSER', base_url: null};

@@ -57,15 +57,26 @@ const E={
   downloadSelectedProductCodes:document.getElementById('downloadSelectedProductCodes'),
   clearSelectedProductCodes:document.getElementById('clearSelectedProductCodes')
 };
+Object.assign(E,{catalogPrevious:document.getElementById('catalogPrevious'),catalogNext:document.getElementById('catalogNext'),catalogPageInfo:document.getElementById('catalogPageInfo'),catalogPageSize:document.getElementById('catalogPageSize')});
 
 let rows=[];
 let access=null;
+let catalogPage=1,catalogPageSize=50,catalogTotal=0,catalogSummary={total:0,active:0,low:0,out:0};
+let catalogRevision=0,catalogController=null,catalogBusy=false,codeDownloadBusy=false;
 const PATTERN=window.TKNProductPattern;
 let manualLabelName=false;
 let createReturnTo="";
 let createSourceScan="";
 const selectedProductCodes=new Set();
-function refreshCodeSelection(){const count=selectedProductCodes.size;E.productCodeSelectedCount.textContent=`เลือกแล้ว ${count.toLocaleString('th-TH')} รายการ`;E.downloadSelectedProductCodes.disabled=count===0;E.clearSelectedProductCodes.disabled=count===0;const visible=filteredRows();E.selectAllProductCodes.checked=visible.length>0&&visible.every(x=>selectedProductCodes.has(String(x.id)));E.selectAllProductCodes.indeterminate=count>0&&!E.selectAllProductCodes.checked;}
+function refreshCodeSelection(){const count=selectedProductCodes.size;E.productCodeSelectedCount.textContent=`เลือกแล้ว ${count.toLocaleString('th-TH')} รายการ`;E.downloadSelectedProductCodes.disabled=count===0||codeDownloadBusy;E.clearSelectedProductCodes.disabled=count===0||codeDownloadBusy;const visible=filteredRows();E.selectAllProductCodes.checked=visible.length>0&&visible.every(x=>selectedProductCodes.has(String(x.id)));E.selectAllProductCodes.indeterminate=visible.some(x=>selectedProductCodes.has(String(x.id)))&&!E.selectAllProductCodes.checked;}
+
+function renderCatalogPager(){
+  const pages=Math.max(1,Math.ceil(catalogTotal/catalogPageSize));
+  E.catalogPageInfo.textContent=`หน้า ${catalogPage.toLocaleString('th-TH')} / ${pages.toLocaleString('th-TH')} · ${catalogTotal.toLocaleString('th-TH')} รายการ`;
+  E.catalogPrevious.disabled=catalogBusy||catalogPage<=1;
+  E.catalogNext.disabled=catalogBusy||catalogPage>=pages;
+  E.body.inert=catalogBusy;
+}
 
 function msg(el,text,cls=''){el.textContent=text;el.className='msg '+cls}
 function esc(v){return String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[x]))}
@@ -197,29 +208,29 @@ async function loadOptions(){
   E.initialBranch.innerHTML='<option value="">ไม่กำหนดสต๊อกเริ่มต้น</option>'+(branches.data||[]).map(x=>`<option value="${x.id}">${esc(x.code)} — ${esc(x.name)}</option>`).join('');
 }
 
-async function loadProducts(){
-  msg(E.message,'กำลังโหลดสินค้า...');
-  const q=E.search.value.trim().replace(/[%_,()]/g,'');
-
-  let query=supabaseClient
-    .from('product_management_list_v5250')
-    .select('*')
-    .order('updated_at',{ascending:false})
-    .limit(1000);
-
-  if(q)query=query.or(`name.ilike.%${q}%,product_code.ilike.%${q}%,barcode.ilike.%${q}%,source_barcode.ilike.%${q}%,base_sku.ilike.%${q}%`);
-  let result=await query;
-  if(result.error){
-    let fallback=supabaseClient.from('product_management_list').select('*').order('updated_at',{ascending:false}).limit(1000);
-    if(q)fallback=fallback.or(`name.ilike.%${q}%,product_code.ilike.%${q}%,barcode.ilike.%${q}%`);
-    result=await fallback;
-  }
-  const {data,error}=result;
-  if(error)return msg(E.message,`โหลดสินค้าไม่สำเร็จ: ${error.message} (ตรวจว่ารัน SQL v5.25.0 แล้ว)`, 'error');
-
-  rows=data||[];
-  renderSummary();
-  render();
+async function loadProducts({resetPage=true}={}){
+  const revision=++catalogRevision;
+  catalogController?.abort();catalogController=new AbortController();
+  if(resetPage)catalogPage=1;
+  catalogBusy=true;renderCatalogPager();msg(E.message,'กำลังโหลดสินค้า...');
+  try{
+    const {data,error}=await supabaseClient.rpc('catalog_products_page_v1',{
+      p_search:E.search.value.trim(),p_category_id:E.categoryFilter.value||null,
+      p_stock_state:E.stockFilter.value,p_is_active:E.activeFilter.value===''?null:E.activeFilter.value==='true',
+      p_sort:E.sortFilter.value||'updated',p_page:catalogPage,p_page_size:catalogPageSize
+    }).abortSignal(catalogController.signal);
+    if(revision!==catalogRevision)return;
+    if(error)throw error;
+    if(!data||!Array.isArray(data.items)||!Number.isFinite(Number(data.total)))throw new Error('ข้อมูลสินค้าไม่สมบูรณ์ กรุณาลองใหม่');
+    catalogTotal=Number(data.total);catalogSummary=data.summary||catalogSummary;
+    const lastPage=Math.max(1,Math.ceil(catalogTotal/catalogPageSize));
+    if(catalogPage>lastPage){catalogPage=lastPage;return await loadProducts({resetPage:false});}
+    rows=data.items;renderSummary();render();
+  }catch(error){
+    if(revision!==catalogRevision)return;
+    rows=[];render();E.emptyState.classList.add('hidden');
+    msg(E.message,`โหลดสินค้าไม่สำเร็จ: ${error.message||'ตรวจการเชื่อมต่อแล้วลองอีกครั้ง'}`,'error');
+  }finally{if(revision===catalogRevision){catalogBusy=false;renderCatalogPager();}}
 }
 
 function stockState(x){
@@ -231,33 +242,20 @@ function stockState(x){
 }
 
 function renderSummary(){
-  const active=rows.filter(x=>x.is_active).length;
-  const low=rows.filter(x=>stockState(x)==='low').length;
-  const out=rows.filter(x=>stockState(x)==='out').length;
-  E.totalProducts.textContent=rows.length.toLocaleString('th-TH');
-  E.activeProducts.textContent=active.toLocaleString('th-TH');
-  E.lowStockProducts.textContent=low.toLocaleString('th-TH');
-  E.outStockProducts.textContent=out.toLocaleString('th-TH');
+  E.totalProducts.textContent=Number(catalogSummary.total||0).toLocaleString('th-TH');
+  E.activeProducts.textContent=Number(catalogSummary.active||0).toLocaleString('th-TH');
+  E.lowStockProducts.textContent=Number(catalogSummary.low||0).toLocaleString('th-TH');
+  E.outStockProducts.textContent=Number(catalogSummary.out||0).toLocaleString('th-TH');
 }
 
 function filteredRows(){
-  let result=rows.filter(x=>{
-    if(E.categoryFilter.value&&x.category_id!==E.categoryFilter.value)return false;
-    if(E.stockFilter.value&&stockState(x)!==E.stockFilter.value)return false;
-    if(E.activeFilter.value&&String(x.is_active)!==E.activeFilter.value)return false;
-    return true;
-  });
-
-  if(E.sortFilter.value==='name')result.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'th'));
-  if(E.sortFilter.value==='stock')result.sort((a,b)=>Number(a.total_branch_quantity||0)-Number(b.total_branch_quantity||0));
-  if(E.sortFilter.value==='price')result.sort((a,b)=>Number(b.selling_price||0)-Number(a.selling_price||0));
-  return result;
+  return rows;
 }
 
 function render(){
   E.body.innerHTML='';
   const visible=filteredRows();
-  E.resultCount.textContent=`${visible.length.toLocaleString('th-TH')} รายการ`;
+  E.resultCount.textContent=`${catalogTotal.toLocaleString('th-TH')} รายการ`;
   E.emptyState.classList.toggle('hidden',visible.length!==0);
 
   visible.forEach(x=>{
@@ -304,7 +302,7 @@ function render(){
     tr.appendChild(td);
     E.body.appendChild(tr);
   });
-  msg(E.message,visible.length?`แสดง ${visible.length.toLocaleString('th-TH')} จาก ${rows.length.toLocaleString('th-TH')} รายการ`:'');
+  msg(E.message,visible.length?`แสดง ${((catalogPage-1)*catalogPageSize+1).toLocaleString('th-TH')}–${((catalogPage-1)*catalogPageSize+visible.length).toLocaleString('th-TH')} จาก ${catalogTotal.toLocaleString('th-TH')} รายการ`:'');
   refreshCodeSelection();
 }
 
@@ -467,11 +465,31 @@ E.clearSearchBtn.onclick=()=>{
   loadProducts();
   E.search.focus();
 };
-[E.categoryFilter,E.stockFilter,E.activeFilter,E.sortFilter].forEach(el=>el.onchange=render);
+[E.categoryFilter,E.stockFilter,E.activeFilter,E.sortFilter].forEach(el=>el.onchange=()=>loadProducts());
+E.catalogPrevious.onclick=()=>{if(catalogPage>1&&!catalogBusy){catalogPage--;void loadProducts({resetPage:false});}};
+E.catalogNext.onclick=()=>{if(catalogPage*catalogPageSize<catalogTotal&&!catalogBusy){catalogPage++;void loadProducts({resetPage:false});}};
+E.catalogPageSize.onchange=()=>{catalogPageSize=Number(E.catalogPageSize.value)===100?100:50;void loadProducts();};
 E.body.addEventListener('change',event=>{const input=event.target.closest?.('[data-product-code-select]');if(!input)return;const id=String(input.dataset.productCodeSelect);if(input.checked)selectedProductCodes.add(id);else selectedProductCodes.delete(id);refreshCodeSelection()});
 E.selectAllProductCodes.onchange=()=>{filteredRows().forEach(x=>{const id=String(x.id);if(E.selectAllProductCodes.checked)selectedProductCodes.add(id);else selectedProductCodes.delete(id)});render()};
 E.clearSelectedProductCodes.onclick=()=>{selectedProductCodes.clear();render()};
-E.downloadSelectedProductCodes.onclick=async()=>{const chosen=rows.filter(x=>selectedProductCodes.has(String(x.id)));E.downloadSelectedProductCodes.disabled=true;E.downloadSelectedProductCodes.textContent='กำลังสร้าง ZIP...';try{await window.TKNCodeDownload.downloadProductZip(chosen);msg(E.message,`ดาวน์โหลด QR + Barcode ${chosen.length} รายการแล้ว`)}catch(error){msg(E.message,error.message||String(error),'error')}finally{E.downloadSelectedProductCodes.textContent='ดาวน์โหลด QR + Barcode ที่เลือก (.zip)';refreshCodeSelection()}};
+async function downloadSelectedCodes(){
+  if(codeDownloadBusy)return;
+  const ids=[...selectedProductCodes];if(!ids.length)return;
+  codeDownloadBusy=true;refreshCodeSelection();E.downloadSelectedProductCodes.textContent='กำลังสร้าง ZIP...';
+  try{
+    const found=new Map();
+    for(let offset=0;offset<ids.length;offset+=100){
+      const {data,error}=await supabaseClient.from('product_management_list_v5250').select('*').in('id',ids.slice(offset,offset+100));
+      if(error)throw error;
+      for(const product of data||[])found.set(String(product.id),product);
+    }
+    if(ids.some(id=>!found.has(id)))throw new Error('บางรายการถูกลบหรือไม่มีสิทธิ์เข้าถึง กรุณาตรวจรายการเลือกใหม่');
+    await window.TKNCodeDownload.downloadProductZip(ids.map(id=>found.get(id)));
+    msg(E.message,`ดาวน์โหลด QR + Barcode ${ids.length.toLocaleString('th-TH')} รายการแล้ว`);
+  }catch(error){msg(E.message,error.message||String(error),'error');}
+  finally{codeDownloadBusy=false;E.downloadSelectedProductCodes.textContent='ดาวน์โหลด QR + Barcode ที่เลือก (.zip)';refreshCodeSelection();}
+}
+E.downloadSelectedProductCodes.onclick=downloadSelectedCodes;
 E.newBtn.onclick=openNew;
 function closeModal(){E.modal.classList.add('hidden')}
 E.closeBtn.onclick=closeModal;

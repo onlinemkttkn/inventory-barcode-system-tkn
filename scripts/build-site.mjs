@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {collectRuntimeFiles,writeRuntimeCache,projectRoot} from './runtime-files.mjs';
+import {syncRelease} from './sync-release.mjs';
+syncRelease(projectRoot);
 const window={};vm.runInNewContext(fs.readFileSync('js/supabase-settings.js','utf8'),{window,Object});
 vm.runInNewContext(fs.readFileSync('js/supabase-config.js','utf8'),{window,URL,atob});
 if(!window.TKN_APP_CONFIG.ready&&!process.argv.includes('--preview'))throw new Error('Configure the new Supabase project before building a release.');
