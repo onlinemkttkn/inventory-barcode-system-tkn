@@ -3,7 +3,11 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import {collectRuntimeFiles} from './runtime-files.mjs';
 const errors=[];const scripts=new Set();let references=0;
+const runtime=collectRuntimeFiles();
+for(const entry of runtime.missing)errors.push(`${entry.file}: missing runtime asset ${entry.reference}`);
+for(const file of runtime.files.filter(name=>name.endsWith('.js')))scripts.add(path.resolve(file));
 const localPath=(base,ref)=>{
  if(/^(?:[a-z]+:|\/\/|#)/i.test(ref))return null;
  return path.resolve(path.dirname(base),decodeURIComponent(ref.split(/[?#]/)[0]));

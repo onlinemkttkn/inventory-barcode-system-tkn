@@ -4,7 +4,7 @@
 
 สำหรับการเริ่มจาก Supabase ใหม่ ให้อ่าน [INSTALL-CLEAN.md](INSTALL-CLEAN.md)
 รัน migration ใน `supabase/migrations/` ตามลำดับชื่อไฟล์ หรือใช้ Supabase CLI db push
-คู่มือเก่าใน `docs/` เป็นประวัติการอัปเกรด ไม่ใช่ขั้นตอนติดตั้งจากฐานข้อมูลว่าง
+ผลตรวจระบบล่าสุดอยู่ใน [READINESS-AUDIT-20261213.md](READINESS-AUDIT-20261213.md) และรายละเอียดชุดไฟล์อยู่ใน [CLEANUP-20261213.md](CLEANUP-20261213.md)
 
 เชื่อมต่อ Supabase `unkmxnrutpknbkbvtrhe` ในบัญชี `onlinetkn.mkt@gmail.com` แล้ว
 เว็บใช้งาน: https://onlinemkttkn.github.io/inventory-barcode-system-tkn/
@@ -13,7 +13,7 @@ Owner ต้องกำหนดรหัสผ่านและ PIN ผ่า
 ## เปิดในเครื่อง
 
 ```powershell
-npm install
+npm ci
 npm start
 ```
 
@@ -39,3 +39,7 @@ npm run build
 ```
 
 อัปโหลดเฉพาะไฟล์ใน `dist/clean-inventory/` โดยคงโครงสร้างโฟลเดอร์
+Build จะรวมเฉพาะหน้าเว็บและไฟล์ที่ถูกเรียกใช้จริง พร้อมฟอนต์ Sarabun และอัปเดตรายการแคช PWA ไม่รวม SQL เครื่องมือพัฒนา ข้อมูลตัวอย่าง หรือไฟล์รุ่นเก่า
+
+`node_modules/`, `dist/` และ `test-results/` สร้างใหม่ได้และไม่ต้องนำไปเก็บในชุดซอร์ส เมื่อต้องการรันทดสอบให้ใช้ `npm ci` ก่อน
+เครื่องมือพิมพ์ปัจจุบันอยู่ใน `hardware-service/` และ PowerShell Bridge สำรองอยู่ใน `printer-bridge/`

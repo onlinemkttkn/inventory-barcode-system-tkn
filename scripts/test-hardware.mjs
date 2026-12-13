@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-for(const file of ['js/tkn-hardware-client.js','tkn-hardware-client.js']){
+for(const file of ['js/tkn-hardware-client.js']){
  const saved=new Map(),requests=[];
  let ready=false;
  const storage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};

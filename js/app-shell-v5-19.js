@@ -61,7 +61,7 @@
   const PUBLIC_PAGES = new Set(['index.html', 'offline.html']);
   const PRINT_PAGES = new Set([
     'receipt.html', 'phase-9-2-reprint-receipt.html',
-    'sales-return-receipt.html', 'sales-return-receipt-v2-3.html'
+    'sales-return-receipt.html'
   ]);
   const SKIP_SHELL = new Set([...PUBLIC_PAGES, ...PRINT_PAGES]);
 
@@ -97,7 +97,7 @@
   });
 
   const ROUTES = Object.freeze([
-    { key:'dashboard', group:'งานหลัก', label:'หน้าหลัก', short:'หน้าหลัก', href:'./dashboard.html', icon:'home', any:['dashboard.view'], pages:['dashboard.html','dashboard-integrated-phase-9-5-v1-1.html'] },
+    { key:'dashboard', group:'งานหลัก', label:'หน้าหลัก', short:'หน้าหลัก', href:'./dashboard.html', icon:'home', any:['dashboard.view'], pages:['dashboard.html'] },
     { key:'pos', group:'งานหลัก', label:'POS / ขายหน้าร้าน', short:'ขาย', href:'./pos.html', icon:'pos', any:['pos.use'], pages:['pos.html','pos-member.html'] },
     { key:'scan', group:'งานหลัก', label:'ตรวจสต็อก / เบิกกล่อง', short:'สแกน', href:'./mobile-stock-check.html', icon:'scan', any:['inventory.view','inventory.issue','inventory.transfer','inventory.receive','inventory.box_transfer','product.manage'], pages:['mobile-stock-check.html','scanner.html'] },
     { key:'sortPack', group:'งานหลัก', label:'แยกสินค้า / ปิดกล่อง', short:'แยกสินค้า', href:'./sort-pack-qr.html', icon:'box', any:['product.manage'], pages:['sort-pack-qr.html'] },
@@ -114,10 +114,10 @@
     { key:'lazada', group:'Marketplace / นำเข้า', label:'นำเข้า Lazada', short:'Lazada', href:'./lazada-import.html', icon:'lazada', any:['product.manage'], pages:['lazada-import.html'] },
     { key:'manualImport', group:'Marketplace / นำเข้า', label:'นำเข้าสินค้าด้วยตนเอง', short:'นำเข้าเอง', href:'./manual-product-import.html', icon:'products', any:['product.manage'], pages:['manual-product-import.html'] },
 
-    { key:'billSearch', group:'รายงานและตรวจสอบ', label:'ค้นหาบิลย้อนหลัง', short:'ค้นหาบิล', href:'./phase-9-2-bill-search.html', icon:'bill', any:['pos.search_bill','bill.view'], pages:['phase-9-2-bill-search.html','phase-9-2-bill-search-v2-1.html','phase-9-2-bill-search-v2-2.html','phase-9-2-bill-search-integrated-v1-1.html','phase-9-2-reprint-receipt.html','phase-9-2-void-bill.html'] },
+    { key:'billSearch', group:'รายงานและตรวจสอบ', label:'ค้นหาบิลย้อนหลัง', short:'ค้นหาบิล', href:'./phase-9-2-bill-search.html', icon:'bill', any:['pos.search_bill','bill.view'], pages:['phase-9-2-bill-search.html','phase-9-2-reprint-receipt.html','phase-9-2-void-bill.html'] },
     { key:'salesHistory', group:'รายงานและตรวจสอบ', label:'ประวัติการขาย', short:'ประวัติขาย', href:'./sales-history.html', icon:'history', any:['report.view','reports.view','pos.search_bill'], pages:['sales-history.html'] },
-    { key:'reports', group:'รายงานและตรวจสอบ', label:'รายงาน', short:'รายงาน', href:'./reports.html', icon:'report', any:['report.view','reports.view'], pages:['reports.html','sales-return-report.html','sales-return-report-integrated-v1-1.html'] },
-    { key:'returns', group:'รายงานและตรวจสอบ', label:'คืนสินค้า / ประวัติคืน', short:'คืนสินค้า', href:'./sales-return.html', icon:'return', any:['pos.return_create','report.view','reports.view'], pages:['sales-return.html','sales-return-v2-1.html','sales-return-v2-2.html','sales-return-history.html','sales-return-history-integrated-v1-1.html'] },
+    { key:'reports', group:'รายงานและตรวจสอบ', label:'รายงาน', short:'รายงาน', href:'./reports.html', icon:'report', any:['report.view','reports.view'], pages:['reports.html','sales-return-report.html'] },
+    { key:'returns', group:'รายงานและตรวจสอบ', label:'คืนสินค้า / ประวัติคืน', short:'คืนสินค้า', href:'./sales-return.html', icon:'return', any:['pos.return_create','report.view','reports.view'], pages:['sales-return.html','sales-return-history.html'] },
 
     { key:'members', group:'สมาชิกและผู้ดูแล', label:'สมาชิก', short:'สมาชิก', href:'./members.html', icon:'member', any:['member.view','member.create','member.apply'], pages:['members.html','member-history.html'] },
     { key:'users', group:'สมาชิกและผู้ดูแล', label:'ผู้ใช้และสิทธิ์', short:'ผู้ใช้', href:'./users-admin.html', icon:'users', any:['user.manage'], pages:['users-admin.html'] },
@@ -383,7 +383,7 @@
   }
 
   function isHome() {
-    return currentPage === 'dashboard.html' || currentPage === 'dashboard-integrated-phase-9-5-v1-1.html';
+    return currentPage === 'dashboard.html';
   }
 
   function isStandalone() {
