@@ -166,6 +166,23 @@ try {
  const pairedTab=await context.newPage();await pairedTab.goto(base+'/hardware-settings.html');await pairedTab.waitForFunction(()=>window.TKNHardware?.getSessionToken().length===64);
  assert.equal(await pairedTab.evaluate(()=>TKNHardware.getSessionToken()),pairingToken);await pairedTab.close();
  console.log('PASS private pairing fragment is removed and device pairing survives across tabs');
+ const testPrintRequests=[];
+ await page.route('http://127.0.0.1:1789*/**',async route=>{
+  const request=route.request(),url=new URL(request.url());
+  const cors={'access-control-allow-origin':'*','access-control-allow-headers':'Content-Type,X-TKN-Hardware-Token'};
+  if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+  let status=200,body={ok:true};
+  if(url.pathname==='/health')body={ok:true,service:url.port==='17890'?'tkn-hardware-service':'tkn-rongta-bridge',token_required:true,printer_ready:true};
+  else if(url.pathname==='/print/raw'){testPrintRequests.push(request.postDataJSON());}
+  else if(url.pathname==='/printers')body={ok:true,printers:['RONGTA 80mm Series Printer']};
+  else{status=404;body={ok:false,error:'Unknown hardware route'};}
+  return route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(body)});
+ });
+ await page.locator('#testPrint').click();
+ await page.waitForFunction(()=>document.body.textContent.includes('ส่งงานทดสอบ Driver สำเร็จ'));
+ assert.equal(testPrintRequests.length,1);assert.ok(Buffer.from(testPrintRequests[0].data_base64,'base64').toString('ascii').includes('TKN PRINTER TEST'));
+ await page.unroute('http://127.0.0.1:1789*/**');
+ console.log('PASS actual test-print button sends a supported RAW command without contacting a physical printer');
  // Exercise actual shared controls across authenticated pages and a second tab.
  await page.goto(base+'/print-labels.html');
  const panel=page.locator('[data-tkn-appearance]');

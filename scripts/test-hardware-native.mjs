@@ -4,6 +4,7 @@ import cp from 'node:child_process';
 import net from 'node:net';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 if(process.platform!=='win32'){console.log('SKIP native Windows hardware service checks on this platform');process.exit(0)}
 const directory=path.resolve('test-results/hardware-native');fs.mkdirSync(directory,{recursive:true});
 const compiler=[path.join(process.env.WINDIR,'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),path.join(process.env.WINDIR,'Microsoft.NET/Framework/v4.0.30319/csc.exe')].find(file=>fs.existsSync(file));
@@ -48,6 +49,21 @@ try{
  assert.equal((await status('/drawer','POST',{Origin:origin,'X-TKN-Hardware-Token':'wrong'})).status,401);
  assert.equal((await status('/drawer','POST',{Origin:'https://audit.invalid','X-TKN-Hardware-Token':token})).status,403);
  assert.equal((await status('/drawer','POST',{Origin:origin,'X-TKN-Hardware-Token':token})).status,503);
+ assert.equal((await status('/print/raw','POST',{Origin:origin,'X-TKN-Hardware-Token':token})).status,503,'The RAW route used by printing and test printing must reject an unavailable printer');
+ const saved=new Map(),sessionSaved=new Map(),clientWindow={dispatchEvent(){}};let testRoute='',testStatus=0;
+ const storage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)};
+ const sessionStorage={getItem:key=>sessionSaved.get(key)||null,setItem:(key,value)=>sessionSaved.set(key,value),removeItem:key=>sessionSaved.delete(key)};
+ vm.runInNewContext(fs.readFileSync('js/tkn-hardware-client.js','utf8'),{window:clientWindow,localStorage:storage,sessionStorage,CustomEvent:class{},URL,AbortController,setTimeout,clearTimeout,btoa:value=>Buffer.from(value,'binary').toString('base64'),fetch:async(url,options)=>{
+  const response=await fetch(url,options);
+  // Override only the client probe to exercise its POST path. The actual native
+  // service still uses the nonexistent printer and rejects before sending data.
+  if(url.endsWith('/health'))return {ok:response.ok,json:async()=>({...await response.json(),printer_ready:true})};
+  testRoute=new URL(url).pathname;testStatus=response.status;return response;
+ }});
+ clientWindow.TKNHardware.setSessionToken(token);clientWindow.TKNHardware.saveSettings({mode:'SERVICE',service_url:base});
+ await assert.rejects(clientWindow.TKNHardware.testPrinter({paper_width_mm:58,cut:false}),/Printer not ready/);
+ assert.equal(testRoute,'/print/raw');assert.equal(testStatus,503);
+ console.log('PASS real browser-client test print reaches the native RAW route and respects server readiness without sending to a physical printer');
  assert.equal((await status('/printers','GET',{Origin:origin,'X-TKN-Hardware-Token':token})).status,200);
  fs.writeFileSync('test-results/hardware-native.json',JSON.stringify({status:'passed',version:data.version,originAndTokenEnforced:true,noPhysicalPrinterCommands:true},null,2));
  console.log('PASS native HTTP service rejects foreign origins, unauthenticated commands and wrong tokens; paired requests use readiness checks');
