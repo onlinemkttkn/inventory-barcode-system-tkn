@@ -6,6 +6,7 @@
 รัน migration ใน `supabase/migrations/` ตามลำดับชื่อไฟล์ หรือใช้ Supabase CLI db push
 ผลตรวจระบบล่าสุดอยู่ใน [READINESS-AUDIT-20261213.md](READINESS-AUDIT-20261213.md) และรายละเอียดชุดไฟล์อยู่ใน [CLEANUP-20261213.md](CLEANUP-20261213.md)
 การใช้มือถือรุ่น 5.32.0 และผลทดสอบอยู่ใน [MOBILE-UI-20261214.md](MOBILE-UI-20261214.md)
+การสร้าง แก้รหัสผ่าน และลบบัญชีรุ่น 5.32.1 อยู่ใน [USER-MANAGEMENT-20261214.md](USER-MANAGEMENT-20261214.md)
 การแก้ความเสถียรและขั้นตอนเชื่อมเครื่องพิมพ์อยู่ใน [STABILITY-20261213.md](STABILITY-20261213.md)
 
 เชื่อมต่อ Supabase `unkmxnrutpknbkbvtrhe` ในบัญชี `onlinetkn.mkt@gmail.com` แล้ว

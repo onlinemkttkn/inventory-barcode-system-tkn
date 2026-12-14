@@ -4,27 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>จัดการผู้ใช้และสิทธิ์</title>
-  <link rel="stylesheet" href="./css/governance.css?v=5.32.0">
-  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.32.0">
-  <link rel="stylesheet" href="./css/navigation.css?v=5.32.0">
-  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.32.0">
-  <link rel="stylesheet" href="./css/users-access-ui.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/governance.css?v=5.32.1">
+  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.32.1">
+  <link rel="stylesheet" href="./css/navigation.css?v=5.32.1">
+  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.32.1">
+  <link rel="stylesheet" href="./css/users-access-ui.css?v=5.32.1">
   <!-- TKN Global Sarabun Typography -->
-  <link rel="stylesheet" href="css/global-font.css?v=5.32.0">
+  <link rel="stylesheet" href="css/global-font.css?v=5.32.1">
   <meta name="theme-color" content="#c8101e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="เถ้าแก่น้อย ชลบุรี">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.32.0">
-  <link rel="manifest" href="./manifest.webmanifest?v=5.32.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.32.1">
+  <link rel="manifest" href="./manifest.webmanifest?v=5.32.1">
 
-  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.32.0">
-  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.32.0">
-  <link rel="stylesheet" href="./css/users-admin-v5-31-22.css?v=5.32.0">
-<script src="./js/tkn-release.js?v=5.32.0"></script>
-<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.32.0">
-<script src="./js/tkn-mobile-workspace.js?v=5.32.0" defer></script>
+  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.32.1">
+  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.32.1">
+  <link rel="stylesheet" href="./css/users-admin-v5-31-22.css?v=5.32.1">
+<script src="./js/tkn-release.js?v=5.32.1"></script>
+<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.32.1">
+<script src="./js/tkn-mobile-workspace.js?v=5.32.1" defer></script>
 </head>
 <body class="users-page users-admin-ui-v367 users-access-ui">
   <main class="shell">
@@ -80,7 +80,7 @@
       </div>
       <div class="table-wrap"><table>
         <thead><tr><th>ผู้ใช้</th><th>Role</th><th>สาขา</th>
-          <th>สถานะ</th><th>เข้าใช้ล่าสุด</th><th>แคชเชียร์</th><th>บันทึก</th></tr></thead>
+          <th>สถานะ</th><th>เข้าใช้ล่าสุด</th><th>แคชเชียร์</th><th>จัดการ</th></tr></thead>
         <tbody id="rows"><tr><td colspan="7">กำลังโหลด...</td></tr></tbody>
       </table></div>
       <p id="message"></p>
@@ -98,8 +98,8 @@
         <label><span>ชื่อพนักงาน *</span><input id="newDisplayName" required maxlength="120" autocomplete="off"></label>
         <label><span>Role *</span><select id="newRole" required></select></label>
         <label><span>สาขา</span><select id="newBranch"><option value="">ทุกสาขา/ไม่ระบุ</option></select></label>
-        <label><span>รหัสผ่าน Login *</span><input id="newLoginPassword" type="password" minlength="8" maxlength="72" required autocomplete="new-password" placeholder="อย่างน้อย 8 ตัว"></label>
-        <label><span>ยืนยันรหัสผ่าน *</span><input id="confirmLoginPassword" type="password" minlength="8" maxlength="72" required autocomplete="new-password"></label>
+        <label><span>รหัสผ่าน Login *</span><input id="newLoginPassword" type="password" minlength="6" maxlength="72" required autocomplete="new-password" placeholder="อย่างน้อย 6 ตัว"></label>
+        <label><span>ยืนยันรหัสผ่าน *</span><input id="confirmLoginPassword" type="password" minlength="6" maxlength="72" required autocomplete="new-password"></label>
         <label><span>PIN หน้า POS *</span><input id="newPin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" required autocomplete="new-password" placeholder="ตัวเลข 4–12 หลัก"></label>
         <label><span>ส่วนลดสูงสุด (%)</span><input id="newMaxDiscount" type="number" min="0" max="100" step=".01" value="0"></label>
       </div>
@@ -113,8 +113,31 @@
     </form>
   </dialog>
 
-  <script type="module" src="./js/users-admin-v5-31-22.js?v=5.32.0"></script>
-  <script src="./js/tkn-safe-back.js?v=5.32.0"></script>
-  <script src="./js/app-shell-v5-19.js?v=5.32.0" defer></script>
+  <dialog id="employeePasswordDialog" class="employee-dialog account-action-dialog">
+    <form id="employeePasswordForm" class="employee-dialog-card">
+      <header class="employee-dialog-head"><div><h2>เปลี่ยนรหัสผ่าน</h2><p id="passwordAccountLabel"></p></div></header>
+      <div class="employee-form-grid">
+        <label><span>รหัสผ่านใหม่</span><input id="employeeNewPassword" type="password" minlength="6" maxlength="72" required autocomplete="new-password"></label>
+        <label><span>ยืนยันรหัสผ่านใหม่</span><input id="employeeConfirmPassword" type="password" minlength="6" maxlength="72" required autocomplete="new-password"></label>
+      </div>
+      <p id="employeePasswordMessage" class="employee-dialog-message" role="status" aria-live="polite"></p>
+      <footer class="employee-dialog-actions"><button id="cancelEmployeePassword" class="button secondary" type="button">ยกเลิก</button><button id="saveEmployeePassword" class="button" type="submit">บันทึกรหัสผ่าน</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="deleteEmployeeDialog" class="employee-dialog account-action-dialog">
+    <form id="deleteEmployeeForm" class="employee-dialog-card">
+      <header class="employee-dialog-head"><div><h2>ลบบัญชีผู้ใช้</h2><p id="deleteAccountLabel"></p></div></header>
+      <div class="employee-delete-content"><p>บัญชีนี้จะเข้าใช้งานไม่ได้ และนำออกจากรายการผู้ใช้ ประวัติการขายและรายการเดิมจะยังอยู่</p>
+        <label>พิมพ์ <strong id="deleteAccountCode"></strong> เพื่อยืนยัน<input id="deleteAccountConfirm" required autocomplete="off"></label>
+      </div>
+      <p id="deleteEmployeeMessage" class="employee-dialog-message" role="status" aria-live="polite"></p>
+      <footer class="employee-dialog-actions"><button id="cancelDeleteEmployee" class="button secondary" type="button">ยกเลิก</button><button id="confirmDeleteEmployee" class="button employee-delete-button" type="submit">ลบบัญชี</button></footer>
+    </form>
+  </dialog>
+
+  <script type="module" src="./js/users-admin-v5-31-22.js?v=5.32.1"></script>
+  <script src="./js/tkn-safe-back.js?v=5.32.1"></script>
+  <script src="./js/app-shell-v5-19.js?v=5.32.1" defer></script>
 </body>
 </html>

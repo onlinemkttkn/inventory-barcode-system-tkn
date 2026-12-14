@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.32.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.32.1';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -124,7 +124,8 @@
     { key:'users', group:'สมาชิกและผู้ดูแล', label:'ผู้ใช้และสิทธิ์', short:'ผู้ใช้', href:'./users-admin.html', icon:'users', any:['user.manage'], pages:['users-admin.html'] },
     { key:'settings', group:'สมาชิกและผู้ดูแล', label:'ตั้งค่าระบบ', short:'ตั้งค่า', href:'./system-settings.html', icon:'settings', any:['user.manage'], pages:['system-settings.html'] },
     { key:'audit', group:'สมาชิกและผู้ดูแล', label:'Audit Log', short:'Audit', href:'./audit-log.html', icon:'audit', any:['audit.view'], pages:['audit-log.html'] },
-    { key:'hardware', group:'สมาชิกและผู้ดูแล', label:'ตั้งค่าเครื่องพิมพ์', short:'เครื่องพิมพ์', href:'./hardware-settings.html', icon:'hardware', any:['hardware.manage','user.manage'], pages:['hardware-settings.html'] }
+    { key:'hardware', group:'สมาชิกและผู้ดูแล', label:'ตั้งค่าเครื่องพิมพ์', short:'เครื่องพิมพ์', href:'./hardware-settings.html', icon:'hardware', any:['hardware.manage','user.manage'], pages:['hardware-settings.html'] },
+    { key:'password', group:'บัญชีของฉัน', label:'เปลี่ยนรหัสผ่าน', short:'รหัสผ่าน', href:'./set-password.html?change=1', icon:'settings', any:[], pages:['set-password.html'] }
   ]);
 
   const PAGE_NAMES = Object.freeze({
