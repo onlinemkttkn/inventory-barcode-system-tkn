@@ -55,7 +55,9 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
   assert.match(await page.locator('body').evaluate(node=>getComputedStyle(node).fontFamily),/Sarabun/);
 
-  await page.goto(base+'/products-admin.html');await page.locator('#newBtn').click();
+  await page.goto(base+'/products-admin.html');await page.waitForFunction(()=>document.body.classList.contains('tkn-pa-mobile-v53121'));
+  for(const id of ['categoryFilter','stockFilter','activeFilter','sortFilter'])assert.ok(await page.locator('#'+id).evaluate(node=>parseFloat(getComputedStyle(node).fontSize)>=16),id+' readable on mobile');
+  await page.locator('#newBtn').click();
   await page.waitForFunction(()=>document.body.classList.contains('tkn-modal-active'));
   assert.equal(await page.locator('.tkn-mobile-dock').isVisible(),false);
   for(const height of [844,500]){
@@ -69,6 +71,8 @@ try{
   await page.setViewportSize({width,height:844});await page.waitForFunction(()=>!document.body.classList.contains('tkn-keyboard-open'));
   assert.equal(await page.locator('.tkn-mobile-dock').isVisible(),true);
 
+  await page.goto(base+'/stock-promotions.html');await page.locator('.tkn-mobile-topbar').waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150);
+  const brand=await page.locator('.tkn-mobile-brand img').boundingBox();assert.ok(brand&&brand.y>=0,'mobile logo stays in viewport');
   await page.goto(base+'/sort-pack-qr.html');await page.locator('#nextStepBtn').waitFor();
   assert.equal(await reachable(page.locator('#nextStepBtn')),true,'packing action above dock '+width);
   const next=await page.locator('#nextStepBtn').boundingBox();assert.ok(next.height>=44&&next.width>=44);

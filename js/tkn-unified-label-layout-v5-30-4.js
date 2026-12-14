@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = globalThis.TKN_APP_VERSION || '5.33.1';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.33.2';
   const PRESETS = Object.freeze({
     '20x10':[20,10], '30x20':[30,20], '32x25':[32,25],
     '40x20':[40,20], '40x30':[40,30], '40x70':[40,70],
