@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.31.40';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.32.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -83,6 +83,7 @@
     bill: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
     history: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6"/><path d="M4 4v4.6h4.6M12 8v5l3 2"/></svg>',
     report: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h4v10zM10 20V4h4v16zM16 20v-7h4v7z"/></svg>',
+    promotion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7l11 11-7 7L3 10z"/><circle cx="7" cy="7" r="1"/><path d="m11 12 5 5m0-5-5 5"/></svg>',
     return: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M5 12h9a5 5 0 0 1 5 5v2"/></svg>',
     member: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 7v6M14 10h6"/></svg>',
     users: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M2 20a6 6 0 0 1 12 0M14 15a5 5 0 0 1 7 4"/></svg>',
@@ -99,12 +100,12 @@
   const ROUTES = Object.freeze([
     { key:'dashboard', group:'งานหลัก', label:'หน้าหลัก', short:'หน้าหลัก', href:'./dashboard.html', icon:'home', any:['dashboard.view'], pages:['dashboard.html'] },
     { key:'pos', group:'งานหลัก', label:'POS / ขายหน้าร้าน', short:'ขาย', href:'./pos.html', icon:'pos', any:['pos.use'], pages:['pos.html','pos-member.html'] },
-    { key:'scan', group:'งานหลัก', label:'ตรวจสต็อก / เบิกกล่อง', short:'สแกน', href:'./mobile-stock-check.html', icon:'scan', any:['inventory.view','inventory.issue','inventory.transfer','inventory.receive','inventory.box_transfer','product.manage'], pages:['mobile-stock-check.html','scanner.html'] },
+    { key:'scan', group:'งานหลัก', label:'ตรวจสต็อก / เบิกกล่อง', short:'สต็อก', href:'./mobile-stock-check.html', icon:'scan', any:['inventory.view','inventory.issue','inventory.transfer','inventory.receive','inventory.box_transfer','product.manage'], pages:['mobile-stock-check.html','scanner.html'] },
     { key:'sortPack', group:'งานหลัก', label:'แยกสินค้า / ปิดกล่อง', short:'แยกสินค้า', href:'./sort-pack-qr.html', icon:'box', any:['product.manage'], pages:['sort-pack-qr.html'] },
     { key:'box', group:'งานหลัก', label:'Box QR / จัดกล่อง', short:'Box QR', href:'./box-qr-stock.html', icon:'box', any:['product.manage'], pages:['box-qr-stock.html'] },
 
     { key:'products', group:'สินค้าและคลัง', label:'จัดการสินค้า', short:'สินค้า', href:'./products-admin.html', icon:'products', any:['product.manage'], pages:['products-admin.html','categories-admin.html','product-stock-admin.html'] },
-    { key:'promotions', group:'สินค้าและคลัง', label:'โปรโมชั่นสินค้า', short:'โปรโมชั่น', href:'./stock-promotions.html', icon:'report', any:['product.manage'], pages:['stock-promotions.html'] },
+    { key:'promotions', group:'สินค้าและคลัง', label:'โปรโมชั่นสินค้า', short:'โปรโมชั่น', href:'./stock-promotions.html', icon:'promotion', any:['product.manage'], pages:['stock-promotions.html'] },
     { key:'labels', group:'สินค้าและคลัง', label:'พิมพ์ QR / ป้ายสินค้า', short:'พิมพ์ป้าย', href:'./print-labels.html', icon:'scan', any:['inventory.view'], pages:['print-labels.html'] },
     { key:'inventory', group:'สินค้าและคลัง', label:'คลังสินค้า', short:'คลัง', href:'./inventory-operations.html', icon:'warehouse', any:['inventory.view'], pages:['inventory-operations.html','transactions.html','branch-stock.html'] },
     { key:'stockIntake', group:'สินค้าและคลัง', label:'ตรวจรับเข้าสต็อก', short:'ตรวจรับ', href:'./stock-intake.html', icon:'receive', any:['inventory.receive'], pages:['stock-intake.html'] },
@@ -439,7 +440,7 @@
     link.href = route.href;
     link.dataset.routeKey = route.key;
     link.className = compact ? 'tkn-shell-dock-item' : 'tkn-shell-menu-item';
-    if (route.pages.includes(currentPage)) link.classList.add('active');
+    if (route.pages.includes(currentPage)) { link.classList.add('active'); link.setAttribute('aria-current','page'); }
     link.innerHTML = `<span class="tkn-shell-icon">${ICONS[route.icon] || ICONS.products}</span><span>${compact ? route.short : route.label}</span>`;
     return link;
   }
@@ -543,11 +544,12 @@
   }
 
   function renderMobileDock(routes, openLauncher) {
-    const preferred = ['dashboard','pos','scan','box'];
+    const preferred = ['dashboard','pos','scan','promotions'];
     const pinned = preferred.map(key => routes.find(route => route.key === key)).filter(Boolean).slice(0, 4);
     if (!pinned.length) pinned.push(...routes.slice(0, 4));
     const dock = document.createElement('nav');
     dock.className = 'tkn-mobile-dock no-print';
+    dock.style.setProperty('--tkn-dock-items', String(pinned.length + 1));
     dock.setAttribute('aria-label', 'เมนูด่วนมือถือ');
     pinned.forEach(route => dock.appendChild(routeLink(route, { compact:true })));
     const more = document.createElement('button');

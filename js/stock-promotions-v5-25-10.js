@@ -1,11 +1,11 @@
 (() => {
   'use strict';
 
-  const VERSION = '5.25.10';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.32.0';
   const CURRENT_BOX_STATUSES = ['DRAFT', 'OPEN', 'CLOSED'];
   const $ = (id) => document.getElementById(id);
   const E = Object.fromEntries([
-    'search','categoryFilter','typeFilter','brandFilter','boxFilter','promoFilter','reloadBtn','resultSummary','selectAll','productBody','emptyState','selectedCount','promoName','discountMode','discountPercent','promoPrice','percentField','fixedField','startAt','endAt','pricePreview','confirmBelowCost','createPromoBtn','message','activePromos'
+    'search','categoryFilter','typeFilter','brandFilter','boxFilter','promoFilter','reloadBtn','resultSummary','selectAll','productBody','emptyState','selectedCount','promoName','discountMode','discountPercent','promoPrice','percentField','fixedField','startAt','endAt','pricePreview','confirmBelowCost','createPromoBtn','message','activePromos','promoLoadMore'
   ].map((id) => [id, $(id)]));
 
   const selected = new Set();
@@ -13,6 +13,8 @@
   let rawBoxMap = new Map();
   let stockMap = new Map();
   let activeMap = new Map();
+  const PAGE_SIZE=50;
+  let visibleLimit=PAGE_SIZE,loading=false,loaded=false,creating=false;
 
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[x]));
   const money = (v) => new Intl.NumberFormat('th-TH', { style:'currency', currency:'THB' }).format(Number(v || 0));
@@ -90,49 +92,36 @@
     }
   }
 
+  async function readPages(query){
+    const rows=[],seen=new Set();
+    for(let offset=0;;offset+=500){
+      const result=await query().range(offset,offset+499);
+      if(result.error)throw result.error;
+      const batch=result.data||[];
+      for(const row of batch){if(row.id&&seen.has(row.id))throw new Error('ข้อมูลมีการเปลี่ยนแปลง กรุณารีเฟรชอีกครั้ง');if(row.id)seen.add(row.id);rows.push(row);}
+      if(batch.length<500)return rows;
+    }
+  }
+
   async function loadAll() {
-    msg('กำลังโหลดข้อมูล...');
-    selected.clear();
-    const productResult = await supabaseClient.from('product_management_list_v5250')
-      .select('*').eq('is_active', true).order('name').limit(3000);
-    if (productResult.error) {
-      msg(`โหลดไม่ได้: ${productResult.error.message} — กรุณารัน SQL v5.25.0`, 'error');
-      return;
-    }
-    products = productResult.data || [];
-
-    const ids = products.map((x) => x.id);
-    rawBoxMap = new Map();
-    if (ids.length) {
-      for (let i = 0; i < ids.length; i += 300) {
-        const batch = ids.slice(i, i + 300);
-        const { data, error } = await supabaseClient.from('stock_box_items')
-          .select('product_id,quantity,stock_boxes!inner(box_code,status,location_text,closed_at,created_at)')
-          .in('product_id', batch)
-          .in('stock_boxes.status', CURRENT_BOX_STATUSES)
-          .gt('quantity', 0);
-        if (error) {
-          console.warn(`[Stock Promotion ${VERSION}] โหลดตำแหน่งกล่องไม่สำเร็จ`, error);
-          continue;
-        }
-        for (const row of data || []) {
-          const arr = rawBoxMap.get(row.product_id) || [];
-          arr.push(row);
-          rawBoxMap.set(row.product_id, arr);
-        }
+    if(loading)return;loading=true;loaded=false;E.reloadBtn.disabled=true;E.createPromoBtn.disabled=true;
+    E.productBody.closest('.product-card').inert=true;msg('กำลังโหลดสินค้าและโปรโมชั่น...');
+    try{
+      const nextProducts=await readPages(()=>supabaseClient.from('product_management_list_v5250').select('*').eq('is_active',true).order('name').order('id'));
+      const ids=nextProducts.map(product=>product.id),nextBoxes=new Map();
+      for(let index=0;index<ids.length;index+=300){
+        const rows=await readPages(()=>supabaseClient.from('stock_box_items').select('id,product_id,quantity,stock_boxes!inner(box_code,status,location_text,closed_at,created_at)').in('product_id',ids.slice(index,index+300)).in('stock_boxes.status',CURRENT_BOX_STATUSES).gt('quantity',0).order('id'));
+        for(const row of rows){const list=nextBoxes.get(row.product_id)||[];list.push(row);nextBoxes.set(row.product_id,list);}
       }
-    }
-
-    rebuildStockMap();
-    await loadActivePromos();
-    fillFilters();
-    render();
-    msg('พร้อมเลือกสินค้า · แสดงเฉพาะตำแหน่งที่มีจำนวนคงเหลือจริง', 'ok');
+      products=nextProducts;rawBoxMap=nextBoxes;rebuildStockMap();await loadActivePromos();
+      const valid=new Set(products.map(product=>product.id));for(const id of [...selected])if(!valid.has(id))selected.delete(id);
+      visibleLimit=PAGE_SIZE;fillFilters();render();loaded=true;msg('พร้อมเลือกสินค้าที่ต้องการทำโปรโมชั่น','ok');
+    }catch(error){msg(`โหลดข้อมูลไม่ครบ: ${error.message||'กรุณาลองใหม่'}`,'error');}
+    finally{loading=false;E.reloadBtn.disabled=false;E.createPromoBtn.disabled=!loaded;E.productBody.closest('.product-card').inert=false;}
   }
 
   async function loadActivePromos() {
-    const { data, error } = await supabaseClient.from('active_product_promotions_v5250').select('*').order('start_at', { ascending:false });
-    if (error) { activeMap = new Map(); return; }
+    const data=await readPages(()=>supabaseClient.from('active_product_promotions_v5250').select('*').order('start_at',{ascending:false}).order('id'));
     activeMap = new Map((data || []).map((x) => [x.product_id, x]));
     E.activePromos.innerHTML = (data || []).length
       ? (data || []).map((x) => `<article class="active-item"><strong>${esc(x.promo_name)}</strong><small>${esc(products.find((p) => p.id === x.product_id)?.label_name || products.find((p) => p.id === x.product_id)?.name || x.product_id)}</small><small>${money(x.normal_price)} → ${money(x.promo_price)}</small><button class="btn danger" data-deactivate="${x.id}" type="button">ยกเลิกโปร</button></article>`).join('')
@@ -191,21 +180,24 @@
     E.emptyState.classList.toggle('hidden', rows.length > 0);
     E.resultSummary.textContent = `${rows.length.toLocaleString('th-TH')} รายการ`;
 
-    for (const x of rows) {
+    for (const x of rows.slice(0,visibleLimit)) {
       const stock = stockMap.get(x.id) || buildStockSnapshot(x);
       const promo = activeMap.get(x.id);
       const tr = document.createElement('tr');
+      tr.setAttribute('role','row');tr.classList.toggle('is-selected',selected.has(x.id));
       if (stock.soldOut) tr.classList.add('is-sold-out');
-      tr.innerHTML = `<td><input type="checkbox" data-product="${x.id}" ${selected.has(x.id) ? 'checked' : ''} ${stock.soldOut ? 'disabled title="สินค้าหมด ไม่สามารถเลือกทำโปรโมชั่น"' : ''}></td><td class="product-name"><strong>${esc(x.label_name || x.name)}</strong><small class="code">${esc(x.product_code)}</small><small>${esc([x.product_type_th, x.brand_name, x.model_name].filter(Boolean).join(' · '))}</small></td><td><div class="stock-location">${locationHtml(stock)}</div></td><td>${stock.total.toLocaleString('th-TH')}</td><td>${money(x.cost_price)}</td><td>${money(x.selling_price)}</td><td>${promo ? `<span class="promo-badge">${money(promo.promo_price)}</span>` : '-'}</td>`;
+      tr.innerHTML = `<td role="cell"><label class="promo-check"><input type="checkbox" data-product="${esc(x.id)}" aria-label="เลือก ${esc(x.label_name||x.name)}" ${selected.has(x.id) ? 'checked' : ''} ${stock.soldOut ? 'disabled title="สินค้าหมด ไม่สามารถเลือกทำโปรโมชั่น"' : ''}></label></td><td role="cell" class="product-name"><strong>${esc(x.label_name || x.name)}</strong><small class="code">${esc(x.product_code)}</small><small>${esc([x.product_type_th, x.brand_name, x.model_name].filter(Boolean).join(' · '))}</small></td><td role="cell"><div class="stock-location">${locationHtml(stock)}</div></td><td role="cell" data-label="คงเหลือ">${stock.total.toLocaleString('th-TH')} ชิ้น</td><td role="cell" data-label="ต้นทุน">${money(x.cost_price)}</td><td role="cell" data-label="ราคาปกติ">${money(x.selling_price)}</td><td role="cell" data-label="ราคาโปร">${promo ? `<span class="promo-badge">${money(promo.promo_price)}</span>` : 'ยังไม่มีโปร'}</td>`;
+      tr.addEventListener('click',event=>{if(event.target.closest('input,button,a,label'))return;const checkbox=tr.querySelector('input');if(checkbox.disabled)return;checkbox.checked=!checkbox.checked;checkbox.dispatchEvent(new Event('change',{bubbles:true}));});
       E.productBody.appendChild(tr);
     }
 
     E.productBody.querySelectorAll('[data-product]:not(:disabled)').forEach((cb) => {
-      cb.onchange = () => { cb.checked ? selected.add(cb.dataset.product) : selected.delete(cb.dataset.product); updateSelection(); };
+      cb.onchange = () => { cb.checked ? selected.add(cb.dataset.product) : selected.delete(cb.dataset.product);cb.closest('tr').classList.toggle('is-selected',cb.checked); updateSelection(); };
     });
-    const selectableRows = rows.filter((x) => !(stockMap.get(x.id)?.soldOut));
+    const selectableRows = rows.slice(0,visibleLimit).filter((x) => !(stockMap.get(x.id)?.soldOut));
     E.selectAll.checked = selectableRows.length > 0 && selectableRows.every((x) => selected.has(x.id));
     E.selectAll.disabled = selectableRows.length === 0;
+    E.promoLoadMore.hidden=rows.length<=visibleLimit;E.promoLoadMore.textContent=`แสดงเพิ่ม ${Math.min(PAGE_SIZE,Math.max(0,rows.length-visibleLimit))} รายการ`;
     updateSelection(false);
   }
 
@@ -228,14 +220,19 @@
   }
 
   async function createPromotion() {
+    if(!loaded||creating)return;
     const ids = [...selected].filter((id) => !stockMap.get(id)?.soldOut);
     if (!ids.length) return msg('กรุณาเลือกสินค้าที่มีจำนวนคงเหลือ', 'error');
     if (!E.promoName.value.trim()) return msg('กรุณาระบุชื่อโปรโมชั่น', 'error');
+    const priceInput=E.discountMode.value==='FIXED'?E.promoPrice:E.discountPercent;
+    if(!priceInput.reportValidity())return;
+    if(E.endAt.value&&Date.parse(E.endAt.value)<=Date.parse(E.startAt.value||new Date().toISOString()))return msg('วันสิ้นสุดต้องอยู่หลังวันเริ่มโปรโมชั่น','error');
     const list = products.filter((x) => ids.includes(x.id));
     const below = list.some((x) => proposedPrice(x) + 0.0001 < Number(x.cost_price || 0));
     if (below && !E.confirmBelowCost.checked) return msg('มีราคาต่ำกว่าทุน กรุณาติ๊กยืนยันก่อนบันทึก', 'error');
-    E.createPromoBtn.disabled = true;
+    creating=true;E.createPromoBtn.disabled = true;
     msg('กำลังสร้างโปรโมชั่น...');
+    try{
     const { data, error } = await supabaseClient.rpc('upsert_product_promotion_v5250', {
       p_product_ids: ids,
       p_promo_name: E.promoName.value.trim(),
@@ -244,25 +241,31 @@
       p_start_at: E.startAt.value ? new Date(E.startAt.value).toISOString() : new Date().toISOString(),
       p_end_at: E.endAt.value ? new Date(E.endAt.value).toISOString() : null,
     });
-    E.createPromoBtn.disabled = false;
     if (error) return msg(error.message, 'error');
     msg(`สร้างโปรโมชั่นสำเร็จ ${data || ids.length} รายการ`, 'ok');
     E.confirmBelowCost.checked = false;
     selected.clear();
-    await loadActivePromos();
+    try{await loadActivePromos();}catch(error){render();return msg('บันทึกโปรโมชั่นแล้ว แต่ยังโหลดรายการใหม่ไม่ได้ กรุณารีเฟรช','error');}
     render();
+    }catch(error){msg(error.message||'บันทึกโปรโมชั่นไม่สำเร็จ','error');}
+    finally{creating=false;E.createPromoBtn.disabled=!loaded;}
   }
 
   async function deactivate(id) {
     if (!confirm('ยืนยันยกเลิกโปรโมชั่นนี้?')) return;
+    const button=[...E.activePromos.querySelectorAll('[data-deactivate]')].find(node=>node.dataset.deactivate===id);
+    if(button?.disabled)return;if(button)button.disabled=true;
+    try{
     const { error } = await supabaseClient.rpc('deactivate_product_promotion_v5250', { p_promotion_id:id });
-    if (error) return msg(error.message, 'error');
+    if (error) throw error;
     await loadActivePromos();
     render();
     msg('ยกเลิกโปรโมชั่นแล้ว', 'ok');
+    }catch(error){msg(error.message||'ยกเลิกโปรโมชั่นไม่สำเร็จ','error');}
+    finally{if(button?.isConnected)button.disabled=false;}
   }
 
-  [E.search, E.categoryFilter, E.typeFilter, E.brandFilter, E.boxFilter, E.promoFilter].forEach((node) => node.addEventListener(node.tagName === 'INPUT' ? 'input' : 'change', render));
+  [E.search, E.categoryFilter, E.typeFilter, E.brandFilter, E.boxFilter, E.promoFilter].forEach((node) => node.addEventListener(node.tagName === 'INPUT' ? 'input' : 'change', ()=>{visibleLimit=PAGE_SIZE;render();}));
   [E.discountPercent, E.promoPrice].forEach((node) => node.addEventListener('input', updateSelection));
   E.discountMode.onchange = () => {
     const fixed = E.discountMode.value === 'FIXED';
@@ -271,13 +274,14 @@
     updateSelection();
   };
   E.selectAll.onchange = () => {
-    for (const x of filtered()) {
+    for (const x of filtered().slice(0,visibleLimit)) {
       if (stockMap.get(x.id)?.soldOut) continue;
       E.selectAll.checked ? selected.add(x.id) : selected.delete(x.id);
     }
     render();
   };
   E.reloadBtn.onclick = loadAll;
+  E.promoLoadMore.onclick=()=>{visibleLimit+=PAGE_SIZE;render();};
   E.createPromoBtn.onclick = createPromotion;
   E.startAt.value = localDateTime(new Date());
   E.endAt.value = localDateTime(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
