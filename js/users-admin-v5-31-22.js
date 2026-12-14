@@ -216,6 +216,10 @@ async function init() {
 
     await loadCatalog();
     await loadUsers();
+    const url=new URL(location.href);
+    if(url.searchParams.get('create')==='1'){
+      url.searchParams.delete('create');history.replaceState(null,'',url.pathname+url.search+url.hash);openCreateEmployee();
+    }
   } catch (error) {
     console.error('Users admin init error:', error);
     E.rpcStatus.textContent = 'RPC ยังไม่พร้อม';
@@ -481,7 +485,7 @@ function updateNewLoginPreview() {
 }
 
 function openCreateEmployee() {
-  if (!E.createEmployeeDialog) return;
+  if (!E.createEmployeeDialog || creatingEmployee || !accessContext?.permissions?.includes('user.manage')) return;
   E.createEmployeeForm?.reset();
   E.newMaxDiscount.value = '0';
   E.newIsActive.checked = true;
@@ -509,6 +513,7 @@ async function createEmployee(event) {
   const confirmPassword = E.confirmLoginPassword.value;
   const pin = E.newPin.value.trim();
   const maxDiscount = Number(E.newMaxDiscount.value || 0);
+  const isActive=E.newIsActive.checked;
 
   if (!/^[A-Z0-9._-]{2,32}$/.test(employeeCode)) {
     return setCreateMessage('รหัสพนักงานใช้ A-Z, 0-9, จุด, ขีดกลาง หรือ _ ความยาว 2–32 ตัว', 'error');
@@ -533,13 +538,14 @@ async function createEmployee(event) {
       pin,
       max_discount_percent: maxDiscount,
       can_open_drawer: E.newCanOpenDrawer.checked,
-      is_active: E.newIsActive.checked
+      is_active: isActive
     });
     E.newLoginPassword.value='';E.confirmLoginPassword.value='';E.newPin.value='';
-    setCreateMessage(`สร้างบัญชี ${result?.employee_code || employeeCode} เรียบร้อย`, 'success');
-    await loadCatalog();
-    await loadUsers();
-    setTimeout(closeCreateEmployee, 650);
+    E.search.value=result?.employee_code||employeeCode;E.roleFilter.value='ALL';E.statusFilter.value='ALL';
+    let refreshed=true;
+    try{await loadUsers();}catch{refreshed=false;}
+    creatingEmployee=false;closeCreateEmployee();
+    setMessage(E.message,refreshed?`สร้างผู้ใช้ ${result?.employee_code||employeeCode} เรียบร้อย${isActive?' พร้อมเข้าสู่ระบบ':' (ปิดใช้งานไว้)'}`:'สร้างผู้ใช้เรียบร้อย แต่ยังโหลดรายการใหม่ไม่ได้ กรุณากดรีเฟรชข้อมูล',refreshed?'success':'error');
   } catch (error) {
     console.error('Create employee error:', error);
     setCreateMessage(error.message || 'สร้างบัญชีไม่สำเร็จ', 'error');
