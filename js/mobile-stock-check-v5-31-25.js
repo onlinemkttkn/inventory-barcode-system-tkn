@@ -131,7 +131,7 @@
       if (state.mode === "ISSUE_BOX" && !/^TKN-B-/i.test(code)) throw new Error("โหมดเบิกกล่องรับเฉพาะ QR กล่อง TKN-B");
       if (/^TKN-B-/i.test(code)) await lookupBox(code); else await lookupProduct(code);
       feedback(true);
-      if (fromCamera && state.mode === "LOOKUP") setMessage("พบข้อมูลแล้ว พร้อมสแกนรายการถัดไป", "success");
+      if (state.mode === "LOOKUP") setMessage(fromCamera?"พบข้อมูลแล้ว พร้อมสแกนรายการถัดไป":"พบข้อมูลแล้ว", "success");
       if (state.mode === "ISSUE_BOX" && state.current?.type === "BOX") openBoxActionDialog();
     } catch (e) { console.error(e); feedback(false); setMessage(e.message || "ตรวจสอบไม่สำเร็จ", "error"); renderError(code, e.message || "ไม่พบข้อมูล"); }
     finally { state.busy = false; }
@@ -151,7 +151,7 @@
     const boxes = boxResult.error ? [] : (boxResult.data || []);
     const total = positions.reduce((s,r) => s + Number(r.stock_remaining || 0), 0);
     state.current = { type:"PRODUCT", code:product.product_code, product, positions, boxes, systemTotal:total };
-    renderProduct(state.current); addRecent({ type:"สินค้า", code:product.product_code, name:product.name });
+    renderProduct(state.current); addRecent({ type:"สินค้า", code:product.product_code, name:product.name });document.dispatchEvent(new CustomEvent('tkn:stock-result'));
   }
 
   async function lookupBox(boxCode) {
@@ -162,7 +162,7 @@
     }
     const ctx = normalizeRpc(data); if (!ctx?.box) throw new Error(`ไม่พบกล่อง ${boxCode}`);
     state.current = { type:"BOX", code:boxCode, ...ctx, systemTotal:Number(ctx.total_quantity || 0) };
-    renderBox(state.current); addRecent({ type:"กล่อง", code:boxCode, name:`กล่อง ${boxCode}` });
+    renderBox(state.current); addRecent({ type:"กล่อง", code:boxCode, name:`กล่อง ${boxCode}` });document.dispatchEvent(new CustomEvent('tkn:stock-result'));
   }
 
   function renderProduct(d) {

@@ -4,28 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>TKN POS / ERP - แคชเชียร์</title>
-  <link rel="stylesheet" href="./pos.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/navigation.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/pos-product-ui.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/pos-damaged-discount-v5-15.css?v=5.31.40">
+  <link rel="stylesheet" href="./pos.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/navigation.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/pos-product-ui.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/pos-damaged-discount-v5-15.css?v=5.32.0">
   <!-- TKN Global Sarabun Typography -->
-  <link rel="stylesheet" href="css/global-font.css?v=5.31.40">
+  <link rel="stylesheet" href="css/global-font.css?v=5.32.0">
   <meta name="theme-color" content="#c8101e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="เถ้าแก่น้อย ชลบุรี">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.31.40">
-  <link rel="manifest" href="./manifest.webmanifest?v=5.31.40">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.32.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=5.32.0">
 
-  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/pos-box-sale-inline-v5-26-2.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/tkn-unified-scanner-v5-29-0.css?v=5.31.40">
-  <link rel="stylesheet" href="./css/pos-counter-final-v5-31-28.css?v=5.31.40">
-<script src="./js/tkn-release.js?v=5.31.40"></script>
+  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/pos-box-sale-inline-v5-26-2.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/tkn-unified-scanner-v5-29-0.css?v=5.32.0">
+  <link rel="stylesheet" href="./css/pos-counter-final-v5-31-28.css?v=5.32.0">
+<script src="./js/tkn-release.js?v=5.32.0"></script>
+<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.32.0">
+<script src="./js/tkn-mobile-workspace.js?v=5.32.0" defer></script>
 </head>
 <body class="pos-product-ui pos-counter-classic">
   <header class="pos-topbar pos-terminal-titlebar">
@@ -64,6 +66,10 @@
       <label class="shift-guard-target" data-shift-required>เบอร์โทร<input id="customerPhone" inputmode="tel" autocomplete="off"></label>
     </section>
 
+    <div class="tkn-workspace-tabs" role="tablist" aria-label="งานขายบนมือถือ">
+      <button id="mobilePosProductsTab" type="button" role="tab" aria-selected="true" aria-controls="mobilePosProducts" data-pos-view="products">เลือกสินค้า</button>
+      <button id="mobilePosCartTab" type="button" role="tab" aria-selected="false" aria-controls="mobilePosCart" tabindex="-1" data-pos-view="cart">ตะกร้า <span id="mobilePosCartBadge">0</span></button>
+    </div>
     <section class="pos-layout">
       <div class="work-column">
         <nav class="pos-sale-toolbar" aria-label="คำสั่งระหว่างขาย">
@@ -72,7 +78,7 @@
           <button id="restoreBill" class="btn secondary" type="button">เรียกบิลพัก</button>
           <button id="boxSaleButton" class="btn box-sale-action" type="button" hidden>ขายยกกล่อง</button>
         </nav>
-        <section class="card search-card" data-shift-required>
+        <section id="mobilePosProducts" class="card search-card" role="tabpanel" aria-labelledby="mobilePosProductsTab" data-shift-required>
           <div class="pos-card-heading compact">
             <div><span class="pos-section-kicker">PRODUCT SEARCH</span><h2>ค้นหาและเพิ่มสินค้า</h2></div>
           </div>
@@ -80,12 +86,13 @@
             <input id="search" data-tkn-scan="product" autocomplete="off"
               placeholder="สแกน QR สินค้า หรือค้นหา SKU / Barcode / ชื่อสินค้า">
             <button id="searchButton" class="btn primary" type="submit" disabled>ค้นหา</button>
+            <button id="mobilePosScan" class="tkn-pos-scan tkn-mobile-only" type="button" data-tkn-camera-for="#search" aria-label="สแกนสินค้า" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M7 8v8M10 8v8M14 8v8M17 8v8"/></svg></button>
           </form>
           <div id="results" class="product-results"></div>
           <p id="searchMsg" class="msg"></p>
         </section>
 
-        <section class="card cart-card">
+        <section id="mobilePosCart" class="card cart-card" role="tabpanel" aria-labelledby="mobilePosCartTab">
           <div class="section-heading">
             <h2>รายการขาย</h2><strong id="cartCount">0 รายการ</strong>
           </div>
@@ -145,6 +152,11 @@
       </aside>
     </section>
   </main>
+
+  <div id="mobilePosBar" class="tkn-workspace-bar" aria-label="สรุปตะกร้าบนมือถือ">
+    <div><small id="mobilePosCount">0 รายการ</small><strong id="mobilePosTotal">฿0.00</strong></div>
+    <button id="mobilePosAction" type="button" disabled>ดูตะกร้า</button>
+  </div>
 
 
 
@@ -365,17 +377,17 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="./js/supabase-settings.js?v=5.31.40"></script>
-<script src="./js/supabase-config.js?v=5.31.40"></script>
-<script src="./js/auth-guard.js?v=5.31.40"></script>
-  <script src="./js/pos-counter-classic-v5-31-26.js?v=5.31.40" defer></script>
-  <script src="./js/tkn-hardware-client.js?v=5.31.40"></script>
-  <script src="./js/tkn-product-pattern-v5-25-1.js?v=5.31.40"></script>
+  <script src="./js/supabase-settings.js?v=5.32.0"></script>
+<script src="./js/supabase-config.js?v=5.32.0"></script>
+<script src="./js/auth-guard.js?v=5.32.0"></script>
+  <script src="./js/pos-counter-classic-v5-31-26.js?v=5.32.0" defer></script>
+  <script src="./js/tkn-hardware-client.js?v=5.32.0"></script>
+  <script src="./js/tkn-product-pattern-v5-25-1.js?v=5.32.0"></script>
   <script src="https://unpkg.com/@zxing/browser@0.2.1/umd/zxing-browser.min.js"></script>
-  <script type="module" src="./pos-v5-31-27.js?v=5.31.40"></script>
-  <script type="module" src="./js/pos-box-sale-inline-v5-26-2.js?v=5.31.40"></script>
-  <script src="./js/tkn-safe-back.js?v=5.31.40"></script>
-  <script src="./js/app-shell-v5-19.js?v=5.31.40" defer></script>
-<script src="./js/tkn-unified-scanner-v5-29-0.js?v=5.31.40"></script>
+  <script type="module" src="./pos-v5-31-27.js?v=5.32.0"></script>
+  <script type="module" src="./js/pos-box-sale-inline-v5-26-2.js?v=5.32.0"></script>
+  <script src="./js/tkn-safe-back.js?v=5.32.0"></script>
+  <script src="./js/app-shell-v5-19.js?v=5.32.0" defer></script>
+<script src="./js/tkn-unified-scanner-v5-29-0.js?v=5.32.0"></script>
 </body>
 </html>

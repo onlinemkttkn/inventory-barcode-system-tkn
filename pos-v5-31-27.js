@@ -31,6 +31,26 @@ let discountTargetId=null;
 let itemDiscountSubmitting=false;
 let closeShiftReview=null;
 let closeShiftSubmitting=false;
+let saleDraftReady=false,saleDraftState='EDITING';
+function saleDraftKey(){return access?.user_id&&shift?.shift_id&&hasBranch()?`tkn_pos_draft:${access.user_id}:${E.branch.value}:${shift.shift_id}`:null;}
+function dropSaleDraft(){saleDraftState='EDITING';try{const key=saleDraftKey();if(key)sessionStorage.removeItem(key);}catch{}}
+function persistSaleDraft(state=saleDraftState){
+  if(!saleDraftReady||(checkoutSubmitting&&state==='EDITING'))return;
+  const key=saleDraftKey();if(!key)return;
+  saleDraftState=state;
+  try{if(pendingSale){sessionStorage.removeItem(key);return;}if(!cart.size){if(state==='EDITING')sessionStorage.removeItem(key);return;}sessionStorage.setItem(key,JSON.stringify({state,saved_at:Date.now(),payload:heldPayload()}));}catch{}
+}
+function restoreSaleDraft(){
+  const key=saleDraftKey();if(!key)return;
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(key)||'null');
+    if(!saved)return;
+    if(Date.now()-Number(saved.saved_at)>8*60*60*1000||saved.payload?.branch!==E.branch.value){sessionStorage.removeItem(key);return;}
+    if(saved.state!=='EDITING'){saleDraftState='PAYMENT_PENDING';msg(E.actionMsg,'มีบิลที่ยังไม่ยืนยันผลชำระเงิน กรุณาตรวจประวัติขายก่อนเริ่มรายการใหม่','error');return;}
+    if(!Array.isArray(saved.payload.items)||saved.payload.items.some(item=>!validUuid(item.id)||!Number.isFinite(Number(item.qty))||Number(item.qty)<1))return;
+    applyHeldPayload(saved.payload);msg(E.actionMsg,'คืนตะกร้าที่ยังไม่ชำระเงินแล้ว','ok');
+  }catch{}
+}
 let branchReady=false;
 let cashierProfilesConfigured=false;
 let drawerSoftwareLocked = localStorage.getItem('tkn_drawer_locked') === '1';
@@ -96,6 +116,7 @@ function setShiftLockVisible(visible,message=''){
   if(visible)setTimeout(()=>E.shiftLockEmployeeCode?.focus(),0);
 }
 function clearOrder(){
+  dropSaleDraft();
   cart.clear();
   E.results.innerHTML='';
   E.search.value='';
@@ -352,8 +373,10 @@ async function init(){
     setShiftLockVisible(true);
   }else{
     setShiftLockVisible(false);
+    saleDraftReady=true;restoreSaleDraft();
     await refreshBoxSaleAccess();
   }
+  saleDraftReady=true;
 }
 
 
@@ -375,6 +398,7 @@ async function openShiftWithCredentials(employeeCode,pin,openingFloat,messageEle
   shift={...result.data,branch_id:E.branch.value};
   cashier=shift;
   saveShiftState();
+  saleDraftReady=true;restoreSaleDraft();
   E.cashierStatus.textContent=`${shift.display_name} · ${shift.employee_code} · เปิดกะ ${new Date(shift.opened_at).toLocaleString('th-TH')}`;
   refreshPosAvailability();
   await refreshBoxSaleAccess();
@@ -468,6 +492,7 @@ function addProduct(p){
   if(p.price<=0)return msg(E.actionMsg,`สินค้า ${p.name} ยังไม่มีราคาขาย`,'error');
   const old=cart.get(p.id); const qty=(old?.qty||0)+1;
   if(qty>p.stock)return msg(E.actionMsg,'จำนวนในตะกร้าเกินสต็อก','error');
+  if(!cart.size&&!checkoutSubmitting)saleDraftState='EDITING';
   cart.set(p.id,{...p,qty,price:p.price,cost:number(p.cost),discountPerUnit:old?.discountPerUnit||0,discountQty:old?.discountQty||0,discountReason:old?.discountReason||'',condition:old?.condition||'',discountNotes:old?.discountNotes||'',discountApprover:old?.discountApprover||null}); renderCart();
 }
 function renderCart(){
@@ -501,6 +526,7 @@ function updateTotals(){
   E.netTotal.textContent=money(pricing.total);
   if(E.paymentDialog?.open)E.paymentDialogNet.textContent=money(pricing.total);
   refreshPosAvailability();
+  persistSaleDraft();
 }
 
 
@@ -607,9 +633,9 @@ function updatePayment(){
 
 async function checkout(event){
   event.preventDefault();
-  if(checkoutSubmitting)return;
-  checkoutSubmitting=true;if(E.confirmPayment.disabled)return;
+  if(checkoutSubmitting||E.confirmPayment.disabled)return;
   if(!shift?.shift_id)return msg(E.actionMsg,'ไม่พบกะที่เปิดอยู่ กรุณาเปิดกะใหม่','error');
+  checkoutSubmitting=true;
   const pricing=checkoutPricing();
   const total=pricing.total,cash=E.payment.value==='CASH',received=cash?number(E.paymentDialogReceived.value):total;
   const factor=pricing.payloadFactor;
@@ -623,16 +649,19 @@ async function checkout(event){
   const itemDiscountNotes=[...cart.values()].filter(x=>lineDiscount(x)>0).map(x=>`${x.code}: ${x.condition||'-'} / ${x.discountReason||'-'} / ลด ${money(lineDiscount(x))}${x.discountNotes?` / ${x.discountNotes}`:''}`).join(' | ');
   const saleNotes=[E.notes.value.trim(),itemDiscountNotes?`ส่วนลดสินค้า: ${itemDiscountNotes}`:''].filter(Boolean).join('\n')||null;
   E.confirmPayment.disabled=true;msg(E.actionMsg,`กำลังบันทึกการขาย · ${vatModeLabel(pricing.mode)}...`);
-  let result=await supabaseClient.rpc('create_pos_sale_safety_v3_5',{p_branch_id:E.branch.value,p_items:items,p_discount_amount:billDiscount,p_payment_method:E.payment.value,p_received_amount:received,p_customer_name:E.customerName.value.trim()||null,p_customer_phone:E.customerPhone.value.trim()||null,p_notes:saleNotes,p_cashier_shift_id:shift.shift_id,p_vat_rate:pricing.rate});
+  persistSaleDraft('PAYMENT_PENDING');
+  let result=await Promise.resolve(supabaseClient.rpc('create_pos_sale_safety_v3_5',{p_branch_id:E.branch.value,p_items:items,p_discount_amount:billDiscount,p_payment_method:E.payment.value,p_received_amount:received,p_customer_name:E.customerName.value.trim()||null,p_customer_phone:E.customerPhone.value.trim()||null,p_notes:saleNotes,p_cashier_shift_id:shift.shift_id,p_vat_rate:pricing.rate})).catch(error=>({error,status:0}));
   if(result.error&&/create_pos_sale_safety_v3_5|schema cache|function/i.test(result.error.message||'')){
     if(pricing.mode==='EXCLUDED'){
       checkoutSubmitting=false;E.confirmPayment.disabled=false;
+      persistSaleDraft('EDITING');
       return msg(E.actionMsg,'VAT นอกต้องใช้ POS Safety RPC เพื่อให้ยอดและ VAT ตรงกัน ระบบจึงหยุดรายการนี้โดยไม่สร้างบิล','error');
     }
     console.warn('POS Safety RPC unavailable; using temporary legacy fallback.',result.error);
-    result=await supabaseClient.rpc('create_pos_sale',{p_branch_id:E.branch.value,p_items:items,p_discount_amount:billDiscount,p_payment_method:E.payment.value,p_received_amount:received,p_customer_name:E.customerName.value.trim()||null,p_customer_phone:E.customerPhone.value.trim()||null,p_notes:saleNotes});
+    result=await Promise.resolve(supabaseClient.rpc('create_pos_sale',{p_branch_id:E.branch.value,p_items:items,p_discount_amount:billDiscount,p_payment_method:E.payment.value,p_received_amount:received,p_customer_name:E.customerName.value.trim()||null,p_customer_phone:E.customerPhone.value.trim()||null,p_notes:saleNotes})).catch(error=>({error,status:0}));
   }
-  if(result.error){checkoutSubmitting=false;E.confirmPayment.disabled=false;return msg(E.actionMsg,result.error.message,'error')}
+  if(result.error){checkoutSubmitting=false;E.confirmPayment.disabled=false;if(result.status>=400&&result.status<500)persistSaleDraft('EDITING');return msg(E.actionMsg,result.error.message,'error')}
+  dropSaleDraft();
   const change=number(result.data?.change_amount,received-total);
   const discountedItems=[...cart.values()].filter(x=>lineDiscount(x)>0).map(x=>({product_id:x.id,product_code:x.code,condition:x.condition,condition_code:x.conditionCode||null,reason:x.discountReason,discount_type:x.discountType||null,discount_input_value:number(x.discountInputValue,0),discount_quantity:x.discountQty,discount_per_unit:x.discountPerUnit,total_discount:lineDiscount(x),cost_price:x.cost,unit_price:x.price,effective_unit_price:Math.max(number(x.price,0)-number(x.discountPerUnit,0),0),below_cost:Math.max(number(x.price,0)-number(x.discountPerUnit,0),0)+0.0001<number(x.cost,0),approver:x.discountApprover||null,notes:x.discountNotes||null}));
   if(discountedItems.length)await writeAudit('POS_DAMAGED_ITEM_DISCOUNT','SALE',result.data.sale_no,'ขายสินค้ามีตำหนิ/ชำรุดพร้อมส่วนลด',{sale_no:result.data.sale_no,items:discountedItems,total_item_discount:itemDiscountTotal()});
@@ -787,7 +816,7 @@ async function approveCancelOrder(event){
 }
 function finish(){if(!pendingSale)return;const saleNo=pendingSale.saleNo;E.paymentSuccessDialog.close();cart.clear();E.discount.value='0';E.customerName.value='';E.customerPhone.value='';E.notes.value='';E.results.innerHTML='';pendingSale=null;renderCart();location.href=`./receipt.html?sale_no=${encodeURIComponent(saleNo)}&from=pos`}
 function heldPayload(){return {branch:E.branch.value,payment:E.payment.value,customerName:E.customerName.value,customerPhone:E.customerPhone.value,discount:E.discount.value,vatMode:vatMode(),notes:E.notes.value,items:[...cart.values()]}}
-function applyHeldPayload(p){if(validUuid(p.branch))E.branch.value=p.branch;E.payment.value=p.payment||'CASH';E.customerName.value=p.customerName||'';E.customerPhone.value=p.customerPhone||'';E.discount.value=p.discount||0;if(['NONE','INCLUDED','EXCLUDED'].includes(p.vatMode)){const radio=document.querySelector(`input[name="vatMode"][value="${p.vatMode}"]`);if(radio)radio.checked=true;}E.notes.value=p.notes||'';cart.clear();for(const x of p.items||[])cart.set(x.id,x);renderCart()}
+function applyHeldPayload(p){saleDraftState='EDITING';if(validUuid(p.branch))E.branch.value=p.branch;E.payment.value=p.payment||'CASH';E.customerName.value=p.customerName||'';E.customerPhone.value=p.customerPhone||'';E.discount.value=p.discount||0;if(['NONE','INCLUDED','EXCLUDED'].includes(p.vatMode)){const radio=document.querySelector(`input[name="vatMode"][value="${p.vatMode}"]`);if(radio)radio.checked=true;}E.notes.value=p.notes||'';cart.clear();for(const x of p.items||[])cart.set(x.id,x);renderCart()}
 async function hold(){
   if(!cart.size)return msg(E.actionMsg,'ไม่มีสินค้าให้พักบิล','error');
   const payload=heldPayload();
@@ -837,7 +866,7 @@ async function closeShift(event){
   const closedAt=new Date().toISOString();
   const closedShift={...shift};
   const branchLabel=E.branch.options[E.branch.selectedIndex]?.text||'';
-  shift=null;cashier=null;boxSaleAccess=null;saveShiftState();
+  dropSaleDraft();shift=null;cashier=null;boxSaleAccess=null;saveShiftState();
   if(E.boxSaleButton)E.boxSaleButton.hidden=true;
   E.closeShiftDialog.close();
   clearOrder();
@@ -875,4 +904,6 @@ E.openShift.onclick=()=>{if(!branchReady||!hasBranch())return msg(E.actionMsg,'�
 E.branch.onchange=()=>{if(shift?.shift_id)return;cart.clear();E.results.innerHTML='';renderCart();boxSaleAccess=null;if(E.boxSaleButton)E.boxSaleButton.hidden=true;if(hasBranch()){branchReady=true;sessionStorage.setItem('tkn_inventory_branch_id',E.branch.value);refreshPosAvailability(`พร้อมใช้งาน: ${E.branch.options[E.branch.selectedIndex]?.text||''}`);setShiftLockVisible(!shift?.shift_id)}};
 installLogoutGuard();
 installShiftRequiredGuard();
+window.addEventListener('pagehide',()=>persistSaleDraft());
+for(const input of [E.customerName,E.customerPhone,E.notes])input.addEventListener('input',()=>persistSaleDraft());
 init().catch(err=>{console.error(err);msg(E.actionMsg,err.message||'เริ่มระบบไม่สำเร็จ','error');lockBranchControls(false,'เริ่มระบบไม่สำเร็จ')});
