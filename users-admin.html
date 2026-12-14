@@ -4,35 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>จัดการผู้ใช้และสิทธิ์</title>
-  <link rel="stylesheet" href="./css/governance.css?v=5.32.1">
-  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.32.1">
-  <link rel="stylesheet" href="./css/navigation.css?v=5.32.1">
-  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.32.1">
-  <link rel="stylesheet" href="./css/users-access-ui.css?v=5.32.1">
+  <link rel="stylesheet" href="./css/governance.css?v=5.32.2">
+  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.32.2">
+  <link rel="stylesheet" href="./css/navigation.css?v=5.32.2">
+  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.32.2">
+  <link rel="stylesheet" href="./css/users-access-ui.css?v=5.32.2">
   <!-- TKN Global Sarabun Typography -->
-  <link rel="stylesheet" href="css/global-font.css?v=5.32.1">
+  <link rel="stylesheet" href="css/global-font.css?v=5.32.2">
   <meta name="theme-color" content="#c8101e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="เถ้าแก่น้อย ชลบุรี">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.32.1">
-  <link rel="manifest" href="./manifest.webmanifest?v=5.32.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.32.2">
+  <link rel="manifest" href="./manifest.webmanifest?v=5.32.2">
 
-  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.32.1">
-  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.32.1">
-  <link rel="stylesheet" href="./css/users-admin-v5-31-22.css?v=5.32.1">
-<script src="./js/tkn-release.js?v=5.32.1"></script>
-<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.32.1">
-<script src="./js/tkn-mobile-workspace.js?v=5.32.1" defer></script>
+  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.32.2">
+  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.32.2">
+  <link rel="stylesheet" href="./css/users-admin-v5-31-22.css?v=5.32.2">
+<script src="./js/tkn-release.js?v=5.32.2"></script>
+<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.32.2">
+<script src="./js/tkn-mobile-workspace.js?v=5.32.2" defer></script>
 </head>
 <body class="users-page users-admin-ui-v367 users-access-ui">
   <main class="shell">
     <header class="page-head access-hero">
       <div><p class="eyebrow">USER & ACCESS MANAGEMENT</p>
         <h1>จัดการผู้ใช้และสิทธิ์</h1>
-        <p>กำหนด Role สาขา รหัสพนักงาน PIN และสิทธิ์การใช้งานจากหน้าเดียว</p></div>
-      <div class="head-actions"><button id="createEmployeeBtn" class="button employee-create-button" type="button">＋ สร้างบัญชีพนักงาน</button><a class="button secondary" href="./system-settings.html">ตั้งค่าระบบ</a><a class="button secondary" href="./hardware-settings.html">ตั้งค่าฮาร์ดแวร์</a><a class="button secondary" href="./dashboard.html">Dashboard</a></div>
+        <p>สร้างบัญชี กำหนดรหัสผ่าน และจัดการผู้ใช้ได้ที่นี่</p></div>
+      <div class="head-actions"><button id="createEmployeeBtn" class="button employee-create-button" type="button">＋ สร้างผู้ใช้</button><a class="button secondary" href="./dashboard.html">กลับหน้าหลัก</a></div>
     </header>
 
     <section class="card toolbar access-filter-card">
@@ -42,26 +42,6 @@
       <button id="reload" class="button">รีเฟรชข้อมูล</button>
     </section>
 
-
-    <section id="permissionCard" class="card permission-card">
-      <div class="section-head">
-        <div class="section-title">
-          <span class="section-icon" aria-hidden="true">✓</span>
-          <div>
-            <span class="section-kicker">ROLE PERMISSIONS</span>
-            <h2>สิทธิ์ตาม Role</h2>
-            <p>เพิ่มหรือถอดสิทธิ์ของ Role โดยไม่ต้องแก้บัญชีผู้ใช้ทีละคน</p>
-          </div>
-        </div>
-        <div class="permission-actions">
-          <select id="permissionRole"></select>
-          <button id="savePermissions" class="button" type="button">บันทึกสิทธิ์</button>
-        </div>
-      </div>
-      <div id="permissionGrid" class="permission-grid">กำลังโหลดสิทธิ์...</div>
-      <p class="permission-warning">ระบบจะป้องกันสิทธิ์หลักของ Owner/Admin เพื่อไม่ให้ล็อกตัวเองออกจากหน้าจัดการสิทธิ์</p>
-      <p id="permissionMessage"></p>
-    </section>
 
     <section id="userCard" class="card user-card">
       <div class="user-list-head">
@@ -85,16 +65,36 @@
       </table></div>
       <p id="message"></p>
     </section>
+    <section id="permissionCard" class="card permission-card">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="section-icon" aria-hidden="true">✓</span>
+          <div>
+            <span class="section-kicker">ROLE PERMISSIONS</span>
+            <h2>สิทธิ์ตาม Role</h2>
+            <p>เพิ่มหรือถอดสิทธิ์ของ Role โดยไม่ต้องแก้บัญชีผู้ใช้ทีละคน</p>
+          </div>
+        </div>
+        <div class="permission-actions">
+          <select id="permissionRole"></select>
+          <button id="savePermissions" class="button" type="button">บันทึกสิทธิ์</button>
+        </div>
+      </div>
+      <div id="permissionGrid" class="permission-grid">กำลังโหลดสิทธิ์...</div>
+      <p class="permission-warning">ระบบจะป้องกันสิทธิ์หลักของ Owner/Admin เพื่อไม่ให้ล็อกตัวเองออกจากหน้าจัดการสิทธิ์</p>
+      <p id="permissionMessage"></p>
+    </section>
+
   </main>
 
   <dialog id="createEmployeeDialog" class="employee-dialog">
     <form id="createEmployeeForm" method="dialog" class="employee-dialog-card">
       <header class="employee-dialog-head">
-        <div><span>EMPLOYEE ACCOUNT</span><h2>สร้างบัญชีพนักงาน</h2><p>พนักงานใช้รหัสพนักงาน + รหัสผ่านเข้า TKN ได้ โดยไม่ต้องกรอกอีเมลเอง</p></div>
+        <div><span>USER ACCOUNT</span><h2>สร้างผู้ใช้</h2><p>กรอกข้อมูลแล้วสร้างบัญชีได้ทันที ผู้ใช้เข้าสู่ระบบด้วยรหัสผู้ใช้และรหัสผ่านที่กำหนด</p></div>
         <button id="closeEmployeeDialog" class="employee-dialog-close" type="button" aria-label="ปิด">×</button>
       </header>
       <div class="employee-form-grid">
-        <label><span>รหัสพนักงาน *</span><input id="newEmployeeCode" required maxlength="32" autocomplete="off" placeholder="เช่น STAFF001"></label>
+        <label><span>รหัสผู้ใช้ *</span><input id="newEmployeeCode" required maxlength="32" autocomplete="off" placeholder="เช่น TKN007"></label>
         <label><span>ชื่อพนักงาน *</span><input id="newDisplayName" required maxlength="120" autocomplete="off"></label>
         <label><span>Role *</span><select id="newRole" required></select></label>
         <label><span>สาขา</span><select id="newBranch"><option value="">ทุกสาขา/ไม่ระบุ</option></select></label>
@@ -109,7 +109,7 @@
       </div>
       <div class="employee-login-preview"><span>ชื่อ Login ภายในระบบ</span><strong id="newLoginPreview">กรอกรหัสพนักงาน</strong><small>ระบบสร้างอีเมลภายในอัตโนมัติและไม่แสดงให้พนักงานต้องกรอก</small></div>
       <p id="createEmployeeMessage" class="employee-dialog-message" role="status" aria-live="polite"></p>
-      <footer class="employee-dialog-actions"><button id="cancelEmployeeBtn" class="button secondary" type="button">ยกเลิก</button><button id="submitEmployeeBtn" class="button" type="submit">สร้างบัญชี</button></footer>
+      <footer class="employee-dialog-actions"><button id="cancelEmployeeBtn" class="button secondary" type="button">ยกเลิก</button><button id="submitEmployeeBtn" class="button" type="submit">สร้างผู้ใช้</button></footer>
     </form>
   </dialog>
 
@@ -136,8 +136,8 @@
     </form>
   </dialog>
 
-  <script type="module" src="./js/users-admin-v5-31-22.js?v=5.32.1"></script>
-  <script src="./js/tkn-safe-back.js?v=5.32.1"></script>
-  <script src="./js/app-shell-v5-19.js?v=5.32.1" defer></script>
+  <script type="module" src="./js/users-admin-v5-31-22.js?v=5.32.2"></script>
+  <script src="./js/tkn-safe-back.js?v=5.32.2"></script>
+  <script src="./js/app-shell-v5-19.js?v=5.32.2" defer></script>
 </body>
 </html>

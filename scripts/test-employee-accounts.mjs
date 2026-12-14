@@ -9,7 +9,7 @@ const owner={id:'10000000-0000-4000-8000-000000000001',email:'owner@example.test
 const branch={id:'20000000-0000-4000-8000-000000000001',code:'BR001',name:'สาขาทดสอบ',is_active:true};
 const roles=['owner','admin','cashier','staff'].map(code=>({id:code,code,name_th:code,is_active:true}));
 const accounts=new Map(),calls=[],errors=[],authCalls=[];
-let actorRole='owner',failSave=false,failDelete=false;
+let actorRole='owner',failSave=false,failDelete=false,failNextList=false;
 const permissions=['dashboard.view','user.manage','permission.manage','inventory.view','pos.use','pos.sell'];
 function reset(){accounts.clear();accounts.set(owner.id,{...owner,user_id:owner.id,role_code:'owner',full_name:'เจ้าของทดสอบ',is_active:true});calls.length=0;authCalls.length=0;actorRole='owner';failSave=false;failDelete=false;}
 const ok=data=>({data,error:null}),bad=message=>({data:null,error:{message}});
@@ -17,7 +17,7 @@ async function rpc(name,p={}){
  calls.push({name,p});
  if(name==='current_access_context')return ok({user_id:owner.id,email:owner.email,full_name:'เจ้าของทดสอบ',role:actorRole,is_active:true,permissions:actorRole==='staff'?['pos.use']:permissions});
  if(name==='admin_access_control_catalog')return ok({roles,permissions:[],role_permissions:[],branches:[branch]});
- if(name==='admin_list_users')return ok([...accounts.values()].filter(row=>!row.archived));
+ if(name==='admin_list_users'){if(failNextList){failNextList=false;return bad('Simulated list refresh failure');}return ok([...accounts.values()].filter(row=>!row.archived));}
  const row=accounts.get(p.p_user_id);
  if(name==='admin_employee_target_v1'){
   if(!row)return bad('USER_NOT_FOUND');
@@ -94,13 +94,15 @@ try{
  });
  await context.routeWebSocket(/inventory-test\.supabase\.co/,socket=>socket.close());
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
- await page.goto(base+'/users-admin.html');await page.locator('#rows tr[data-id]').waitFor();
+ await page.goto(base+'/users-admin.html?create=1');await page.locator('#rows tr[data-id]').waitFor();await page.locator('#createEmployeeDialog').waitFor();assert.ok(!page.url().includes('create=1'));await page.locator('#cancelEmployeeBtn').click();
  assert.equal(await page.locator('#rows .delete-user').isDisabled(),true);
  assert.ok(await page.locator('a[data-route-key=password]').count()>0);
+ assert.ok(await page.locator('a[data-route-key=createUser]').count()>0);
  await page.locator('#createEmployeeBtn').click();await page.locator('#newEmployeeCode').fill('BROWSER01');await page.locator('#newDisplayName').fill('พนักงานบนมือถือ');await page.locator('#newBranch').selectOption(branch.id);await page.locator('#newLoginPassword').fill('Pass06');await page.locator('#confirmLoginPassword').fill('Other6');await page.locator('#newPin').fill('1234');
  await page.locator('#submitEmployeeBtn').click();await page.waitForFunction(()=>document.querySelector('#createEmployeeMessage').textContent.includes('ไม่ตรงกัน'));assert.equal(functionRequests,0);
- await page.locator('#confirmLoginPassword').fill('Pass06');await page.locator('#createEmployeeForm').evaluate(form=>{form.requestSubmit();form.requestSubmit();});
- await page.waitForFunction(()=>document.querySelector('#createEmployeeMessage').textContent.includes('สร้างบัญชี'));await page.locator('#createEmployeeDialog').waitFor({state:'hidden'});assert.equal(functionRequests,1);
+ await page.locator('#confirmLoginPassword').fill('Pass06');failNextList=true;await page.locator('#createEmployeeForm').evaluate(form=>{form.requestSubmit();form.requestSubmit();});
+ await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('สร้างผู้ใช้เรียบร้อย แต่ยังโหลดรายการใหม่ไม่ได้'));await page.locator('#createEmployeeDialog').waitFor({state:'hidden'});assert.equal(functionRequests,1);assert.equal(accounts.size,2);assert.equal(await page.locator('#newLoginPassword').inputValue(),'');
+ await page.locator('#reload').click();await page.locator('#rows tr').filter({hasText:'BROWSER01'}).waitFor();await page.locator('#search').fill('');
  let row=page.locator('#rows tr').filter({hasText:'BROWSER01'});await row.waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'User cards must fit a phone');
  await row.locator('.employee-code').fill('BROWSER02');await row.locator('.save').click();await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('Login เรียบร้อย'));
