@@ -30,6 +30,7 @@ supabase/migrations/20261212113255_hosted_reports.sql
 supabase/migrations/20261213025801_restore_standard_categories.sql
 supabase/migrations/20261213090000_stable_catalog_and_export.sql
 supabase/migrations/20261214070000_employee_accounts.sql
+supabase/migrations/20261214090000_all_branch_totals.sql
 ```
 
 ไฟล์แรกสร้างจาก SQL ต้นทาง 49 ชุด และติดตั้งใน transaction เดียว หากคำสั่งใดล้มเหลวจะ rollback ทั้งชุด

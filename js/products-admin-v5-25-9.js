@@ -234,7 +234,7 @@ async function loadProducts({resetPage=true}={}){
 }
 
 function stockState(x){
-  const quantity=Number(x.total_branch_quantity||0);
+  const quantity=Number(x.total_stock_quantity??x.total_branch_quantity??0);
   const minimum=Number(x.minimum_stock||0);
   if(quantity<=0)return 'out';
   if(minimum>0&&quantity<=minimum)return 'low';
@@ -269,7 +269,7 @@ function render(){
       <td data-label="หมวดหมู่"><span class="category-chip">${esc(x.category_name||'-')}</span></td>
       <td data-label="ราคาทุน">${money(x.cost_price)}</td>
       <td data-label="ราคาขาย" class="selling-price">${money(x.selling_price)}</td>
-      <td data-label="คงเหลือ"><div class="stock-value ${stock}"><strong>${Number(x.total_branch_quantity||0).toLocaleString('th-TH')}</strong><small>${stockText}</small></div></td>
+      <td data-label="สต็อกทั้งหมด"><div class="stock-value ${stock}"><strong>${Number(x.total_stock_quantity??x.total_branch_quantity??0).toLocaleString('th-TH')}</strong><small>${stockText} · ระหว่างโอน ${Number(x.in_transit_quantity??0).toLocaleString('th-TH')} (รวมแล้ว)</small></div></td>
       <td data-label="สถานะ"><span class="badge ${x.is_active?'active':'inactive'}">${x.is_active?'ใช้งาน':'ปิด'}</span></td>`;
 
     const td=document.createElement('td');

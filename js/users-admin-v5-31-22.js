@@ -284,7 +284,7 @@ function renderUsers() {
       </td>
       <td>
         <select class="branch" ${protectedOwner ? 'disabled' : ''}>
-          <option value="">ทุกสาขา/ไม่ระบุ</option>
+          <option value="">ทุกสาขา (รวมทุกที่)</option>
           ${branches.map(branch =>
             `<option value="${esc(branch.id)}" ${
               branch.id === user.cashier_branch_id ? 'selected' : ''
@@ -474,7 +474,7 @@ function renderCreateOptions() {
     `<option value="${esc(role.code)}">${esc(roleLabel(role))}</option>`
   ).join('');
   if (availableRoles.some(role => role.code === 'cashier')) E.newRole.value = 'cashier';
-  E.newBranch.innerHTML = '<option value="">ทุกสาขา/ไม่ระบุ</option>' + branches.map(branch =>
+  E.newBranch.innerHTML = '<option value="">ทุกสาขา (รวมทุกที่)</option>' + branches.map(branch =>
     `<option value="${esc(branch.id)}">${esc(branch.code)} — ${esc(branch.name)}</option>`
   ).join('');
 }

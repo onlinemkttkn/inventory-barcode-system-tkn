@@ -6,11 +6,11 @@
   const PATTERN = window.TKNProductPattern;
   const RECENT_KEY = "tkn_mobile_stock_recent_v5315";
   const COUNT_KEY = "tkn_mobile_stock_count_drafts_v514";
-  const BRANCH_KEY = "tkn_working_branch_v5315";
+  const BRANCH_KEY = "tkn_stock_read_scope_v1";
   const state = {
     mode: "LOOKUP", access: null, branches: [], current: null, recent: [], busy: false,
     reader: null, controls: null, track: null, torchOn: false, lastCode: "", lastAt: 0,
-    catalog: [], catalogCategories: [],
+    catalog: [], catalogCategories: [], lookupRequest:0,lastLookupCode:"",
   };
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -71,22 +71,12 @@
   }
 
   async function loadBranches() {
-    const { data, error } = await supabaseClient.from("branches").select("id,code,name,branch_type,is_active").eq("is_active", true).order("sort_order");
-    if (error) throw error;
-    state.branches = data || [];
-    const saved = localStorage.getItem(BRANCH_KEY);
-    $("workingBranch").innerHTML = '<option value="">เลือกสาขา</option>' + state.branches.map((b) => `<option value="${b.id}">${esc(b.code)} · ${esc(b.name)}</option>`).join("");
-    if (saved && state.branches.some((b) => b.id === saved)) {
-      $("workingBranch").value = saved;
-    } else {
-      const main = state.branches.find((b) => String(b.code || "").toUpperCase() === "BR001");
-      if (main) {
-        $("workingBranch").value = main.id;
-        localStorage.setItem(BRANCH_KEY, main.id);
-      } else if (state.branches.length === 1) {
-        $("workingBranch").value = state.branches[0].id;
-      }
-    }
+    const {data,error}=await supabaseClient.from('branches').select('id,code,name,branch_type,is_active').order('sort_order');if(error)throw error;
+    state.branches=data||[];const saved=localStorage.getItem(BRANCH_KEY);
+    $('workingBranch').innerHTML='<option value="">ทุกสาขา (รวมทุกที่)</option>'+state.branches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.code)+' · '+esc(b.name)+(b.is_active===false?' (ปิดใช้งาน)':'')+'</option>').join('');
+    if(saved==='ALL')$('workingBranch').value='';
+    else if(saved&&state.branches.some(b=>b.id===saved))$('workingBranch').value=saved;
+    else if(state.access?.branch_id&&state.branches.some(b=>b.id===state.access.branch_id))$('workingBranch').value=state.access.branch_id;
   }
 
   async function startCamera() {
@@ -123,62 +113,47 @@
     catch (_) { state.torchOn = false; setMessage("โทรศัพท์รุ่นนี้ไม่อนุญาตให้เปิดไฟฉาย", "info"); }
   }
 
-  async function handleCode(raw, fromCamera = false) {
-    const code = normalizeCode(raw); if (!code) return;
-    if (state.busy) return;
-    state.busy = true; setMessage(`กำลังตรวจสอบ ${code}...`, "info");
-    try {
-      if (state.mode === "ISSUE_BOX" && !/^TKN-B-/i.test(code)) throw new Error("โหมดเบิกกล่องรับเฉพาะ QR กล่อง TKN-B");
-      if (/^TKN-B-/i.test(code)) await lookupBox(code); else await lookupProduct(code);
-      feedback(true);
-      if (state.mode === "LOOKUP") setMessage(fromCamera?"พบข้อมูลแล้ว พร้อมสแกนรายการถัดไป":"พบข้อมูลแล้ว", "success");
-      if (state.mode === "ISSUE_BOX" && state.current?.type === "BOX") openBoxActionDialog();
-    } catch (e) { console.error(e); feedback(false); setMessage(e.message || "ตรวจสอบไม่สำเร็จ", "error"); renderError(code, e.message || "ไม่พบข้อมูล"); }
-    finally { state.busy = false; }
+  async function handleCode(raw,fromCamera=false) {
+    const code=normalizeCode(raw);if(!code||(state.busy&&state.mode==='ISSUE_BOX'))return;
+    const request=++state.lookupRequest;state.lastLookupCode=code;state.busy=true;setMessage('กำลังตรวจสอบ '+code+'...','info');
+    try{
+      if(state.mode==='ISSUE_BOX'&&!/^TKN-B-/i.test(code))throw Error('โหมดเบิกกล่องรับเฉพาะ QR กล่อง TKN-B');
+      if(/^TKN-B-/i.test(code))await lookupBox(code,request);else await lookupProduct(code,request);
+      if(request!==state.lookupRequest)return;
+      feedback(true);if(state.mode==='LOOKUP')setMessage(fromCamera?'พบข้อมูลแล้ว พร้อมสแกนรายการถัดไป':'พบข้อมูลแล้ว','success');
+      if(state.mode==='ISSUE_BOX'&&state.current?.type==='BOX')openBoxActionDialog();
+    }catch(error){if(request!==state.lookupRequest)return;feedback(false);setMessage(error.message||'ตรวจสอบไม่สำเร็จ','error');renderError(code,error.message||'ไม่พบข้อมูล');}
+    finally{if(request===state.lookupRequest)state.busy=false;}
+  }
+  async function lookupProduct(rawCode,request) {
+    const branchId=selectedBranchId()||null,product=await PATTERN.findProduct(supabaseClient,rawCode);if(!product)throw Error('ไม่พบสินค้า '+rawCode);
+    const {data,error}=await supabaseClient.rpc('get_inventory_scope_v1',{p_branch_id:branchId,p_product_id:product.id,p_page_size:1});if(error)throw error;if(request!==state.lookupRequest)return;
+    state.current={type:'PRODUCT',code:product.product_code,product,positions:data.positions||[],boxes:data.boxes||[],summary:data.summary||{},scope:data.scope,systemTotal:Number(data.summary?.total_stock_quantity||0),countQty:Number(data.summary?.on_hand_quantity||0)};
+    renderProduct(state.current);addRecent({type:'สินค้า',code:product.product_code,name:product.name});document.dispatchEvent(new CustomEvent('tkn:stock-result'));
   }
 
-  async function lookupProduct(rawCode) {
-    const product = await PATTERN.findProduct(supabaseClient, rawCode);
-    if (!product) throw new Error(`ไม่พบสินค้า ${rawCode}`);
-    let positions = [];
-    const positionResult = await supabaseClient.from("tkn_v5261_product_stock_position").select("*").eq("product_id", product.id).order("branch_name");
-    if (!positionResult.error) positions = positionResult.data || [];
-    if (!positions.length) {
-      const fallback = await supabaseClient.from("branch_inventory_list").select("*").eq("product_id", product.id).order("branch_name");
-      positions = (fallback.data || []).map((r) => ({ ...r, stock_remaining:r.quantity, in_box:0, outside_box_available:r.quantity, in_transit_to_branch:0, sold_quantity:0 }));
-    }
-    const boxResult = await supabaseClient.from("tkn_v5261_box_item_locations").select("box_id,quantity,box_code,status,location_text,location_state,branch_id,branch_name").eq("product_id", product.id);
-    const boxes = boxResult.error ? [] : (boxResult.data || []);
-    const total = positions.reduce((s,r) => s + Number(r.stock_remaining || 0), 0);
-    state.current = { type:"PRODUCT", code:product.product_code, product, positions, boxes, systemTotal:total };
-    renderProduct(state.current); addRecent({ type:"สินค้า", code:product.product_code, name:product.name });document.dispatchEvent(new CustomEvent('tkn:stock-result'));
-  }
-
-  async function lookupBox(boxCode) {
+  async function lookupBox(boxCode,request=state.lookupRequest) {
     const { data, error } = await supabaseClient.rpc("tkn_v5315_get_box_context", { p_box_code:boxCode });
     if (error) {
       if (/function .* does not exist|schema cache/i.test(error.message || "")) throw new Error("กรุณารัน SQL v5.31.5 ก่อนใช้งานประเภทกล่องและเบิกเข้า POS");
       throw error;
     }
+    if(request!==state.lookupRequest)return;
     const ctx = normalizeRpc(data); if (!ctx?.box) throw new Error(`ไม่พบกล่อง ${boxCode}`);
     state.current = { type:"BOX", code:boxCode, ...ctx, systemTotal:Number(ctx.total_quantity || 0) };
     renderBox(state.current); addRecent({ type:"กล่อง", code:boxCode, name:`กล่อง ${boxCode}` });document.dispatchEvent(new CustomEvent('tkn:stock-result'));
   }
 
   function renderProduct(d) {
-    const p = d.product;
-    $("resultPanel").className = "result-panel";
-    $("resultPanel").innerHTML = `
-      <div class="result-head"><div><span class="result-kind">สินค้า</span><h2>${esc(p.name)}</h2><div class="result-code">SKU ${esc(p.product_code)} · Barcode ${esc(p.barcode || "-")}</div></div><div class="price">${money(p.selling_price)}</div></div>
-      <div class="stock-summary">
-        <div class="stock-card primary"><span>คงเหลือทุกสาขา</span><b>${num(d.systemTotal)}</b></div>
-        <div class="stock-card box"><span>อยู่ในกล่อง</span><b>${num(d.positions.reduce((s,r)=>s+Number(r.in_box||0),0))}</b></div>
-        <div class="stock-card"><span>นอกกล่องพร้อมขาย</span><b>${num(d.positions.reduce((s,r)=>s+Number(r.outside_box_available||0),0))}</b></div>
-        <div class="stock-card"><span>ขายแล้วสะสม</span><b>${num(d.positions.reduce((s,r)=>s+Number(r.sold_quantity||0),0))}</b></div>
-      </div>
-      <div class="location-list"><b>สถานะตามสาขา</b>${d.positions.length ? d.positions.map((r)=>`<div class="location-item"><span><b>${esc(r.branch_name || r.branch_code)}</b><small>ในกล่อง ${num(r.in_box)} · นอกกล่องพร้อมขาย ${num(r.outside_box_available)} · ระหว่างทางเข้า ${num(r.in_transit_to_branch)}</small></span><b>เหลือ ${num(r.stock_remaining)}</b></div>`).join("") : '<div class="location-item"><span>ไม่พบข้อมูลสาขา</span><b>-</b></div>'}</div>
-      <div class="location-list"><b>อยู่ในกล่องใด</b>${d.boxes.length ? d.boxes.map((r)=>`<div class="location-item"><span><b>${esc(r.box_code)}</b><small>${esc(r.location_text || "ไม่ระบุตำแหน่ง")} · ${esc(locationLabel(r.location_state))}</small></span><b>${num(r.quantity)}</b></div>`).join("") : '<div class="location-item"><span>ไม่พบสินค้าในกล่อง</span><b>0</b></div>'}</div>
-      <div class="result-actions"><button class="btn primary" type="button" data-action="COUNT">ตรวจนับจริง</button></div>`;
+    const p=d.product,s=d.summary;
+    $('resultPanel').className='result-panel';
+    $('resultPanel').innerHTML='<div class="result-head"><div><span class="result-kind">สินค้า</span><h2>'+esc(p.name)+'</h2><div class="result-code">SKU '+esc(p.product_code)+' · Barcode '+esc(p.barcode||'-')+'</div></div><div class="price">'+money(p.selling_price)+'</div></div>'+
+      '<p class="muted">'+esc(d.scope?.label||'ทุกสาขา (รวมทุกที่)')+'</p><div class="stock-summary">'+
+      '<div class="stock-card primary"><span>สต็อกทั้งหมด</span><b data-stock-total>'+num(d.systemTotal)+'</b></div><div class="stock-card box"><span>อยู่ในกล่อง</span><b>'+num(s.in_box_quantity)+'</b></div>'+
+      '<div class="stock-card"><span>นอกกล่องพร้อมขาย</span><b>'+num(s.outside_box_quantity)+'</b></div><div class="stock-card"><span>ระหว่างโอน (รวมในยอดแล้ว)</span><b>'+num(s.in_transit_quantity)+'</b></div></div>'+
+      '<div class="location-list"><b>สถานะตามสาขา</b>'+d.positions.map(r=>'<div class="location-item"><span><b>'+esc(r.branch_name)+'</b><small>คงอยู่ '+num(r.on_hand_quantity)+' · ในกล่อง '+num(r.in_box_quantity)+' · นอกกล่อง '+num(r.outside_box_quantity)+' · ระหว่างโอนเข้า '+num(r.in_transit_quantity)+'</small></span><b>รวม '+num(r.total_quantity)+'</b></div>').join('')+'</div>'+
+      '<div class="location-list"><b>อยู่ในกล่องใด</b>'+(d.boxes.length?d.boxes.map(r=>'<div class="location-item"><span><b>'+esc(r.box_code)+'</b><small>'+esc(r.branch_name)+' · '+esc(r.location_text||'ไม่ระบุตำแหน่ง')+' · '+esc(locationLabel(r.location_state))+'</small></span><b>'+num(r.quantity)+'</b></div>').join(''):'<div class="location-item">ไม่พบสินค้าในกล่อง</div>')+'</div>'+
+      '<div class="result-actions"><button class="btn primary" type="button" data-action="COUNT">ตรวจนับจริง</button></div>';
   }
 
   function locationLabel(v) { return ({WAREHOUSE:"อยู่ในคลัง",STOREFRONT:"อยู่หน้าร้าน",IN_TRANSIT:"ระหว่างส่ง",EMPTY:"กล่องว่าง"})[v] || v || "ไม่ระบุ"; }
@@ -253,6 +228,7 @@
 
   function requireBranch() {
     if (!selectedBranchId()) { setMessage("กรุณาเลือกสาขาที่กำลังทำรายการ", "error"); $("workingBranch").focus(); return false; }
+    if(selectedBranch()?.is_active===false){setMessage('สาขานี้ปิดใช้งาน เลือกสาขาที่เปิดใช้งานก่อนทำรายการ','error');return false;}
     return true;
   }
 
@@ -344,7 +320,7 @@
   function openTransferDialog() {
     const d = state.current; if (!d?.box || !requireBranch()) return;
     $("boxActionDialog").close(); $("transferSourceName").value = selectedBranch()?.name || "";
-    $("transferDestination").innerHTML = '<option value="">เลือกสาขาปลายทาง</option>' + state.branches.filter((b)=>b.id !== selectedBranchId()).map((b)=>`<option value="${b.id}">${esc(b.code)} · ${esc(b.name)}</option>`).join("");
+    $("transferDestination").innerHTML = '<option value="">เลือกสาขาปลายทาง</option>' + state.branches.filter((b)=>b.is_active!==false&&b.id !== selectedBranchId()).map((b)=>`<option value="${b.id}">${esc(b.code)} · ${esc(b.name)}</option>`).join("");
     $("transferNotes").value = ""; $("transferDialog").showModal();
   }
 
@@ -377,22 +353,23 @@
     const q = safeFilter(text); if (!q) return;
     if (state.mode === "ISSUE_BOX") { if (!/^TKN-B-/i.test(q)) throw new Error("โหมดเบิกกล่องรับเฉพาะ QR TKN-B"); $("searchSuggestions").hidden = true; return handleCode(q); }
     if (/^TKN-[PB]-/i.test(q) || /^\d{6,}$/.test(q)) { $("searchSuggestions").hidden = true; return handleCode(q); }
-    const { data, error } = await supabaseClient.from("product_list").select("product_code,barcode,name,selling_price,quantity").or(`name.ilike.%${q}%,product_code.ilike.%${q}%,barcode.eq.${q}`).limit(12);
-    if (error) throw error; if (!data?.length) throw new Error(`ไม่พบสินค้า ${q}`);
-    $("searchSuggestions").innerHTML = data.map((x)=>`<button class="suggestion" type="button" data-code="${esc(x.product_code)}"><b>${esc(x.name)}</b><small>${esc(x.product_code)} · ${money(x.selling_price)} · คงเหลือ ${num(x.quantity)}</small></button>`).join(""); $("searchSuggestions").hidden = false;
+    const {data,error}=await supabaseClient.rpc('get_inventory_scope_v1',{p_branch_id:selectedBranchId()||null,p_search:q,p_page_size:12});
+    if(error)throw error;const items=data?.items||[];if(!items.length)throw Error('ไม่พบสินค้า '+q);
+    $("searchSuggestions").innerHTML=items.map(x=>`<button class="suggestion" type="button" data-code="${esc(x.product_code)}"><b>${esc(x.product_name)}</b><small>${esc(x.product_code)} · ${money(x.selling_price)} · สต็อกทั้งหมด ${num(x.total_quantity)}</small></button>`).join('');$("searchSuggestions").hidden=false;
   }
 
   function openCountPanel() {
-    if (!state.current) return; $("systemQty").value = Number(state.current.systemTotal || 0); $("countedQty").value = Number(state.current.systemTotal || 0); $("countNote").value = ""; $("countPanel").hidden = false; $("countedQty").focus();
+    if(!state.current||!requireBranch())return; $("systemQty").value = Number(state.current.countQty ?? state.current.systemTotal ?? 0); $("countedQty").value = Number(state.current.countQty ?? state.current.systemTotal ?? 0); $("countNote").value = ""; $("countPanel").hidden = false; $("countedQty").focus();
   }
   function saveCountDraft() {
     if (!state.current) return; const counted = Number($("countedQty").value); if (!Number.isFinite(counted) || counted < 0) return setMessage("จำนวนตรวจจริงไม่ถูกต้อง", "error");
     let drafts=[]; try { drafts=JSON.parse(localStorage.getItem(COUNT_KEY)||"[]"); } catch (_) {}
-    drafts.unshift({ code:state.current.code,type:state.current.type,system_qty:Number(state.current.systemTotal||0),counted_qty:counted,variance:counted-Number(state.current.systemTotal||0),note:$("countNote").value.trim(),created_at:new Date().toISOString() });
+    drafts.unshift({ code:state.current.code,type:state.current.type,branch_id:selectedBranchId(),system_qty:Number(state.current.countQty??state.current.systemTotal??0),counted_qty:counted,variance:counted-Number(state.current.countQty??state.current.systemTotal??0),note:$("countNote").value.trim(),created_at:new Date().toISOString() });
     localStorage.setItem(COUNT_KEY,JSON.stringify(drafts.slice(0,300))); $("countPanel").hidden=true; setMessage("บันทึกร่างตรวจนับแล้ว", "success");
   }
 
   function setMode(mode) {
+    if(mode==="ISSUE_BOX"&&!requireBranch())return;
     if (mode === "ISSUE_BOX" && !(can("inventory.issue") || can("inventory.box_transfer") || can("inventory.transfer") || can("inventory.receive") || can("product.manage"))) return setMessage("บัญชีนี้ไม่มีสิทธิ์เบิกหรือรับกล่อง", "error");
     state.mode = mode; document.querySelectorAll(".mode-btn").forEach((b)=>b.classList.toggle("active",b.dataset.mode===mode));
     $("boxFinderPanel").hidden = mode !== "ISSUE_BOX";
@@ -407,8 +384,11 @@
   function bindEvents() {
     $("backBtn").onclick = () => { stopCamera(); window.TKNSafeBack?.go?.({ fallback:"./dashboard.html" }) || (location.href="./dashboard.html"); };
     $("workingBranch").onchange = () => {
-      localStorage.setItem(BRANCH_KEY, selectedBranchId()); sessionStorage.setItem("tkn_inventory_branch_id", selectedBranchId());
-      setMessage(selectedBranchId() ? `เลือกสาขา ${selectedBranch()?.name}` : "กรุณาเลือกสาขา", selectedBranchId()?"success":"info");
+      localStorage.setItem(BRANCH_KEY,selectedBranchId()||"ALL");if(selectedBranchId())sessionStorage.setItem("tkn_inventory_branch_id",selectedBranchId());
+      $("countPanel").hidden=true;setMessage(selectedBranchId()?"เลือกสาขา "+selectedBranch()?.name:"ทุกสาขา: รวมสต็อกทุกที่","success");
+      if(state.mode==="LOOKUP"&&(state.current?.code||state.lastLookupCode))handleCode(state.current?.code||state.lastLookupCode);
+      if(state.mode==='ISSUE_BOX'&&!selectedBranchId())setMode('LOOKUP');
+      state.catalog=[];renderBoxCatalog();
       if(state.mode==="ISSUE_BOX"&&selectedBranchId())loadBoxCatalog().catch((e)=>setMessage(e.message,"error"));
     };
     $("startCameraBtn").onclick=startCamera; $("stopCameraBtn").onclick=stopCamera; $("torchBtn").onclick=toggleTorch;
@@ -442,7 +422,7 @@
       if(selectedBranchId())sessionStorage.setItem("tkn_inventory_branch_id",selectedBranchId());
       if(state.mode==="ISSUE_BOX"&&selectedBranchId()) await loadBoxCatalog(true);
       if(params.get("scan")){ $("manualCode").value=params.get("scan"); await handleCode(params.get("scan")); }
-      else setMessage(selectedBranchId()?"พร้อมใช้งาน":"กรุณาเลือกสาขาก่อนทำรายการ",selectedBranchId()?"success":"info");
+      else setMessage(selectedBranchId()?"พร้อมใช้งาน":"ทุกสาขา: รวมสต็อกทุกที่ พร้อมค้นหาหรือสแกน","success");
     } catch(e) { console.error(e); window.TKNAuthGuard?.fail(e,()=>location.reload()); }
   }
 

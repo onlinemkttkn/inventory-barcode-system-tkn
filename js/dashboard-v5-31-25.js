@@ -54,11 +54,11 @@ const EMPLOYEE_LOGIN_DOMAIN = 'staff.tkn.local';
 let chart = null;
 let currentProfile = null;
 let isRenderingSession = false;
-let isLoadingDashboard = false;
+let dashboardLoadId=0;
 let branchesLoaded = false;
 let productTypesLoaded = false;
 let lastDashboardData = null;
-let selectedCategoryProducts = [];
+
 
 function msg(element, text, type = '') {
   if (!element) return;
@@ -414,9 +414,9 @@ E.resetRange?.addEventListener('click', () => {
 
 async function loadBranches() {
   const selected = E.branchFilter.value;
-  const { data, error } = await supabaseClient.from('branches').select('id,code,name').eq('is_active', true).order('sort_order');
+  const { data, error } = await supabaseClient.from('branches').select('id,code,name,is_active').order('sort_order');
   if (error) return msg(E.dashboardMessage, error.message, 'error');
-  E.branchFilter.innerHTML = '<option value="">ทุกสาขา</option>' + (data || []).map((branch) => `<option value="${branch.id}">${esc(dashboardBranchLabel(branch.code))}</option>`).join('');
+  E.branchFilter.innerHTML = '<option value="">ทุกสาขา (รวมทุกที่)</option>' + (data || []).map((branch) => `<option value="${branch.id}">${esc(branch.name)}${branch.is_active===false?' (ปิดใช้งาน)':''}</option>`).join('');
   if (selected) E.branchFilter.value = selected;
 }
 
@@ -433,38 +433,7 @@ async function loadProductTypes() {
   if (selected) E.productTypeFilter.value = selected;
 }
 
-async function loadDashboardProducts(categoryId = '') {
-  let query = supabaseClient.from('product_management_list_v5250').select('*').order('updated_at', { ascending: false }).limit(1000);
-  if (categoryId) query = query.eq('category_id', categoryId);
-  let result = await query;
-  if (result.error) {
-    let fallback = supabaseClient.from('product_management_list').select('*').order('updated_at', { ascending: false }).limit(1000);
-    if (categoryId) fallback = fallback.eq('category_id', categoryId);
-    result = await fallback;
-  }
-  if (result.error) throw result.error;
-  return result.data || [];
-}
 
-function stockState(product) {
-  const quantity = Number(product.total_branch_quantity || product.quantity || 0);
-  const minimum = Number(product.minimum_stock || 0);
-  if (quantity <= 0) return 'out';
-  if (minimum > 0 && quantity <= minimum) return 'low';
-  return 'ready';
-}
-
-function selectedCategorySummary(products, categoryId = '') {
-  const summary = {
-    total_products: products.length,
-    out_of_stock_count: products.filter((product) => stockState(product) === 'out').length,
-    low_stock_count: products.filter((product) => stockState(product) === 'low').length,
-    stock_cost_value: products.reduce((sum, product) => sum + Number(product.total_branch_quantity || product.quantity || 0) * Number(product.cost_price || 0), 0),
-    stock_sale_value: products.reduce((sum, product) => sum + Number(product.total_branch_quantity || product.quantity || 0) * Number(product.selling_price || 0), 0),
-  };
-  if (categoryId) summary.total_categories = products.length ? 1 : 0;
-  return summary;
-}
 
 function openDashboardTarget(element) {
   const category = E.productTypeFilter?.value || '';
@@ -476,8 +445,8 @@ function openDashboardTarget(element) {
   const params = new URLSearchParams();
   if (category) params.set('category', category);
   if (stock && stock !== 'all') params.set('stock', stock);
-  if (stock === 'low' || stock === 'out') params.set('sort', 'stock');
-  window.location.href = `./products-admin.html${params.size ? `?${params}` : ''}`;
+  if(E.branchFilter?.value)params.set('branch',E.branchFilter.value);
+  window.location.href = `./branch-stock.html${params.size ? `?${params}` : ''}`;
 }
 
 document.querySelectorAll('[data-dashboard-product-route],[data-dashboard-category-route]').forEach((element) => {
@@ -523,76 +492,32 @@ document.querySelectorAll('[data-dashboard-transfer-route]').forEach((element) =
   });
 });
 
-async function loadLegacyDashboard(branchId) {
-  let inventoryQuery = supabaseClient.from('dashboard_recent_inventory').select('*').order('updated_at', { ascending: false }).limit(12);
-  let salesQuery = supabaseClient.from('dashboard_recent_sales').select('*').order('created_at', { ascending: false }).limit(10);
-  if (branchId) { inventoryQuery = inventoryQuery.eq('branch_id', branchId); salesQuery = salesQuery.eq('branch_id', branchId); }
-  const [summary, inventory, sales, topProducts, dailySales] = await Promise.all([
-    supabaseClient.from('dashboard_v2_summary').select('*').single(), inventoryQuery, salesQuery,
-    supabaseClient.from('dashboard_top_products_month').select('*').order('total_quantity', { ascending: false }).limit(10),
-    supabaseClient.from('dashboard_sales_daily').select('*').order('sale_date', { ascending: true }),
-  ]);
-  const error = [summary.error, inventory.error, sales.error, topProducts.error, dailySales.error].find(Boolean);
-  if (error) throw error;
-  return {
-    period: { start_date: E.startDate.value, end_date: E.endDate.value },
-    summary: { ...summary.data, sales_range: summary.data.sales_month, bills_range: summary.data.bills_today, returns_range: 0 },
-    recent_inventory: inventory.data || [], recent_sales: sales.data || [], top_products: topProducts.data || [],
-    daily_sales: dailySales.data || [], monthly_sales: [], category_sales: [], operations: {},
-    report: { summary: { bill_count: summary.data.bills_today, gross_revenue: summary.data.sales_today }, bills: sales.data || [], items: [], returns: {}, voids: {} },
-    legacy: true,
-  };
-}
-
 async function loadDashboard() {
-  if (isLoadingDashboard || E.appArea?.classList.contains('hidden')) return;
-  let range;
-  try { range = validateRange(); } catch (error) { return msg(E.rangeMessage, error.message, 'error'); }
-  saveRange(); updateRangeLabels();
-  isLoadingDashboard = true;
-  E.refreshBtn.disabled = true;
-  E.applyRange.disabled = true;
-  msg(E.rangeMessage, 'กำลังโหลดข้อมูลตามช่วงวันที่...');
-  msg(E.dashboardMessage, 'กำลังโหลดข้อมูล...');
-  try {
-    const branchId = E.branchFilter.value || null;
-    let { data, error } = await supabaseClient.rpc('get_dashboard_range_v5_13', {
-      p_start_date: range.startDate, p_end_date: range.endDate, p_branch_id: branchId, p_limit: 10,
-    });
-    if (error) {
-      console.warn('Dashboard v5.13 RPC unavailable, using legacy views:', error);
-      data = await loadLegacyDashboard(branchId);
-      msg(E.rangeMessage, 'กำลังใช้โหมดเดิม กรุณารัน SQL Dashboard v5.13 เพื่อเปิดช่วงวันที่เต็มรูปแบบ', 'warning');
-    } else {
-      msg(E.rangeMessage, `โหลดข้อมูล ${range.days.toLocaleString('th-TH')} วันแล้ว`, 'success');
-    }
-    lastDashboardData = data || {};
-    const categoryId = E.productTypeFilter?.value || '';
-    selectedCategoryProducts = await loadDashboardProducts(categoryId);
-    renderSummary({ ...(lastDashboardData.summary || {}), ...selectedCategorySummary(selectedCategoryProducts, categoryId) });
-    renderInventory(categoryId ? selectedCategoryProducts.slice(0, 12).map((product) => ({ branch_code: '-', product_code: product.product_code, product_name: product.label_name || product.name, barcode: product.barcode, quantity: product.total_branch_quantity || product.quantity, stock_status: ({ ready: 'IN_STOCK', low: 'LOW_STOCK', out: 'OUT_OF_STOCK' })[stockState(product)] })) : (lastDashboardData.recent_inventory || []));
-    renderSales(lastDashboardData.recent_sales || []);
-    const selectedIds = new Set(selectedCategoryProducts.map((product) => String(product.id)));
-    renderTopProducts(categoryId ? (lastDashboardData.top_products || []).filter((product) => selectedIds.has(String(product.product_id))) : (lastDashboardData.top_products || []));
-    renderChart(lastDashboardData.daily_sales || []);
-    await renderOperations(lastDashboardData.operations || {});
-    msg(E.dashboardMessage, `อัปเดตข้อมูลแล้ว · ${rangeLabel(range.startDate, range.endDate)}`, 'success');
-    window.dispatchEvent(new CustomEvent('tkn-dashboard-loaded', { detail: {
-      branchId, categoryId, range, data: categoryId ? { ...lastDashboardData, category_sales: (lastDashboardData.category_sales || []).filter((row) => String(row.category_id || '') === categoryId || String(row.category_name || '') === E.productTypeFilter.selectedOptions[0]?.textContent) } : lastDashboardData, loadedAt: new Date().toISOString(),
-    } }));
-  } catch (error) {
-    console.error('Load dashboard error:', error);
-    msg(E.dashboardMessage, `โหลด Dashboard ไม่สำเร็จ: ${error.message}`, 'error');
-    msg(E.rangeMessage, error.message, 'error');
-  } finally {
-    isLoadingDashboard = false;
-    E.refreshBtn.disabled = false;
-    E.applyRange.disabled = false;
-  }
+ if(E.appArea?.classList.contains('hidden'))return;
+ let range;try{range=validateRange();}catch(error){return msg(E.rangeMessage,error.message,'error');}
+ const request=++dashboardLoadId,branchId=E.branchFilter.value||null,categoryId=E.productTypeFilter?.value||null;
+ saveRange();updateRangeLabels();E.refreshBtn.disabled=true;E.applyRange.disabled=true;msg(E.rangeMessage,'กำลังโหลดข้อมูล...');msg(E.dashboardMessage,'กำลังโหลดข้อมูล...');
+ try{
+  const {data,error}=await supabaseClient.rpc('get_dashboard_scope_v1',{p_start_date:range.startDate,p_end_date:range.endDate,p_branch_id:branchId,p_category_id:categoryId,p_limit:10});
+  if(request!==dashboardLoadId)return;if(error)throw error;
+  lastDashboardData=data||{};renderSummary(lastDashboardData.summary||{});renderInventory(lastDashboardData.recent_inventory||[]);renderSales(lastDashboardData.recent_sales||[]);renderTopProducts(lastDashboardData.top_products||[]);renderChart(lastDashboardData.daily_sales||[]);await renderOperations(lastDashboardData.operations||{});
+  if(request!==dashboardLoadId)return;
+  const scope=lastDashboardData.scope?.label||'ทุกสาขา (รวมทุกที่)';
+  document.getElementById('dashboardStockScope').textContent=scope+' · รวมคลัง หน้าร้าน และระหว่างโอน โดยไม่นับสินค้าในกล่องซ้ำ';
+  msg(E.rangeMessage,'โหลดข้อมูล '+range.days.toLocaleString('th-TH')+' วันแล้ว','success');msg(E.dashboardMessage,'อัปเดตข้อมูลแล้ว · '+scope+' · '+rangeLabel(range.startDate,range.endDate),'success');
+  window.dispatchEvent(new CustomEvent('tkn-dashboard-loaded',{detail:{branchId,categoryId,range,data:lastDashboardData,loadedAt:new Date().toISOString()}}));
+ }catch(error){if(request!==dashboardLoadId)return;
+  for(const id of ['totalProducts','totalCategories','outStock','lowStock','salesToday','billsToday','salesMonth','pendingTransfers','stockCostValue','stockSaleValue','totalStockQuantity','transitStockQuantity']){const node=document.getElementById(id);if(node){window.TKNLiveNumber?.cancel(node);node.textContent='-';delete node.dataset.liveNumberValue;}}
+  for(const node of [E.recentProducts,E.recentSales,E.topProducts])if(node)node.innerHTML='<tr><td colspan="8">โหลดข้อมูลไม่สำเร็จ</td></tr>';
+  if(chart){chart.destroy();chart=null;}lastDashboardData=null;document.getElementById('dashboardStockScope').textContent='ยังรวมยอดไม่ได้ กรุณาลองใหม่';
+  msg(E.dashboardMessage,'โหลด Dashboard ไม่สำเร็จ: '+error.message,'error');msg(E.rangeMessage,error.message,'error');}
+ finally{if(request===dashboardLoadId){E.refreshBtn.disabled=false;E.applyRange.disabled=false;}}
 }
 
 function renderSummary(summary) {
   setLiveNumber(E.totalProducts, summary.total_products, 'number');
+  setLiveNumber(document.getElementById('totalStockQuantity'),summary.total_stock_quantity,'decimal');
+  setLiveNumber(document.getElementById('transitStockQuantity'),summary.in_transit_quantity,'decimal');
   setLiveNumber(E.totalCategories, summary.total_categories, 'number');
   setLiveNumber(E.outStock, summary.out_of_stock_count, 'number');
   setLiveNumber(E.lowStock, summary.low_stock_count, 'number');
@@ -611,7 +536,7 @@ function renderInventory(rows) {
     const statusMap = { IN_STOCK: ['มีสินค้า', 'ok'], LOW_STOCK: ['ใกล้หมด', 'low'], OUT_OF_STOCK: ['หมด', 'out'] };
     const [label, cssClass] = statusMap[item.stock_status] || ['-', ''];
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${esc(dashboardBranchLabel(item.branch_code))}</td><td>${esc(item.product_code)}</td><td>${esc(item.product_name)}</td><td>${esc(item.barcode || '-')}</td><td>${num(item.quantity)}</td><td><span class="badge ${cssClass}">${label}</span></td>`;
+    tr.innerHTML = `<td>${esc(item.branch_name||dashboardBranchLabel(item.branch_code))}</td><td>${esc(item.product_code)}</td><td>${esc(item.product_name)}</td><td>${esc(item.barcode || '-')}</td><td>${num(item.quantity)}</td><td><span class="badge ${cssClass}">${label}</span></td>`;
     E.recentProducts.appendChild(tr);
   });
 }

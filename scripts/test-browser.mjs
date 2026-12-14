@@ -63,7 +63,7 @@ try {
      if(failExport&&p.p_after_code){status=503;body={message:'Temporary export failure'};}
      else{const all=bulkEnabled?bulkProducts:[],remaining=all.filter(row=>!p.p_after_code||row.product_code>p.p_after_code),items=remaining.slice(0,p.p_limit).map(row=>({...row,product_name:row.name,total_quantity:row.total_branch_quantity}));body={items,total:all.length,snapshot_at:'2026-12-13T00:00:00+00:00',has_more:remaining.length>p.p_limit,next_cursor:items.at(-1)?.product_code||null};}
     }
-    else if(name==='get_dashboard_range_v5_13')body=emptyDashboard;
+    else if(name==='get_dashboard_range_v5_13'||name==='get_dashboard_scope_v1')body={...emptyDashboard,scope:{label:'ทุกสาขา (รวมทุกที่)'},summary:{...emptyDashboard.summary,total_stock_quantity:0,in_transit_quantity:0}};
     else if(name==='admin_access_control_catalog')body={roles:[{id:'owner',code:'owner',name_th:'เจ้าของกิจการ'}],permissions:[],role_permissions:[],branches:[branch]};
     else if(name==='admin_list_users')body=[{user_id:user.id,email:user.email,full_name:'TKN Owner',role_code:'owner',is_active:true}];
     else if(name==='cashier_setup_status')body={is_configured:false};
