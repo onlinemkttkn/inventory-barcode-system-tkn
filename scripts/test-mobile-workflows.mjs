@@ -36,6 +36,10 @@ async function contextFor({width=390,role='owner',savedShift=false}={}){
   else if(url.pathname.includes('/rpc/')){
    const payload=request.postDataJSON()||{};requests.push({resource,payload});
    if(resource==='current_access_context')data=access;
+   else if(resource==='get_inventory_scope_v1'){
+    const product=products.find(product=>product.id===payload.p_product_id)||products[0],quantity=product.quantity;
+    data={scope:{branch_id:payload.p_branch_id||null,label:payload.p_branch_id?branch.name:'ทุกสาขา (รวมทุกที่)'},summary:{total_stock_quantity:quantity,on_hand_quantity:quantity,in_transit_quantity:0,in_box_quantity:0,outside_box_quantity:quantity},items:[{...product,product_name:product.name,total_quantity:quantity}],positions:[{branch_id:branch.id,branch_name:branch.name,on_hand_quantity:quantity,total_quantity:quantity,in_box_quantity:0,outside_box_quantity:quantity,in_transit_quantity:0}],boxes:[]};
+   }
    else if(resource==='cashier_setup_status')data={is_configured:true};
    else if(resource==='open_cashier_shift')data=shift;
    else if(resource==='tkn_v5262_cashier_box_sale_access')data={can_create:false};

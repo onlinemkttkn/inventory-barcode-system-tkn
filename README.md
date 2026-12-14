@@ -2,6 +2,8 @@
 
 ระบบสินค้า บาร์โค้ด สต็อกสาขา POS สมาชิก จัดซื้อ และรายงาน
 
+ขอบเขต **ทุกสาขา** และยอดสต็อกรวมรุ่น 5.33.0 อยู่ใน [ALL-BRANCH-20261214.md](ALL-BRANCH-20261214.md)
+
 สำหรับการเริ่มจาก Supabase ใหม่ ให้อ่าน [INSTALL-CLEAN.md](INSTALL-CLEAN.md)
 รัน migration ใน `supabase/migrations/` ตามลำดับชื่อไฟล์ หรือใช้ Supabase CLI db push
 ผลตรวจระบบล่าสุดอยู่ใน [READINESS-AUDIT-20261213.md](READINESS-AUDIT-20261213.md) และรายละเอียดชุดไฟล์อยู่ใน [CLEANUP-20261213.md](CLEANUP-20261213.md)

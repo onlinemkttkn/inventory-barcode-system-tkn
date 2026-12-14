@@ -131,7 +131,6 @@ const CORE_ASSETS = [
   "./js/branch-stock-v5-31-3.js",
   "./js/categories-admin.js",
   "./js/dashboard-analytics-v5-3.js",
-  "./js/dashboard-count-parity-v5-31-31-3.js",
   "./js/dashboard-live-numbers.js",
   "./js/dashboard-realtime.js",
   "./js/dashboard-v5-31-25.js",

@@ -2,6 +2,7 @@ import { supabaseClient } from './supabase-client.js';
 import { loadAccessContext, hasPermission } from './access-control.js';
 
 const E = {
+  branch:document.getElementById('reportBranch'),
   period: document.getElementById('period'),
   paymentFilter: document.getElementById('paymentFilter'),
   startDate: document.getElementById('startDate'),
@@ -277,7 +278,7 @@ function legacyCandidateForRange(startDate, endDate) {
 }
 
 async function fetchReport(startDate, endDate) {
-  const branchId = state.context?.branch_id || null;
+  const branchId = E.branch.value || null;
   const errors = [];
   const candidates = [
     {
@@ -389,7 +390,10 @@ async function init() {
   const deepStart = String(params.get('start') || '');
   const deepEnd = String(params.get('end') || '');
   const deepBranch = String(params.get('branch') || '');
-  if (deepBranch && (hasPermission(state.context, 'dashboard.branch_view') || hasPermission(state.context, 'report.view') || hasPermission(state.context, 'reports.view'))) state.context.branch_id = deepBranch;
+  const branchResult=await supabaseClient.from('branches').select('id,code,name,is_active').order('sort_order');
+  if(branchResult.error)throw branchResult.error;
+  E.branch.innerHTML='<option value="">ทุกสาขา (ยอดรวมทุกที่)</option>'+(branchResult.data||[]).map(branch=>`<option value="${escapeHtml(branch.id)}">${escapeHtml(branch.name)}${branch.is_active===false?' (ปิดใช้งาน)':''}</option>`).join('');
+  if(deepBranch){if(!(branchResult.data||[]).some(branch=>branch.id===deepBranch))throw Error('ไม่พบสาขาที่เลือก');E.branch.value=deepBranch;}
   if (/^\d{4}-\d{2}-\d{2}$/.test(deepStart) && /^\d{4}-\d{2}-\d{2}$/.test(deepEnd)) {
     E.period.value = 'CUSTOM';
     E.startDate.value = deepStart;
@@ -864,6 +868,7 @@ E.endDate?.addEventListener('change', () => {
   updateRangeText(E.startDate.value, E.endDate.value, false);
 });
 E.load?.addEventListener('click', load);
+E.branch?.addEventListener('change',load);
 E.csv?.addEventListener('click', exportCsv);
 E.print?.addEventListener('click', () => window.print());
 E.close?.addEventListener('click', () => {
