@@ -1,6 +1,6 @@
 {
   "name": "tkn-inventory-barcode",
-  "version": "5.32.0",
+  "version": "5.32.1",
   "private": true,
   "scripts": {
     "start": "node scripts/serve.mjs",
@@ -12,12 +12,13 @@
     "test:barcodes": "node scripts/test-barcodes.mjs",
     "test:hardware": "node scripts/test-hardware.mjs",
     "test:hardware:native": "node scripts/test-hardware-native.mjs",
-    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:typography && npm run test:barcodes && npm run test:hardware && npm run test:hardware:native && npm run test:install && npm run test:mobile",
+    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:typography && npm run test:barcodes && npm run test:hardware && npm run test:hardware:native && npm run test:install && npm run test:mobile && npm run test:accounts",
     "check:connection": "node scripts/check-connection.mjs",
     "build": "node scripts/build-site.mjs",
     "build:preview": "node scripts/build-site.mjs --preview",
     "test:install": "node scripts/test-install-icons.mjs",
-    "test:mobile": "node scripts/test-mobile-workflows.mjs"
+    "test:mobile": "node scripts/test-mobile-workflows.mjs",
+    "test:accounts": "node scripts/test-employee-accounts.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

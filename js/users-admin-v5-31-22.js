@@ -35,6 +35,7 @@ const E = {
   newIsActive: document.getElementById('newIsActive'),
   newLoginPreview: document.getElementById('newLoginPreview')
 };
+Object.assign(E,Object.fromEntries(['employeePasswordDialog','employeePasswordForm','passwordAccountLabel','employeeNewPassword','employeeConfirmPassword','employeePasswordMessage','cancelEmployeePassword','saveEmployeePassword','deleteEmployeeDialog','deleteEmployeeForm','deleteAccountLabel','deleteAccountCode','deleteAccountConfirm','deleteEmployeeMessage','cancelDeleteEmployee','confirmDeleteEmployee'].map(id=>[id,document.getElementById(id)])));
 
 let accessContext = null;
 let roles = [];
@@ -44,6 +45,8 @@ let permissions = [];
 let rolePermissions = new Map();
 let busyUsers = new Set();
 let pageBusy = false;
+let creatingEmployee=false,passwordTarget=null,deleteTarget=null,passwordBusy=false,deleteBusy=false;
+const validPassword=value=>[...value].length>=6&&new TextEncoder().encode(value).length<=72;
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;',
@@ -86,7 +89,8 @@ async function invokeEmployeeFunction(body) {
 function setMessage(element, text, type = '') {
   if (!element) return;
   element.textContent = text || '';
-  element.className = type ? `message ${type}` : 'message';
+  const kind=element.closest('.employee-dialog')?'employee-dialog-message':'message';
+  element.className = type ? `${kind} ${type}` : kind;
 }
 
 function setPageBusy(value) {
@@ -95,6 +99,7 @@ function setPageBusy(value) {
   E.userCard?.classList.toggle('is-busy', pageBusy);
   E.reload.disabled = pageBusy;
   E.savePermissions.disabled = pageBusy;
+  E.createEmployeeBtn.disabled = pageBusy;
 }
 
 function normalizeCatalog(data) {
@@ -173,7 +178,8 @@ function normalizeUsersPayload(data) {
       cashier_branch_id: row.cashier_branch_id || null,
       max_discount_percent: Number(row.max_discount_percent || 0),
       can_open_drawer: row.can_open_drawer === true,
-      cashier_is_active: row.cashier_is_active === true
+      cashier_is_active: row.cashier_is_active === true,
+      deletion_pending:row.deletion_pending===true
     }));
 }
 
@@ -251,13 +257,13 @@ function renderUsers() {
 
   E.rows.innerHTML = filtered.map(user => {
     const protectedOwner =
-      user.role_code === 'owner' && !canManageOwner();
+      (['owner','admin'].includes(user.role_code) && !canManageOwner()) || user.deletion_pending;
 
     const availableRoles = roles.filter(
-      role => canManageOwner() || role.code !== 'owner'
+      role => canManageOwner() || !['owner','admin'].includes(role.code)
     );
 
-    return `<tr data-id="${esc(user.user_id)}">
+    return `<tr data-id="${esc(user.user_id)}" ${busyUsers.has(user.user_id)?'inert':''}>
       <td>
         <strong>${esc(user.cashier_display_name || user.full_name || user.employee_code || '-')}</strong><br>
         <small>${esc(isInternalLogin(user.email) ? (user.employee_code || 'รหัสพนักงาน') : (user.email || '-'))}</small>
@@ -287,7 +293,7 @@ function renderUsers() {
           <input class="active" type="checkbox"
             ${user.is_active ? 'checked' : ''}
             ${protectedOwner ? 'disabled' : ''}>
-          ใช้งาน
+          ${user.deletion_pending?'รอลบบัญชี':'ใช้งาน'}
         </label>
       </td>
       <td>${
@@ -333,8 +339,7 @@ function renderUsers() {
                 <small>${isInternalLogin(user.email) ? 'Login: ' + esc(user.employee_code || user.email) : 'บัญชีอีเมลเดิม'}</small>
               </div>
               <div class="employee-password-row">
-                <input class="login-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="รหัสผ่านใหม่อย่างน้อย 8 ตัว" ${protectedOwner ? 'disabled' : ''}>
-                <button class="button secondary reset-login-password" type="button" ${protectedOwner ? 'disabled' : ''}>ตั้งรหัสผ่าน</button>
+                <button class="button secondary reset-login-password" type="button" ${protectedOwner ? 'disabled' : ''}>เปลี่ยนรหัสผ่าน</button>
               </div>
             </div>
             <label class="cashier-field">
@@ -362,6 +367,7 @@ function renderUsers() {
           ${protectedOwner ? 'disabled' : ''}>
           บันทึก
         </button>
+        <button class="button employee-delete-button delete-user" type="button" ${user.user_id===accessContext?.user_id||user.role_code==='owner'||(['owner','admin'].includes(user.role_code)&&!canManageOwner())?'disabled title="ไม่สามารถลบตัวเองหรือบัญชี Owner"':''}>${user.deletion_pending?'ลองลบบัญชีอีกครั้ง':'ลบบัญชี'}</button>
       </td>
     </tr>`;
   }).join('') ||
@@ -374,8 +380,9 @@ function renderUsers() {
     );
   });
   E.rows.querySelectorAll('.reset-login-password').forEach(button => {
-    button.addEventListener('click', () => resetLoginPassword(button.closest('tr')));
+    button.addEventListener('click', () => openEmployeePassword(button.closest('tr')));
   });
+  E.rows.querySelectorAll('.delete-user').forEach(button=>button.addEventListener('click',()=>openDeleteEmployee(button.closest('tr'))));
 }
 
 function refreshPermissionCount(moduleElement) {
@@ -440,116 +447,25 @@ function renderPermissionGrid() {
 }
 
 async function saveUser(row) {
-  const userId = row?.dataset.id;
-  if (!userId || busyUsers.has(userId)) return;
-
-  const user = users.find(item => item.user_id === userId);
-  const role = row.querySelector('.role').value;
-  const branch = row.querySelector('.branch').value || null;
-  const active = row.querySelector('.active').checked;
-  const displayName =
-    row.querySelector('.display-name').value.trim();
-  const employeeCode =
-    row.querySelector('.employee-code').value.trim();
-  const pin = row.querySelector('.pin').value.trim();
-  const drawer = row.querySelector('.drawer').checked;
-  const maxDiscount =
-    Number(row.querySelector('.max-discount').value) || 0;
-  const button = row.querySelector('.save');
-
-  if (pin && !/^\d{4,12}$/.test(pin)) {
-    setMessage(
-      E.message,
-      'PIN ต้องเป็นตัวเลข 4–12 หลัก',
-      'error'
-    );
-    return;
-  }
-
-  if (maxDiscount < 0 || maxDiscount > 100) {
-    setMessage(
-      E.message,
-      'ส่วนลดสูงสุดต้องอยู่ระหว่าง 0–100%',
-      'error'
-    );
-    return;
-  }
-
-  if (!employeeCode && pin) {
-    setMessage(
-      E.message,
-      'กรุณาระบุรหัสพนักงานก่อนกำหนด PIN',
-      'error'
-    );
-    return;
-  }
-
-  busyUsers.add(userId);
-  button.disabled = true;
-  setMessage(E.message, 'กำลังบันทึก...');
-
-  try {
-    const roleResult = await supabaseClient.rpc(
-      'admin_set_user_role_safe',
-      {
-        p_user_id: userId,
-        p_role_code: role,
-        p_branch_id: branch,
-        p_is_active: active
-      }
-    );
-    if (roleResult.error) throw roleResult.error;
-
-    if (employeeCode) {
-      const cashierResult = await supabaseClient.rpc(
-        'admin_set_cashier_profile',
-        {
-          p_user_id: userId,
-          p_employee_code: employeeCode,
-          p_display_name:
-            displayName || user.full_name || user.email,
-          p_pin: pin || null,
-          p_branch_id: branch,
-          p_max_discount_percent: maxDiscount,
-          p_can_open_drawer: drawer,
-          p_is_active: active
-        }
-      );
-      if (cashierResult.error) throw cashierResult.error;
-    }
-
-    if (isInternalLogin(user.email) && employeeCode && internalEmailFor(employeeCode) !== String(user.email).toLowerCase()) {
-      await invokeEmployeeFunction({
-        action: 'sync_login',
-        user_id: userId,
-        employee_code: employeeCode
-      });
-    }
-
-    setMessage(
-      E.message,
-      'บันทึก Role และข้อมูลพนักงานเรียบร้อย',
-      'success'
-    );
-    await loadCatalog();
-    await loadUsers();
-  } catch (error) {
-    console.error('Save user access error:', error);
-    setMessage(
-      E.message,
-      error.message || 'บันทึกไม่สำเร็จ',
-      'error'
-    );
-  } finally {
-    busyUsers.delete(userId);
-    button.disabled = false;
-  }
+ const userId=row?.dataset.id;if(!userId||busyUsers.has(userId))return;
+ const pin=row.querySelector('.pin').value.trim(),code=normalizeEmployeeCode(row.querySelector('.employee-code').value);
+ if(pin&&!/^\d{4,12}$/.test(pin))return setMessage(E.message,'PIN ต้องเป็นตัวเลข 4–12 หลัก','error');
+ if(!/^[A-Z0-9._-]{2,32}$/.test(code))return setMessage(E.message,'กรุณาระบุรหัสพนักงานให้ถูกต้อง','error');
+ const displayName=row.querySelector('.display-name').value.trim(),discount=Number(row.querySelector('.max-discount').value);
+ if(!displayName||!Number.isFinite(discount)||discount<0||discount>100)return setMessage(E.message,'กรุณาตรวจชื่อและส่วนลดสูงสุด 0–100%','error');
+ busyUsers.add(userId);row.inert=true;setMessage(E.message,'กำลังบันทึก...');
+ try{
+  await invokeEmployeeFunction({action:'update',user_id:userId,employee_code:code,display_name:displayName,
+   role_code:row.querySelector('.role').value,branch_id:row.querySelector('.branch').value||null,pin,
+   max_discount_percent:discount,can_open_drawer:row.querySelector('.drawer').checked,is_active:row.querySelector('.active').checked});
+  row.querySelector('.pin').value='';await loadUsers();setMessage(E.message,'บันทึกข้อมูลพนักงานและ Login เรียบร้อย','success');
+ }catch(error){setMessage(E.message,error.message||'บันทึกไม่สำเร็จ','error');}
+ finally{busyUsers.delete(userId);if(row.isConnected)row.inert=false;E.rows.querySelectorAll('tr[data-id]').forEach(node=>node.inert=busyUsers.has(node.dataset.id));}
 }
-
 
 function renderCreateOptions() {
   if (!E.newRole || !E.newBranch) return;
-  const availableRoles = roles.filter(role => canManageOwner() || role.code !== 'owner');
+  const availableRoles = roles.filter(role => canManageOwner() || !['owner','admin'].includes(role.code));
   E.newRole.innerHTML = availableRoles.map(role =>
     `<option value="${esc(role.code)}">${esc(roleLabel(role))}</option>`
   ).join('');
@@ -577,11 +493,14 @@ function openCreateEmployee() {
 }
 
 function closeCreateEmployee() {
+  if(creatingEmployee)return;
+  E.createEmployeeForm?.reset();
   if (E.createEmployeeDialog?.open) E.createEmployeeDialog.close();
 }
 
 async function createEmployee(event) {
   event.preventDefault();
+  if(creatingEmployee)return;
   const employeeCode = normalizeEmployeeCode(E.newEmployeeCode.value);
   const displayName = E.newDisplayName.value.trim();
   const roleCode = E.newRole.value;
@@ -595,11 +514,12 @@ async function createEmployee(event) {
     return setCreateMessage('รหัสพนักงานใช้ A-Z, 0-9, จุด, ขีดกลาง หรือ _ ความยาว 2–32 ตัว', 'error');
   }
   if (!displayName) return setCreateMessage('กรุณากรอกชื่อพนักงาน', 'error');
-  if (password.length < 8 || password.length > 72) return setCreateMessage('รหัสผ่าน Login ต้องมี 8–72 ตัว', 'error');
+  if (!validPassword(password)) return setCreateMessage('รหัสผ่านต้องมีอย่างน้อย 6 ตัว และไม่เกิน 72 ไบต์', 'error');
   if (password !== confirmPassword) return setCreateMessage('ยืนยันรหัสผ่านไม่ตรงกัน', 'error');
   if (!/^\d{4,12}$/.test(pin)) return setCreateMessage('PIN ต้องเป็นตัวเลข 4–12 หลัก', 'error');
   if (maxDiscount < 0 || maxDiscount > 100) return setCreateMessage('ส่วนลดสูงสุดต้องอยู่ระหว่าง 0–100%', 'error');
 
+  creatingEmployee=true;
   E.submitEmployeeBtn.disabled = true;
   setCreateMessage('กำลังสร้างบัญชีพนักงาน...');
   try {
@@ -615,6 +535,7 @@ async function createEmployee(event) {
       can_open_drawer: E.newCanOpenDrawer.checked,
       is_active: E.newIsActive.checked
     });
+    E.newLoginPassword.value='';E.confirmLoginPassword.value='';E.newPin.value='';
     setCreateMessage(`สร้างบัญชี ${result?.employee_code || employeeCode} เรียบร้อย`, 'success');
     await loadCatalog();
     await loadUsers();
@@ -623,32 +544,42 @@ async function createEmployee(event) {
     console.error('Create employee error:', error);
     setCreateMessage(error.message || 'สร้างบัญชีไม่สำเร็จ', 'error');
   } finally {
+    creatingEmployee=false;
     E.submitEmployeeBtn.disabled = false;
   }
 }
 
-async function resetLoginPassword(row) {
-  const userId = row?.dataset.id;
-  const input = row?.querySelector('.login-password');
-  const button = row?.querySelector('.reset-login-password');
-  const password = input?.value || '';
-  if (!userId || !input || !button) return;
-  if (password.length < 8 || password.length > 72) {
-    return setMessage(E.message, 'รหัสผ่าน Login ใหม่ต้องมี 8–72 ตัว', 'error');
-  }
-  if (!confirm('ยืนยันตั้งรหัสผ่าน Login ใหม่ให้บัญชีนี้หรือไม่')) return;
-  button.disabled = true;
-  setMessage(E.message, 'กำลังตั้งรหัสผ่าน Login ใหม่...');
-  try {
-    await invokeEmployeeFunction({ action: 'reset_password', user_id: userId, password });
-    input.value = '';
-    setMessage(E.message, 'ตั้งรหัสผ่าน Login ใหม่เรียบร้อย', 'success');
-  } catch (error) {
-    console.error('Reset login password error:', error);
-    setMessage(E.message, error.message || 'ตั้งรหัสผ่านไม่สำเร็จ', 'error');
-  } finally {
-    button.disabled = false;
-  }
+function openEmployeePassword(row){
+ const user=users.find(user=>user.user_id===row?.dataset.id);if(!user||busyUsers.has(user.user_id)||user.deletion_pending)return;
+ passwordTarget=user;E.employeePasswordForm.reset();E.passwordAccountLabel.textContent=user.employee_code||user.email;
+ setMessage(E.employeePasswordMessage,'');E.employeePasswordDialog.showModal();E.employeeNewPassword.focus();
+}
+function closeEmployeePassword(){if(passwordBusy)return;E.employeePasswordForm.reset();passwordTarget=null;E.employeePasswordDialog.close();}
+async function saveEmployeePassword(event){
+ event.preventDefault();if(passwordBusy||!passwordTarget||busyUsers.has(passwordTarget.user_id))return;
+ const password=E.employeeNewPassword.value;
+ if(!validPassword(password))return setMessage(E.employeePasswordMessage,'รหัสผ่านต้องมีอย่างน้อย 6 ตัว และไม่เกิน 72 ไบต์','error');
+ if(password!==E.employeeConfirmPassword.value)return setMessage(E.employeePasswordMessage,'ยืนยันรหัสผ่านไม่ตรงกัน','error');
+ const id=passwordTarget.user_id;passwordBusy=true;busyUsers.add(id);E.saveEmployeePassword.disabled=true;E.cancelEmployeePassword.disabled=true;
+ setMessage(E.employeePasswordMessage,'กำลังบันทึกรหัสผ่าน...');
+ try{await invokeEmployeeFunction({action:'reset_password',user_id:id,password});E.employeePasswordForm.reset();passwordBusy=false;closeEmployeePassword();setMessage(E.message,'เปลี่ยนรหัสผ่านเรียบร้อย','success');}
+ catch(error){setMessage(E.employeePasswordMessage,error.message||'เปลี่ยนรหัสผ่านไม่สำเร็จ','error');}
+ finally{passwordBusy=false;busyUsers.delete(id);E.saveEmployeePassword.disabled=false;E.cancelEmployeePassword.disabled=false;}
+}
+function openDeleteEmployee(row){
+ const user=users.find(user=>user.user_id===row?.dataset.id);if(!user||busyUsers.has(user.user_id)||user.user_id===accessContext?.user_id||user.role_code==='owner')return;
+ deleteTarget=user;E.deleteEmployeeForm.reset();E.deleteAccountLabel.textContent=user.cashier_display_name||user.full_name||user.email;
+ E.deleteAccountCode.textContent=user.employee_code||user.email;setMessage(E.deleteEmployeeMessage,'');E.deleteEmployeeDialog.showModal();E.deleteAccountConfirm.focus();
+}
+function closeDeleteEmployee(){if(deleteBusy)return;E.deleteEmployeeForm.reset();deleteTarget=null;E.deleteEmployeeDialog.close();}
+async function deleteEmployee(event){
+ event.preventDefault();if(deleteBusy||!deleteTarget||busyUsers.has(deleteTarget.user_id))return;
+ if(E.deleteAccountConfirm.value.trim()!==(deleteTarget.employee_code||deleteTarget.email))return setMessage(E.deleteEmployeeMessage,'กรุณาพิมพ์รหัสบัญชีให้ตรงกันก่อนลบ','error');
+ const id=deleteTarget.user_id;deleteBusy=true;busyUsers.add(id);E.confirmDeleteEmployee.disabled=true;E.cancelDeleteEmployee.disabled=true;
+ setMessage(E.deleteEmployeeMessage,'กำลังลบบัญชี...');
+ try{await invokeEmployeeFunction({action:'delete',user_id:id});deleteBusy=false;closeDeleteEmployee();await loadUsers();setMessage(E.message,'ลบบัญชีแล้ว ประวัติรายการเดิมยังอยู่','success');}
+ catch(error){setMessage(E.deleteEmployeeMessage,error.message||'ลบบัญชีไม่สำเร็จ','error');await loadUsers().catch(()=>{});}
+ finally{deleteBusy=false;busyUsers.delete(id);E.confirmDeleteEmployee.disabled=false;E.cancelDeleteEmployee.disabled=false;E.rows.querySelectorAll('tr[data-id]').forEach(node=>node.inert=busyUsers.has(node.dataset.id));}
 }
 
 async function saveRolePermissions() {
@@ -711,4 +642,11 @@ E.createEmployeeDialog?.addEventListener('click', (event) => {
   if (event.target === E.createEmployeeDialog) closeCreateEmployee();
 });
 
+E.employeePasswordForm.addEventListener('submit',saveEmployeePassword);
+E.cancelEmployeePassword.addEventListener('click',closeEmployeePassword);
+E.employeePasswordDialog.addEventListener('cancel',event=>{event.preventDefault();closeEmployeePassword();});
+E.deleteEmployeeForm.addEventListener('submit',deleteEmployee);
+E.cancelDeleteEmployee.addEventListener('click',closeDeleteEmployee);
+E.deleteEmployeeDialog.addEventListener('cancel',event=>{event.preventDefault();closeDeleteEmployee();});
+E.createEmployeeDialog.addEventListener('cancel',event=>{event.preventDefault();closeCreateEmployee();});
 init();

@@ -29,6 +29,7 @@ export async function runWorkflows(db) {
  await assert.rejects(()=>db.query("select public.admin_set_user_role_safe($1,'staff',null,true)",[owner]),/LAST_OWNER_REQUIRED/);
  pass('confirmed owner bootstrap and access context');
  const catalog=await value('select public.admin_access_control_catalog()');assert.ok(catalog.roles.length>=10);pass('user and permission catalog');
+ const {runEmployeeDatabaseChecks}=await import('./test-employee-database.mjs');await runEmployeeDatabaseChecks(db,{owner});pass('atomic employee setup, permissions, protected removal, deletion retry and preserved history');
  const branch=await value("select id from public.branches where code='BR001'");
  const secondBranch=await value("select id from public.branches where code='BR002'");
  const category=await value("select (public.upsert_category_master_v5_2(null,'TEST','หมวดทดสอบ',null)).id");

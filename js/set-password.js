@@ -18,7 +18,8 @@
     if (error) throw error;
     user = data?.session?.user;
     if (!user) throw new Error('ลิงก์ยังไม่ยืนยันหรือหมดอายุ กรุณาเปิดลิงก์ตั้งรหัสผ่านใหม่');
-    $('accountLabel').textContent = user.email || 'บัญชีของคุณ';
+    $('accountLabel').textContent = user.email?.endsWith('@staff.tkn.local') ? user.email.split('@')[0].toUpperCase() : (user.email || 'บัญชีของคุณ');
+    if(new URLSearchParams(location.search).get('change')==='1'){document.querySelector('h1').textContent='เปลี่ยนรหัสผ่าน';$('cancelPasswordChange').hidden=false;}
     $('passwordForm').hidden = false;
   }
   $('verifyRecovery').addEventListener('click', async () => {
@@ -66,8 +67,8 @@
     event.preventDefault();
     if (savingPassword) return;
     const password = $('newPassword').value;
-    if (password.length < 12 || password !== $('confirmPassword').value) {
-      message('passwordMessage', 'กรุณากรอกรหัสผ่านอย่างน้อย 12 ตัวอักษร และยืนยันให้ตรงกัน', true);
+    if ([...password].length < 6 || new TextEncoder().encode(password).length > 72 || password !== $('confirmPassword').value) {
+      message('passwordMessage', 'กรุณากรอกรหัสผ่านอย่างน้อย 6 ตัวอักษร ไม่เกิน 72 ไบต์ และยืนยันให้ตรงกัน', true);
       return;
     }
     savingPassword = true;
@@ -94,6 +95,7 @@
       savingPassword = false;
       $('savePassword').disabled = false;
       if (passwordSaved) {
+        $('cancelPasswordChange').hidden=true;
         $('continueLink').hidden = false;
         await showCashierSetup();
       }
