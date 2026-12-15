@@ -196,6 +196,7 @@ const CORE_ASSETS = [
   "./js/tkn-hardware-client.js",
   "./js/tkn-mobile-workspace.js",
   "./js/tkn-print-platform-v5-30-4.js",
+  "./js/tkn-product-label.js",
   "./js/tkn-product-pattern-v5-25-1.js",
   "./js/tkn-qr-health-v5.16.4.js",
   "./js/tkn-release.js",

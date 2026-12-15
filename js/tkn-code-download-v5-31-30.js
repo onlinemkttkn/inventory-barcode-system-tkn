@@ -1,6 +1,6 @@
 (function initTknCodeDownload(global){
   'use strict';
-  const VERSION=globalThis.TKN_APP_VERSION||'5.33.2';
+  const VERSION=globalThis.TKN_APP_VERSION||'5.34.0';
   let currentInput=null,renderSequence=0;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const cleanFile=v=>String(v||'code').replace(/[^0-9A-Za-zก-๙._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'code';
@@ -9,13 +9,13 @@
   function downloadBlob(value,name){const url=URL.createObjectURL(value);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   function fitText(ctx,text,maxWidth,start=34,min=18){let size=start;do{ctx.font=`800 ${size}px Sarabun,Tahoma,sans-serif`;if(ctx.measureText(text).width<=maxWidth)return size;size-=1}while(size>min);return min}
   function normalized(input){
-    const kind=input.kind==='BOX'?'BOX':'PRODUCT';
-    const pattern=global.TKNProductPattern;
-    if(kind==='BOX')return{kind,title:input.title||input.box_code||'กล่อง',qr:String(input.qr_payload||input.box_code||''),barcode:String(input.box_code||''),meta:input.meta||[input.category_text,input.zone_code&&`โซน ${input.zone_code}`].filter(Boolean).join(' · ')};
-    const barcode=String(input.barcode_value||pattern?.barcodeValue?.(input)||input.product_code||input.barcode||'');
-    return{kind,title:input.label_name||input.name||'สินค้า',qr:String(input.qr_value||pattern?.qrValue?.(input)||(barcode?`TKN-P-${barcode}`:'')),barcode,meta:input.meta||[input.product_type_th,input.brand_name,input.model_name].filter(Boolean).join(' · ')};
+    return{kind:'BOX',title:input.title||input.box_code||'กล่อง',qr:String(input.qr_payload||input.box_code||''),barcode:String(input.box_code||''),meta:input.meta||[input.category_text,input.zone_code&&`โซน ${input.zone_code}`].filter(Boolean).join(' · ')};
   }
   async function renderParts(raw){
+    if(raw.kind!=='BOX'){
+      const label=await global.TKNProductLabel.create(raw);
+      return {item:{kind:'PRODUCT',title:label.model.name,qr:label.model.qr,barcode:label.model.barcode,meta:label.model.costCode},qr:label.qr,bar:label.bar,combined:label.toCanvas(),profile:label.profile};
+    }
     if(document.fonts){await Promise.all([500,600,700,800].map(weight=>document.fonts.load(`${weight} 24px Sarabun`)));await document.fonts.ready;}
     const item=normalized(raw);if(!item.qr||!item.barcode)throw new Error('ไม่พบรหัสสำหรับสร้าง QR Code หรือ Barcode');
     const toCanvas=qrEngine();if(typeof toCanvas!=='function')throw new Error('ระบบสร้าง QR Code ยังไม่พร้อม กรุณารีเฟรชหน้า');
@@ -44,9 +44,11 @@
   async function open(raw){
     currentInput=raw;const sequence=++renderSequence;
     const d=ensureModal(),host=d.querySelector('#tknCodePreview');host.innerHTML='<p>กำลังสร้างตัวอย่าง...</p>';if(!d.open)d.showModal();
+    let printLink=d.querySelector('[data-product-print]');if(!printLink){printLink=document.createElement('a');printLink.dataset.productPrint='';printLink.className='tkn-code-print-link';printLink.textContent='ตั้งค่ากระดาษและพิมพ์ป้ายสินค้า';d.querySelector('.tkn-code-actions').after(printLink);}
+    const productCode=global.TKNProductPattern?.barcodeValue?.(raw)||'';printLink.hidden=raw.kind==='BOX'||!productCode;printLink.href='./print-labels.html?code='+encodeURIComponent(productCode);
     let controls=d.querySelector('[data-tkn-appearance]');if(!controls){controls=document.createElement('div');controls.dataset.tknAppearance='';host.before(controls);global.TKNPrintPlatform.mountAppearance(controls)}
     d.querySelectorAll('[data-code-download]').forEach(b=>b.disabled=true);
-    try{const parts=await renderParts(raw);if(sequence!==renderSequence)return;d.querySelector('#tknCodeTitle').textContent=parts.item.title;host.innerHTML='';host.appendChild(parts.combined);d.querySelector('#tknCodeValue').textContent=`QR: ${parts.item.qr} · Barcode: ${parts.item.barcode} · QR ${parts.profile.qr.toFixed(1)} มม. / Barcode ${parts.profile.barcodeHeight.toFixed(1)} มม.${parts.profile.adjustedToFit?' (ลดให้พอดีป้าย)':''}`;d.querySelectorAll('[data-code-download]').forEach(b=>{b.disabled=false;b.onclick=async()=>{try{const type=b.dataset.codeDownload;const canvas=type==='qr'?parts.qr:type==='barcode'?parts.bar:parts.combined;downloadBlob(await blob(canvas),`${cleanFile(parts.item.title)}-${type}.png`)}catch(error){d.querySelector('#tknCodeValue').textContent=error.message}}})}catch(error){if(sequence===renderSequence)host.innerHTML=`<p class="error">${esc(error.message||error)}</p>`}
+    try{const parts=await renderParts(raw);if(sequence!==renderSequence)return;d.querySelector('#tknCodeTitle').textContent=parts.item.title;host.innerHTML='';host.appendChild(parts.combined);d.querySelector('#tknCodeValue').textContent=`QR: ${parts.item.qr} · Barcode: ${parts.item.barcode} · ป้าย ${parts.profile.width} × ${parts.profile.height} มม.${parts.item.kind==='PRODUCT'&&parts.item.meta?' · ต้นทุนแฝง '+parts.item.meta:''}${parts.profile.adjustedToFit?' (ลดให้พอดีป้าย)':''}`;d.querySelectorAll('[data-code-download]').forEach(b=>{b.disabled=b.dataset.codeDownload==='qr'?!parts.qr:b.dataset.codeDownload==='barcode'?!parts.bar:false;b.onclick=async()=>{try{const type=b.dataset.codeDownload;const canvas=type==='qr'?parts.qr:type==='barcode'?parts.bar:parts.combined;downloadBlob(await blob(canvas),`${cleanFile(parts.item.title)}-${type}.png`)}catch(error){d.querySelector('#tknCodeValue').textContent=error.message}}})}catch(error){if(sequence===renderSequence)host.innerHTML=`<p class="error">${esc(error.message||error)}</p>`}
   }
   const refresh=()=>{if(currentInput&&document.getElementById('tknCodeDownloadDialog')?.open)void open(currentInput)};
   global.addEventListener('tkn-print-settings-change',refresh);

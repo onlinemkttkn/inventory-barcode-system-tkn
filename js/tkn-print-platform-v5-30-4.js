@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION=globalThis.TKN_APP_VERSION||'5.33.2';
+  const VERSION=globalThis.TKN_APP_VERSION||'5.34.0';
   const APPEARANCE_KEY='tkn_print_appearance_v1';
   const APPEARANCE_DEFAULTS=Object.freeze({sizeMode:'auto',qrMm:12,barcodeMm:6,fontPx:8});
   const PRODUCT_KEY='tkn_print_platform_product_v5303';
@@ -62,7 +62,7 @@
     return total>0 && total<=110 ? 'ROLL' : 'SHEET';
   }
   function fitColumns(settings,width){const mode=resolvePrintMode(settings,width),gap=Number(settings.gap||0),margin=Number(settings.pageMargin||0);return Math.max(1,Math.min(8,Number(settings.columns||1),Math.floor(((mode==='ROLL'?110:210)-2*margin+gap)/(width+gap))))}
-  async function capture(element,{scale=null,backgroundColor='#fff'}={}){if(!element)throw new Error('ไม่พบพื้นที่พิมพ์');if(typeof window.html2canvas!=='function')throw new Error('ระบบสร้าง PNG ยังไม่พร้อม');if(document.fonts?.ready){try{await document.fonts.ready}catch{}}return window.html2canvas(element,{scale:scale??((/box/i.test(element.id)?getBoxSettings():getProductSettings()).dpi/96),backgroundColor,useCORS:true,logging:false})}
+  async function capture(element,{scale=null,backgroundColor='#fff'}={}){if(!element)throw new Error('ไม่พบพื้นที่พิมพ์');if(element.querySelector('[data-product-label]'))return window.TKNProductLabel.sheetCanvas(element);if(typeof window.html2canvas!=='function')throw new Error('ระบบสร้าง PNG ยังไม่พร้อม');if(document.fonts?.ready){try{await document.fonts.ready}catch{}}return window.html2canvas(element,{scale:scale??((/box/i.test(element.id)?getBoxSettings():getProductSettings()).dpi/96),backgroundColor,useCORS:true,logging:false})}
   async function downloadPng(element,filename='tkn-label.png'){const canvas=await capture(element);const a=document.createElement('a');a.download=filename;a.href=canvas.toDataURL('image/png');a.click()}
   async function sharePng(element,filename='tkn-label.png'){const canvas=await capture(element);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('สร้างไฟล์ PNG ไม่สำเร็จ');const file=new File([blob],filename,{type:'image/png'});if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:'TKN Print Label'});return}await downloadPng(element,filename)}
   window.TKNPrintPlatform=Object.freeze({VERSION,PRODUCT_DEFAULTS,BOX_DEFAULTS,APPEARANCE_DEFAULTS,getProductSettings,saveProductSettings,getBoxSettings,saveBoxSettings,getAppearanceSettings,saveAppearanceSettings,normalizeAppearance,mountAppearance,onSettingsChange,normalizeProduct,normalizeBox,rowPhysicalWidth,resolvePrintMode,fitColumns,capture,downloadPng,sharePng});

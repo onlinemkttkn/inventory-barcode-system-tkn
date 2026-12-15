@@ -338,8 +338,7 @@ function getProductQrValue(product) {
 }
 
 function getLabelName(product) {
-  if (!el.conciseName.checked) return product.label_name || product.name || '';
-  return PATTERN?.conciseLabel(product, { maxChars: 52, maxLines: 2 }) || product.label_name || product.name || '';
+  return PATTERN.productLabelData(product,{conciseName:el.conciseName.checked}).name;
 }
 
 function syncCodeModeUi() {
@@ -435,6 +434,7 @@ function updatePrintPageStyle() {
 
   const printerMode=el.printerMode?.value||'AUTO';
   const resolvedMode=window.TKNPrintPlatform?.resolvePrintMode?.({preset,printerMode,columns,gap,pageMargin:margin},cfg.labelWidth)||(columns===1?'ROLL':'SHEET');
+  document.body.dataset.productLabelPrintMode=resolvedMode;
   const rollWidth=window.TKNPrintPlatform?.rowPhysicalWidth?.({columns,gap,pageMargin:margin},cfg.labelWidth) || (columns*cfg.labelWidth+Math.max(0,columns-1)*gap+2*margin);
   style.textContent=resolvedMode==='SHEET'||preset.startsWith('a4-')?`@page{size:A4 portrait;margin:${margin}mm}`:`@page{size:${rollWidth}mm ${cfg.labelHeight+2*margin}mm;margin:${margin}mm}`;
 }
@@ -448,44 +448,6 @@ async function waitForPrintReady() {
   await new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   });
-}
-
-function buildQrSvg(model, pixelSize) {
-  if (!model || typeof model.getModuleCount !== "function") {
-    throw new Error("ไม่สามารถสร้าง QR Code สำหรับพิมพ์ได้");
-  }
-
-  const moduleCount = model.getModuleCount();
-  const quietZone = 4;
-  const viewSize = moduleCount + (quietZone * 2);
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", `0 0 ${viewSize} ${viewSize}`);
-  svg.setAttribute("width", String(pixelSize));
-  svg.setAttribute("height", String(pixelSize));
-  svg.setAttribute("shape-rendering", "crispEdges");
-  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-  svg.setAttribute("aria-label", "QR Code");
-
-  const bg = document.createElementNS(ns, "rect");
-  bg.setAttribute("width", String(viewSize));
-  bg.setAttribute("height", String(viewSize));
-  bg.setAttribute("fill", "#fff");
-  svg.appendChild(bg);
-
-  let d = "";
-  for (let row = 0; row < moduleCount; row += 1) {
-    for (let column = 0; column < moduleCount; column += 1) {
-      if (!model.isDark(row, column)) continue;
-      d += `M${column + quietZone} ${row + quietZone}h1v1h-1z`;
-    }
-  }
-
-  const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", d);
-  path.setAttribute("fill", "#000");
-  svg.appendChild(path);
-  return svg;
 }
 
 function validateQueueForCurrentMode() {
@@ -507,125 +469,32 @@ function validateQueueForCurrentMode() {
 }
 
 async function renderLabels(options = {}) {
-  const revision = ++renderRevision;
-  el.printSheet.innerHTML = "";
-  el.printSheet.className = `print-sheet preset-${el.paperPreset.value} code-mode-${el.codeMode.value}`;
+  const revision=++renderRevision;
+  el.printSheet.replaceChildren();
+  el.printSheet.className='print-sheet preset-'+el.paperPreset.value+' code-mode-'+el.codeMode.value;
   updatePrintPageStyle();
-
-  if (!queue.size) {
-    message(el.actionMessage, "กรุณาเพิ่มสินค้าในรายการรอพิมพ์", "error");
-    return false;
-  }
-
-  const invalid = validateQueueForCurrentMode();
-  if (invalid.length) {
-    message(el.actionMessage, invalid.slice(0, 3).join(" | "), "error");
-    return false;
-  }
-
-  const totalLabels = [...queue.values()].reduce((sum, item) => sum + item.copies, 0);
-  if (totalLabels > 500) {
-    message(el.actionMessage, "จำนวนป้ายรวมเกิน 500 ป้าย กรุณาแบ่งพิมพ์เป็นรอบ", "error");
-    return false;
-  }
-
-  for (const { product, copies } of queue.values()) {
-    for (let copy = 0; copy < copies; copy += 1) {
-      el.printSheet.appendChild(createLabel(product));
+  const invalid=validateQueueForCurrentMode(),total=[...queue.values()].reduce((sum,item)=>sum+item.copies,0);
+  if(!total||invalid.length||total>500){message(el.actionMessage,invalid.slice(0,3).join(' | ')||(!total?'กรุณาเพิ่มสินค้าในรายการรอพิมพ์':'จำนวนป้ายรวมเกิน 500 ป้าย กรุณาแบ่งพิมพ์เป็นรอบ'),'error');return false;}
+  try{
+    const fragment=document.createDocumentFragment();
+    for(const {product,copies} of queue.values()){
+      const label=await createLabel(product);if(revision!==renderRevision)return false;
+      for(let i=0;i<copies;i++)fragment.append(window.TKNProductLabel.clone(label));
     }
-  }
-
-  await waitForPrintReady();
-  if (revision !== renderRevision) return false;
-
-  const barcodeErrors = el.printSheet.querySelectorAll(".code-error");
-  if (barcodeErrors.length) {
-    message(el.actionMessage, "พบ Barcode หรือ QR Code ที่สร้างไม่สำเร็จ กรุณาตรวจข้อมูลสินค้า", "error");
-    return false;
-  }
-
-  message(
-    el.actionMessage,
-    options.forPrint
-      ? `เตรียมงานพิมพ์ครบ ${totalLabels} ป้ายแล้ว`
-      : `สร้างตัวอย่างครบ ${totalLabels} ป้ายแล้ว`,
-    "success"
-  );
-  return true;
+    if(revision!==renderRevision)return false;el.printSheet.replaceChildren(fragment);await waitForPrintReady();
+    if(revision!==renderRevision)return false;
+    message(el.actionMessage,(options.forPrint?'เตรียมงานพิมพ์ครบ ':'สร้างตัวอย่างครบ ')+total+' ป้ายแล้ว','success');return true;
+  }catch(error){if(revision===renderRevision){el.printSheet.replaceChildren();message(el.actionMessage,error.message||'สร้างฉลากไม่สำเร็จ','error');}return false;}
 }
 
-function createLabel(product) {
-  const cfg = presetConfig();
-  const label = document.createElement("article");
-  label.className = "product-label tkn-label-product";
-  const codeMode = el.codeMode.value;
-
-  if (codeMode === "qr" || codeMode === "both") {
-    const value = getProductQrValue(product);
-    const holder = document.createElement("div");
-    holder.className = "qr-holder tkn-label-qr-holder";
-    if (!window.TKNQRHealth?.isReady?.() && typeof window.QRCode !== "function") {
-      holder.classList.add("code-error");
-      holder.textContent = window.TKNQRHealth?.errorText?.() || "QR engine unavailable";
-    } else {
-      try {
-        const staging = document.createElement("div");
-        const qr = new QRCode(staging, { text:value, width:cfg.qrBoth, height:cfg.qrBoth, correctLevel:QRCode.CorrectLevel.M });
-        const svg = buildQrSvg(qr?._oQRCode, cfg.qrBoth);
-        svg.classList.add("tkn-label-qr");
-        holder.appendChild(svg);
-      } catch (error) {
-        holder.classList.add("code-error");
-        holder.textContent = "QR error";
-        console.error("QR render failed:", error);
-      }
-    }
-    label.appendChild(holder);
-  }
-
-  if (codeMode === "barcode" || codeMode === "both") {
-    const value = getBarcodeValue(product);
-    const holder = document.createElement("div");
-    holder.className = "barcode-holder tkn-label-barcode-holder";
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.classList.add("tkn-label-barcode");
-    holder.appendChild(svg);
-    try {
-      JsBarcode(svg, value, {
-        format:"CODE128", displayValue:false,
-        width:2, height:cfg.barcodeBothHeight, margin:10,
-        fontSize:Math.max(6,cfg.fontSize-1), background:"#ffffff", lineColor:"#000000",
-      });
-    } catch (error) {
-      holder.classList.add("code-error");
-      holder.textContent = "Barcode error";
-      console.error("Barcode render failed:", error);
-    }
-    label.appendChild(holder);
-  }
-
-  // Render readable text in HTML, outside the SVG's print-resolution scaling.
-  if (el.showProductCode.checked || (el.showBarcodeText.checked && (codeMode === 'barcode' || codeMode === 'both'))) {
-    const code = document.createElement("div");
-    code.className = "label-product-code tkn-label-sku";
-    code.textContent = getCanonicalSku(product);
-    label.appendChild(code);
-  }
-
-  if (el.showName.checked) {
-    const name = document.createElement("div");
-    name.className = "label-name tkn-label-name";
-    name.textContent = getLabelName(product);
-    label.appendChild(name);
-  }
-
-  if (el.showPrice.checked) {
-    const price = document.createElement("div");
-    price.className = "label-price tkn-label-price";
-    price.textContent = new Intl.NumberFormat("th-TH", {style:"currency",currency:"THB",minimumFractionDigits:2}).format(Number(product.selling_price || 0));
-    label.appendChild(price);
-  }
-  return label;
+async function createLabel(product) {
+  const prepared=await window.TKNProductLabel.create(product,{
+    preset:el.paperPreset.value,customWidth:Number(el.customWidth.value),customHeight:Number(el.customHeight.value),
+    dpi:Number(el.printerDpi.value),columns:Number(el.labelColumns.value),gap:Number(el.labelGap.value),pageMargin:Number(el.pageMargin.value),
+    codeMode:el.codeMode.value,conciseName:el.conciseName.checked,showName:el.showName.checked,showPrice:el.showPrice.checked,
+    showProductCode:el.showProductCode.checked,showBarcodeText:el.showBarcodeText.checked
+  });
+  prepared.element.classList.add('product-label');return prepared.element;
 }
 
 el.previewBtn.addEventListener("click", async () => {
@@ -688,11 +557,7 @@ async function renderPrintSheetToBlob() {
   const ready = await renderLabels();
   if (!ready || !el.printSheet.children.length) return null;
 
-  const canvas = await html2canvas(el.printSheet, {
-    backgroundColor: "#ffffff",
-    scale: Number(el.printerDpi?.value||300)/96,
-    useCORS: true
-  });
+  const canvas = await window.TKNPrintPlatform.capture(el.printSheet);
 
   return await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
 }

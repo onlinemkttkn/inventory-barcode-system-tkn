@@ -62,14 +62,15 @@
     return /^[0-9a-f-]{36}$/i.test(value) ? value : null;
   };
   const cloneItem = (item) => JSON.parse(JSON.stringify(item));
-  const codeCost = (value) => `C${Math.round(Number(value || 0) * 100).toString(36).toUpperCase()}`;
-  const compactCost = (value) => PATTERN?.compactCost?.(value) || String(Number(value || 0));
+  const codeCost = (item) => PATTERN.costCode(item.sku) || (item.hasCost && /^[A-Z]$/.test(item.costMaskLetter) ? item.costMaskLetter + PATTERN.compactCost(item.unitCost) : '');
   const randomLetter = () => PATTERN?.randomLetter?.() || String.fromCharCode(65 + Math.floor(Math.random() * 26));
   const skuWithHiddenCost = (item) => {
     const current = String(item?.sku || item?.sourceSku || '').trim();
     if (!item?.hasCost || !current) return current;
-    if (PATTERN?.parseLotSku?.(current)?.hasEmbeddedCost) return current;
-    try { return PATTERN.buildLotSku(current, item.unitCost, item.costMaskLetter || 'X'); }
+    if(item.productId)return current;
+    const parsed=PATTERN.parseLotSku(current);
+    if(parsed.hasEmbeddedCost&&PATTERN.compactCost(parsed.embeddedCost)===PATTERN.compactCost(item.unitCost))return current;
+    try { return PATTERN.buildLotSku(parsed.baseSku, item.unitCost, parsed.costLetter || item.costMaskLetter || 'X'); }
     catch { return current; }
   };
   function ensureLotSku(item) {
@@ -111,6 +112,7 @@
       sku: item.sku || item.sourceSku || '',
       barcode: item.barcode || '',
       name: item.name || 'สินค้าไม่ระบุชื่อ',
+      labelName: item.labelName || item.label_name || '',
       quantity: Math.max(1, numberValue(item.quantity, 1)),
       unitCost: Math.max(0, numberValue(item.unitCost, 0)),
       hasCost: item.hasCost !== undefined ? Boolean(item.hasCost) : Number(item.unitCost || 0) > 0,
@@ -654,7 +656,7 @@
       category_confirmed: Boolean(item.categoryConfirmed),
       quantity: item.quantity,
       unit_cost: item.unitCost,
-      cost_code: item.hasCost ? codeCost(item.unitCost) : '',
+      cost_code: item.hasCost ? codeCost(item) : '',
       status: item.status || 'PENDING',
       box_code: state.box?.items?.some((row) => row.id === item.id) ? state.box.code : null,
     }));
@@ -1115,14 +1117,7 @@
     }
   }
 
-  function labelUnits() {
-    const units = [];
-    for (const item of state.labelQueue) {
-      const quantity = Math.max(1, Math.round(item.quantity));
-      for (let index = 1; index <= quantity; index += 1) units.push({ item, index, quantity });
-    }
-    return units;
-  }
+  function labelUnitCount() { return state.labelQueue.reduce((sum,item)=>sum+Math.max(1,Math.round(item.quantity)),0); }
 
   function renderBox() {
     if(state.box?.workflowStatus==='WAITING_STOCK'){
@@ -1133,6 +1128,7 @@
 
     const box = ensureBox();
     if (!box) {
+      labelRenderRevision++;
       $('boxCode').value = '';
       $('boxContents').innerHTML = '<div class="sp-empty">กรุณาเปิดล็อตก่อน</div>';
       $('labelPreview').innerHTML = '';
@@ -1148,39 +1144,33 @@
 
     $('boxContents').innerHTML = box.items.map((item) => `<article class="sp-item done" data-id="${esc(item.id)}">
       <div class="sp-qty"><b>${item.quantity}</b><small>ชิ้น</small></div>
-      <div class="sp-item-main"><h3>${esc(conciseItemName(item))}</h3><p><b>SKU ${esc(item.sku)}</b> · ต้นทุน ฿${money(item.unitCost)}${item.sellingPrice ? ` · ราคาขาย ฿${money(item.sellingPrice)}` : ''} · ${esc(item.category)} · (${codeCost(item.unitCost)})</p></div>
+      <div class="sp-item-main"><h3>${esc(conciseItemName(item))}</h3><p><b>SKU ${esc(item.sku)}</b> · ต้นทุน ฿${money(item.unitCost)}${item.sellingPrice ? ` · ราคาขาย ฿${money(item.sellingPrice)}` : ''} · ${esc(item.category)} · (${codeCost(item)})</p></div>
       <div class="sp-item-actions"><button type="button" data-remove-box="${esc(item.id)}">นำออกจากกล่อง</button></div>
     </article>`).join('') || '<div class="sp-empty">ยังไม่มีสินค้าในกล่อง</div>';
 
-    const units = labelUnits();
     applyLabelSettings(false);
-    $('labelCount').textContent = String(units.length);
-    const ls=state.labelSettings||DEFAULT_LABEL_SETTINGS,usesQr=ls.codeMode==='qr'||ls.codeMode==='both',usesBarcode=ls.codeMode==='barcode'||ls.codeMode==='both';
-    $('labelPreview').innerHTML=units.map(({item,index,quantity})=>`<article class="sp-label tkn-label-product" data-label="${esc(item.id)}" data-unit="${index}"><div class="sp-label-qr-status" hidden></div>${usesQr?'<canvas class="sp-label-qr tkn-label-qr"></canvas>':''}${usesBarcode?`<div class="tkn-label-barcode-holder"><svg class="sp-label-barcode tkn-label-barcode" aria-label="Barcode ${esc(item.sku)}"></svg>${ls.showBarcodeText?`<small>${esc(ensureLotSku(item))}</small>`:''}</div>`:''}${ls.showProductCode?`<small class="tkn-label-sku">${esc(ensureLotSku(item))}${quantity>1?` · ${index}/${quantity}`:''}</small>`:''}${ls.showName?`<h4 class="tkn-label-name">${esc(conciseItemName(item))}</h4>`:''}${ls.showPrice&&Number(item.sellingPrice||0)>0?`<strong class="tkn-label-price">฿${money(item.sellingPrice)}</strong>`:''}</article>`).join('');
-    setTimeout(() => { void drawLabels(); }, 0);
+    $('labelCount').textContent=String(state.labelQueue.reduce((sum,item)=>sum+Math.max(1,Math.round(item.quantity)),0));
+    void drawLabels();
   }
 
+  let labelRenderRevision=0;
   async function drawLabels() {
-    const ready = await (window.TKNQRHealth?.wait?.(2500)
-      ?? Promise.resolve(Boolean(window.QRCode?.toCanvas || window.TKNQR?.toCanvas)));
-    const toCanvas = window.QRCode?.toCanvas || window.TKNQR?.toCanvas;
-    const elements = [...document.querySelectorAll('[data-label]')];
-    await Promise.all(elements.map(async (element) => {
-      const item = state.labelQueue.find((row) => row.id === element.dataset.label);
-      const canvas = element.querySelector('.sp-label-qr');
-      const barcodeSvg = element.querySelector('.sp-label-barcode');
-      const status = element.querySelector('.sp-label-qr-status');
-      if (!item) return;
-      try {
-        const dpi=Math.max(203,Number(state.labelSettings?.dpi)||300),pixelSize=Math.min(2048,Math.max(96,Math.round((Number(state.labelSettings?.qr||20)/25.4)*dpi)));ensureLotSku(item);
-        if(canvas){if(!ready||typeof toCanvas!=='function')throw new Error('ระบบ QR ยังไม่พร้อม');await toCanvas(canvas,PATTERN?.qrValue?.(item.sku)||`TKN-P-${item.sku}`,{width:pixelSize,margin:4,errorCorrectionLevel:'M'});}
-        if(barcodeSvg){if(typeof window.JsBarcode!=='function')throw new Error('ระบบ Barcode ยังไม่พร้อม');const barcodeValue=PATTERN?.barcodeValue?.(item.sku)||String(item.sku||'').trim();if(!barcodeValue)throw new Error('สินค้าไม่มี Barcode หรือ SKU');const barWidth=2;window.JsBarcode(barcodeSvg,barcodeValue,{format:'CODE128',displayValue:false,margin:10,width:barWidth,height:Math.max(18,Number(state.labelSettings?.barcodePx||window.TKNLabelLayout?.mmToPx?.(state.labelSettings?.barcodeHeight||6,state.labelSettings?.dpi||300)||34)),background:'#fff',lineColor:'#000'});}
-        if (status) { status.textContent = ''; status.hidden = true; }
-      } catch (error) {
-        console.warn('สร้าง QR สินค้าไม่สำเร็จ:', error);
-        if (status) { status.textContent = `QR ไม่สำเร็จ: ${error.message || 'ลองใหม่'}`; status.className = 'sp-label-qr-status is-error'; status.hidden = false; }
+    const revision=++labelRenderRevision,host=$('labelPreview');
+    host.replaceChildren();
+    try{
+      const total=state.labelQueue.reduce((sum,item)=>sum+Math.max(1,Math.round(item.quantity)),0);
+      if(total>500)throw new Error('จำนวนป้ายรวมเกิน 500 ป้าย กรุณาแบ่งพิมพ์เป็นรอบ');
+      const fragment=document.createDocumentFragment();
+      for(const item of state.labelQueue){
+        const prepared=await window.TKNProductLabel.create({product_code:ensureLotSku(item),name:item.name,label_name:item.labelName,
+          product_type_th:item.subCategory,brand_name:item.brand,model_name:item.model,selling_price:item.sellingPrice,cost_price:item.unitCost},state.labelSettings);
+        if(revision!==labelRenderRevision)return false;
+        for(let index=1;index<=Math.max(1,Math.round(item.quantity));index++){
+          const label=window.TKNProductLabel.clone(prepared.element);label.classList.add('sp-label');label.dataset.label=item.id;label.dataset.unit=String(index);fragment.append(label);
+        }
       }
-    }));
+      if(revision!==labelRenderRevision)return false;host.replaceChildren(fragment);return host.children.length>0;
+    }catch(error){if(revision===labelRenderRevision){host.replaceChildren();const notice=document.createElement('p');notice.className='sp-label-error is-error';notice.textContent=error.message||'สร้างฉลากไม่สำเร็จ';host.append(notice);message(notice.textContent,'error');}return false;}
   }
 
   function labelProfile(preset, customWidth, customHeight) {
@@ -1316,7 +1306,7 @@
         p_product_type_th:item.subCategory||item.category||null,
         p_model_name:item.model||null,
         p_lot_code:item.lotCode||state.lot?.id||null,
-        p_lot_cost_letter:item.costLetter||null,
+        p_lot_cost_letter:PATTERN.parseLotSku(item.sku).costLetter||item.costMaskLetter||null,
       });
       if(productResult.error) throw productResult.error;
       item.productId=productResult.data?.id||null;
@@ -1805,7 +1795,7 @@
       let count = 0;
       for (const item of readyItems) if (await queueItem(item)) count += 1;
       render();
-      message(`เพิ่มรายการผ่านการตรวจ ${count}/${readyItems.length} รายการ · ${labelUnits().length} ฉลาก`, count === readyItems.length ? 'success' : 'error');
+      message(`เพิ่มรายการผ่านการตรวจ ${count}/${readyItems.length} รายการ · ${labelUnitCount()} ฉลาก`, count === readyItems.length ? 'success' : 'error');
     });
 
     $('newBoxBtn').addEventListener('click', () => {
@@ -1824,7 +1814,7 @@
       renderBox();
       await drawLabels();
       const missing = state.items.length - readyItems.length;
-      message(`สร้าง/อัปเดต QR แล้ว ${labelUnits().length} ดวง${missing ? ` · ยังไม่พร้อม ${missing} รายการ` : ''}`, missing ? 'info' : 'success');
+      message(`สร้าง/อัปเดต QR แล้ว ${labelUnitCount()} ดวง${missing ? ` · ยังไม่พร้อม ${missing} รายการ` : ''}`, missing ? 'info' : 'success');
     });
     $('labelSizePreset').addEventListener('change', (event) => {
       document.querySelectorAll('.sp-custom-label-size').forEach((field) => { field.hidden = event.target.value !== 'CUSTOM'; });
@@ -1843,7 +1833,7 @@
       applyLabelSettings(true);
       message('บันทึกขนาดฉลากและปรับตัวอย่างแล้ว', 'success');
     });
-    $('printLabelsBtn').addEventListener('click',async()=>{if(!state.labelQueue.length)return message('คิวฉลากว่าง','error');applyLabelSettings(false);await drawLabels();window.print();});$('downloadLabelsPngBtn')?.addEventListener('click',async()=>{try{applyLabelSettings(false);await drawLabels();await window.TKNPrintPlatform.downloadPng($('labelPreview'),'tkn-sort-pack-labels.png')}catch(error){message(error.message||'สร้าง PNG ไม่สำเร็จ','error')}});$('shareLabelsPngBtn')?.addEventListener('click',async()=>{try{applyLabelSettings(false);await drawLabels();await window.TKNPrintPlatform.sharePng($('labelPreview'),'tkn-sort-pack-labels.png')}catch(error){message(error.message||'แชร์ PNG ไม่สำเร็จ','error')}});
+    $('printLabelsBtn').addEventListener('click',async()=>{if(!state.labelQueue.length)return message('คิวฉลากว่าง','error');applyLabelSettings(false);if(await drawLabels())window.print();});$('downloadLabelsPngBtn')?.addEventListener('click',async()=>{try{applyLabelSettings(false);if(!await drawLabels())return;await window.TKNPrintPlatform.downloadPng($('labelPreview'),'tkn-sort-pack-labels.png')}catch(error){message(error.message||'สร้าง PNG ไม่สำเร็จ','error')}});$('shareLabelsPngBtn')?.addEventListener('click',async()=>{try{applyLabelSettings(false);if(!await drawLabels())return;await window.TKNPrintPlatform.sharePng($('labelPreview'),'tkn-sort-pack-labels.png')}catch(error){message(error.message||'แชร์ PNG ไม่สำเร็จ','error')}});
     $('clearLabelQueueBtn').addEventListener('click', () => {
       if (!confirm('ล้างคิวฉลากทั้งหมด? สินค้าที่อยู่ในกล่องร่างจะยังคงอยู่')) return;
       state.labelQueue = [];

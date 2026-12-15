@@ -37,9 +37,15 @@
   function compactCost(value) {
     const amount = Number(value || 0);
     if (!Number.isFinite(amount) || amount < 0) return '0';
-    return Number.isInteger(amount)
-      ? String(amount)
-      : amount.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    // Round decimal input like PostgreSQL numeric, including 1.005 -> 1.01.
+    const [mantissa, exponent='0'] = String(amount).toLowerCase().split('e');
+    const fraction = mantissa.split('.')[1]?.length || 0;
+    const digits = BigInt(mantissa.replace('.', ''));
+    const shift = Number(exponent) - fraction + 2;
+    const scale = 10n ** BigInt(Math.abs(shift));
+    const cents = shift >= 0 ? digits * scale : (digits + scale / 2n) / scale;
+    const text = (cents / 100n).toString() + '.' + (cents % 100n).toString().padStart(2, '0');
+    return text.replace(/0+$/, '').replace(/\.$/, '');
   }
 
   function randomLetter() {
@@ -67,6 +73,7 @@
       sku: normalized,
       baseSku: match ? normalized.slice(0, -match[0].length) : normalized,
       costLetter: match ? match[1].toUpperCase() : '',
+      costCode: match ? match[1].toUpperCase() + match[2] : '',
       embeddedCost: match ? Number(match[2]) : null,
       collisionToken: match?.[3] || '',
       hasEmbeddedCost: Boolean(match)
@@ -116,6 +123,22 @@
     return typeof productOrSku === 'object'
       ? resolveLotSku(productOrSku)
       : normalizeSku(productOrSku);
+  }
+
+  function costCode(product) {
+    return parseLotSku(barcodeValue(product)).costCode;
+  }
+
+  function productLabelData(product={}, settings={}) {
+    const sku = barcodeValue(product);
+    if (!sku) throw new Error('สินค้าไม่มีรหัสล็อตสำหรับสร้างฉลาก');
+    const custom = cleanText(product.label_name || '');
+    const name = custom || (settings.conciseName === false
+      ? cleanText(product.name || product.product_name || sku)
+      : conciseLabel(product, {maxChars:52,maxLines:2}));
+    const price = Number(product.selling_price ?? product.sellingPrice ?? 0);
+    return {sku, qr:qrValue(sku), barcode:sku, costCode:costCode(sku),
+      name, price:Number.isFinite(price)&&price>=0?price:0};
   }
 
   function qrValue(productOrSku) {
@@ -299,6 +322,8 @@
     canonicalSku: resolveLotSku,
     qrValue,
     barcodeValue,
+    costCode,
+    productLabelData,
     extractScanValue,
     scanCandidates,
     parseScan,
