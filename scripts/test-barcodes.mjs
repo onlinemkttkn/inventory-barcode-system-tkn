@@ -25,6 +25,7 @@ for(const product of cases){
  assert.equal(packingContext.ensureLotSku({sku,productId:'existing-product',hasCost:true,unitCost:999,costMaskLetter:'X'}),sku);
  assert.equal(pattern.barcodeValue({...product,cost_price:999}),sku,'Changing cost must not regenerate a persisted identity');
 }
+assert.equal(packingContext.ensureLotSku({sku:'DRAFT-A50',hasCost:true,unitCost:1.005,costMaskLetter:'B'}),'DRAFT-A1.01');
 assert.equal(pattern.parseScan('TKN-B-IT-A01').kind,'BOX');
 console.log('PASS shared product, label and packing identities preserve leading zeroes, case and persisted lot codes');
 fs.mkdirSync('test-results',{recursive:true});
@@ -42,7 +43,7 @@ try{
  const appBase=(process.env.BARCODE_TEST_URL||`http://127.0.0.1:${server.address().port}`).replace(/\/$/,'');
  await page.goto(appBase+'/offline.html');
  await page.setContent(`<head><link rel="stylesheet" href="${appBase}/css/global-font.css"></head><body><h1>Barcode audit</h1><main id="samples"></main></body>`);
- for(const file of ['js/tkn-product-pattern-v5-25-1.js','js/vendor/tkn-qrcode-local-v5.16.4.js',barcodeScript,decoderScript,'js/tkn-unified-label-layout-v5-30-4.js','js/tkn-print-platform-v5-30-4.js','js/tkn-code-download-v5-31-30.js']){
+ for(const file of ['js/tkn-product-pattern-v5-25-1.js','js/vendor/tkn-qrcode-local-v5.16.4.js',barcodeScript,decoderScript,'js/tkn-unified-label-layout-v5-30-4.js','js/tkn-print-platform-v5-30-4.js','js/tkn-product-label.js','js/tkn-code-download-v5-31-30.js']){
   if(process.env.BARCODE_TEST_URL&&file.startsWith('js/')){
    const response=await fetch(appBase+'/'+file+'?audit=20261213');if(!response.ok)throw new Error(file+' HTTP '+response.status);
    await page.addScriptTag({content:await response.text()});
@@ -57,6 +58,7 @@ try{
   for(const product of products){
    await TKNCodeDownload.openProduct({...product,name:product.product_code});
    const combined=document.querySelector('#tknCodePreview canvas');
+   if(!combined)throw new Error(product.product_code+': '+document.querySelector('#tknCodePreview').textContent);
    const qr=crop(combined,...JSON.parse(combined.dataset.qrBounds)),barcode=crop(combined,...JSON.parse(combined.dataset.barcodeBounds));
    let qrValue,barcodeValue;
    try{qrValue=(await qrReader.decodeFromCanvas(qr)).getText();}catch(e){qrValue='DECODE_FAILED:'+e.constructor.name;}
