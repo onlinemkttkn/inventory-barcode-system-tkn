@@ -22,6 +22,7 @@ try{
  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'onlinetkn.mkt@gmail.com',now())",[owner]);await db.exec(fs.readFileSync('supabase/bootstrap-owner.sql','utf8'));
  const branch=await value("select id from public.branches where code='BR001'"),category=await value('select id from public.categories limit 1'),unit=await value('select id from public.units limit 1'),products=[];
  for(const [n,price] of [20,20,150].entries()){const id=await value('insert into public.products(product_code,barcode,name,category_id,unit_id,cost_price,selling_price,is_active) values($1,$1,$2,$3,$4,5,$5,true) returning id',['EVENT-BROWSER-'+n,['สินค้าเล็ก A','สินค้าเล็ก B','สินค้าพรีเมี่ยม'][n],category,unit,price]);products.push({id,price});await db.query('insert into public.branch_inventory(branch_id,product_id,quantity) values($1,$2,100)',[branch,id]);}
+ const notAllocated=await value("insert into public.products(product_code,barcode,name,category_id,unit_id,cost_price,selling_price,is_active) values('EVENT-BROWSER-OUTSIDE','EVENT-BROWSER-OUTSIDE','สินค้าคลังที่ไม่ได้เบิก',$1,$2,5,20,true) returning id",[category,unit]);await db.query('insert into public.branch_inventory(branch_id,product_id,quantity) values($1,$2,100)',[branch,notAllocated]);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);await db.exec('set role authenticated');
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  browser=await chromium.launch({headless:true});
@@ -55,8 +56,14 @@ try{
  const other=await workstation(390),third=await workstation(320),stations=[first,other,third];
  for(let n=0;n<3;n++){const {page:p}=stations[n];await p.locator('#eventSelect').selectOption(events[n]);await p.locator('#prepare:visible').waitFor();await p.locator('#prepare').click();await p.locator('#salesArea:visible').waitFor();await p.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));});}
  console.log('PASS three events prepared on three isolated devices with independent allocated stock');
+ for(const {page:p} of stations){assert.equal(await p.locator('body').evaluate(b=>b.classList.contains('event-selling')),true);assert.equal(await p.locator('#eventCards').isVisible(),false);assert.equal(await p.locator('#terminalTools').isVisible(),false);assert.match(await p.locator('#sellScope').textContent(),/ตัดเฉพาะสต็อกที่เบิกมางานนี้/);}
+ for(const p of products)assert.equal(Number(await value('select quantity from public.branch_inventory where branch_id=$1 and product_id=$2',[branch,p.id])),70);
  for(const {context,page:p} of stations){await context.setOffline(true);await p.reload();await p.locator('#salesArea:visible').waitFor();assert.equal(await p.evaluate(()=>navigator.onLine),false);}
  console.log('PASS offline reload including local SDK, catalog, Thai fonts and event page');
+ await page.locator('#scanCode').fill('EVENT-BROWSER-OUTSIDE');await page.locator('#scanForm button').click();await page.waitForFunction(()=>document.getElementById('message').textContent.includes('ไม่ได้เบิกมาในงานนี้'));assert.equal(await page.locator('#total').textContent(),'฿0.00');
+ const blocked=await page.evaluate(async id=>{const api=window.TKNEventPOS;try{await api.store.add(api.selected(),id,1);return false;}catch{return true;}},notAllocated);assert.equal(blocked,true);
+ const over=await page.evaluate(async id=>{const api=window.TKNEventPOS;try{await api.store.add(api.selected(),id,11);return false;}catch{return true;}},products[0].id);assert.equal(over,true);
+ console.log('PASS ready POS hides setup controls and rejects unallocated products and excess event quantities offline');
  await page.locator('[data-price="2000"]').click();await page.locator('#productDialog:visible').waitFor();await page.locator(`[data-choice="${products[0].id}"]`).click();await page.locator(`[data-qty="${products[0].id}"][data-delta="1"]`).click();await page.locator('[data-price="15000"]').click();await page.waitForFunction(()=>document.getElementById('total').textContent==='฿190.00');await page.locator('[data-cash="500"]').click();assert.equal(await page.locator('#change').textContent(),'฿310.00');
  await page.locator('#pay').click();await page.waitForFunction(()=>window.__printJobs?.length===1);await page.waitForFunction(()=>!document.getElementById('receiptDialog').open);assert.equal((await page.evaluate(()=>window.__printJobs[0].data)).length>2000,true);
  assert.equal(await page.evaluate(async()=>Object.values((await window.TKNEventPOS.store.get(window.TKNEventPOS.selected())).stock).reduce((a,b)=>a+b,0)),27);
@@ -68,19 +75,23 @@ try{
  await page.reload();await page.locator('#salesArea:visible').waitFor();assert.equal(await page.locator('#billHistory [data-bill]').count(),1);
  const backup=await page.evaluate(()=>window.TKNEventPOS.store.backup(localStorage.getItem('sb-event-test-auth-token')?JSON.parse(localStorage.getItem('sb-event-test-auth-token')).user.id:''));assert.ok(!JSON.stringify(backup).includes('secret'));await page.evaluate(async backup=>{const api=window.TKNEventPOS;await api.store.restore(backup,backup.owner_id);},backup);assert.equal(await page.locator('#billHistory [data-bill]').count(),1);
  console.log('PASS atomic concurrent checkout, browser restart persistence and duplicate backup restore');
+ for(const station of stations)await station.page.locator('#manageMode').click();
  loseResponse=true;for(const station of stations)await station.context.setOffline(false);
  await page.waitForFunction(()=>document.getElementById('network').textContent.includes('ออนไลน์'));
  await page.locator('#sync').click();await page.waitForFunction(()=>document.getElementById('stats').textContent.includes('บิลที่รอส่ง0'));
   for(const station of [other,third]){await station.page.locator('#sync').click();await station.page.waitForFunction(async()=>{const api=window.TKNEventPOS;return !(await api.store.bills(api.selected())).some(b=>b.status!=='SYNCED');});}
  const report=await value('select public.event_catalog_v1()');assert.equal(report.events.reduce((n,e)=>n+Number(e.bill_count),0),3);assert.equal(report.events.reduce((n,e)=>n+Number(e.sales_total),0),490);
+ for(const p of products)assert.equal(Number(await value('select quantity from public.branch_inventory where branch_id=$1 and product_id=$2',[branch,p.id])),70,'Syncing event bills must not deduct the source warehouse again');
+ assert.equal(Number(await value('select quantity from public.branch_inventory where branch_id=$1 and product_id=$2',[branch,notAllocated])),100);
  console.log('PASS reconnection, lost sync response, idempotent retry and correct consolidated sales');
  page.on('dialog',d=>d.accept());await page.locator('#finish').click();await page.locator('#countPanel:visible').waitFor();await page.locator('#closeEvent').click();await page.waitForFunction(()=>document.getElementById('eventStatus').textContent.includes('ปิดงานแล้ว'));assert.equal(await page.locator('#salesArea').isVisible(),false);
  assert.equal(Number(await value('select quantity from public.branch_inventory where branch_id=$1 and product_id=$2',[branch,products[0].id])),78);
  assert.equal((await value('select public.event_snapshot_v1($1)',[events[1]])).event.status,'OPEN');
  console.log('PASS freeze, full sync, counted returns and closing one event without closing the other two');
  fs.mkdirSync('test-results/event-pos',{recursive:true});
+ await third.page.locator('#sellMode').click();
  for(const width of [320,390,768,1280]){await third.page.setViewportSize({width,height:844});await third.page.locator('#refresh').click();await third.page.locator('#refresh:not([disabled])').waitFor();await third.page.locator('#salesArea:visible').waitFor();await third.page.locator('.price-button').first().waitFor();assert.ok(await third.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow '+width);await third.page.evaluate(()=>document.fonts.ready);await third.page.screenshot({path:`test-results/event-pos/layout-${width}.png`,fullPage:true});}
- assert.deepEqual(errors,[]);fs.writeFileSync('test-results/event-pos/results.json',JSON.stringify({status:'passed',events:3,devices:3,offlineReload:true,mixedPrices:true,atomicCheckout:true,lostSyncResponse:true,receiptRaster:true,realPrinterTested:false,widths:[320,390,768,1280],rpcCalls:rpcCalls.length},null,2));
+ assert.deepEqual(errors,[]);fs.writeFileSync('test-results/event-pos/results.json',JSON.stringify({status:'passed',events:3,devices:3,readyPOS:true,allocatedStockOnly:true,unallocatedProductsBlocked:true,sourceWarehouseUnchangedAfterSales:true,offlineReload:true,mixedPrices:true,atomicCheckout:true,lostSyncResponse:true,receiptRaster:true,realPrinterTested:false,widths:[320,390,768,1280],rpcCalls:rpcCalls.length},null,2));
  console.log('PASS mobile layouts at 320/390/768 and desktop 1280; no browser errors; physical printing mocked');
 }catch(error){console.error(error);for(const c of browser?.contexts()||[])for(const p of c.pages()){console.error(await p.locator('#message').textContent().catch(()=>''));console.error(await p.locator('#eventStatus').textContent().catch(()=>''));}console.error(errors);process.exitCode=1;}
 finally{await browser?.close();if(server.listening)await new Promise(r=>server.close(r));await db.close();}

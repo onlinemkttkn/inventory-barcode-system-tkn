@@ -9,6 +9,8 @@ export async function runEventDatabaseChecks(db,{owner}){
   const branch=await value("select id from public.branches where code='BR001'"),category=await value('select id from public.categories limit 1'),unit=await value('select id from public.units limit 1');
   const products=[];for(let n=0;n<2;n++)products.push(await value('insert into public.products(product_code,barcode,name,category_id,unit_id,cost_price,selling_price,is_active) values($1,$1,$1,$2,$3,5,20,true) returning id',['EVENT-TEST-'+n,category,unit]));
   for(const p of products)await db.query('insert into public.branch_inventory(branch_id,product_id,quantity) values($1,$2,100)',[branch,p]);
+  const notAllocated=await value("insert into public.products(product_code,barcode,name,category_id,unit_id,cost_price,selling_price,is_active) values('EVENT-NOT-ALLOCATED','EVENT-NOT-ALLOCATED','สินค้าในคลังที่ไม่ได้เบิก',$1,$2,5,20,true) returning id",[category,unit]);
+  await db.query('insert into public.branch_inventory(branch_id,product_id,quantity) values($1,$2,100)',[branch,notAllocated]);
   await db.exec('set role authenticated');
   const events=[],devices=[],secret='a'.repeat(64),stamp=new Date().toISOString();
   const snapshot=id=>value('select public.event_snapshot_v1($1)',[id]);
@@ -29,6 +31,12 @@ export async function runEventDatabaseChecks(db,{owner}){
   await rejects(()=>sync(0,bill,'b'.repeat(64)),/EVENT_DEVICE_ACCESS_DENIED/);
   const synced=await sync();assert.ok(synced.sale_id);assert.deepEqual(await sync(),synced);
   const first=await snapshot(events[0].id);assert.equal(Number(first.items.find(p=>p.product_id===products[0]).remaining),8);assert.equal(Number(first.summary.total),60);
+  for(const p of products)assert.equal(Number(await value('select quantity from public.branch_inventory where branch_id=$1 and product_id=$2',[branch,p])),70,'Selling and retrying must leave the source warehouse unchanged after allocation');
+  const invalid={...bill,id:randomUUID(),sequence:2,receipt_no:events[0].code+'-000002',total:20,received:200,items:[{product_id:notAllocated,quantity:1,unit_price:20}]};
+  await rejects(()=>sync(0,invalid),/INVALID_EVENT_SALE_LINE/);
+  await rejects(()=>sync(0,{...invalid,id:randomUUID(),total:180,items:[{product_id:products[0],quantity:9,unit_price:20}]}),/คงเหลือไม่พอ|INSUFFICIENT/);
+  assert.equal(Number(await value('select quantity from public.branch_inventory where branch_id=$1 and product_id=$2',[branch,notAllocated])),100,'Unallocated stock must never be consumed');
+  assert.equal(Number((await snapshot(events[0].id)).items.find(p=>p.product_id===products[0]).remaining),8,'Overselling must roll back the whole bill');
   for(const e of events.slice(1))assert.equal(Number((await snapshot(e.id)).items[0].remaining),10);
   await rejects(()=>sync(1),/EVENT_BILL_CONFLICT/);
   await rejects(()=>sync(0,{...bill,total:80}),/EVENT_BILL_CONFLICT/);
