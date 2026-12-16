@@ -22,8 +22,8 @@ async function reachable(locator){
  return locator.evaluate(node=>{const r=node.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.width>0&&r.height>0&&(hit===node||node.contains(hit));});
 }
 try{
- for(const width of [320,390,768]){
-  const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,locale:'th-TH',timezoneId:'Asia/Bangkok',serviceWorkers:'block'});
+ for(const width of [320,390,768,1025,1100,1200,1280,1920]){
+  const context=await browser.newContext({viewport:{width,height:844},isMobile:width<=1024,hasTouch:width<=1024,locale:'th-TH',timezoneId:'Asia/Bangkok',serviceWorkers:'block'});
   await context.addInitScript(session=>localStorage.setItem('sb-inventory-test-auth-token',JSON.stringify(session)),session);
   await context.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());let data=[];
@@ -44,6 +44,22 @@ try{
   });
   await context.routeWebSocket(/inventory-test\.supabase\.co/,socket=>socket.close());
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
+  if(width>1024){
+   for(const route of ['stock-intake.html','stock-promotions.html','system-settings.html','universal-import.html','sort-pack-qr.html']){
+    await page.goto(base+'/'+route);await page.locator('.tkn-desktop-sidebar').waitFor();await page.evaluate(()=>document.fonts.ready);
+    const bounds=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert.ok(bounds.scroll<=bounds.width+1,route+' '+width+' '+JSON.stringify(bounds));
+    const clipped=await page.evaluate(()=>[...document.querySelectorAll('main input,main select,main button')].filter(node=>{if(!node.checkVisibility()||getComputedStyle(node).visibility==='hidden')return false;for(let p=node.parentElement;p&&p!==document.body;p=p.parentElement)if(['auto','scroll'].includes(getComputedStyle(p).overflowX)&&p.scrollWidth>p.clientWidth+1)return false;const r=node.getBoundingClientRect();return r.width>0&&(r.left<0||r.right>innerWidth+1);}).map(n=>n.id||n.className));assert.deepEqual(clipped,[],route+' controls fit '+width);
+   }
+   const sidebar=await page.locator('.tkn-desktop-sidebar').boundingBox(),rail=await page.locator('.sp-actionbar').boundingBox();assert.ok(rail.x>=sidebar.x+sidebar.width-1,'packing footer clears desktop sidebar '+width);
+   assert.equal(await reachable(page.locator('#nextStepBtn')),true,'desktop next action reachable');
+   await page.evaluate(()=>{const spacer=document.createElement('section');spacer.style.cssText='min-height:1300px;display:flex;align-items:flex-end';const button=document.createElement('button');button.id='layoutEndControl';button.textContent='ปุ่มท้ายหน้า';spacer.append(button);document.querySelector('.sp-actionbar').before(spacer);});
+   for(const longHint of [false,true]){
+    if(longHint)await page.locator('#actionHint').evaluate(n=>n.textContent='ตรวจสอบรายการสินค้าและจำนวนให้ครบก่อนดำเนินการขั้นตอนถัดไป '.repeat(5));
+    await page.waitForTimeout(150);await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+    const button=await page.locator('#layoutEndControl').boundingBox(),footer=await page.locator('.sp-actionbar').boundingBox();assert.ok(button.y+button.height<=footer.y-10,'end-of-page control clears resized footer '+width+' '+longHint);
+   }
+   await page.screenshot({path:'test-results/mobile-layouts/'+width+'-packing-footer.png'});results.push({width,desktopSidebar:true,footerReserve:true,desktopForms:true});await context.close();console.log('PASS desktop sidebar, footer and form layouts '+width);continue;
+  }
   await page.goto(base+'/stock-intake.html');await page.locator('#queueSearch').waitFor();
   for(const id of ['refreshQueueBtn','queueSearch','queueSearchBtn','branchSelect','intakeNote','receiveBtn']){
    const rect=await page.locator('#'+id).boundingBox();assert.ok(rect&&rect.x>=0&&rect.x+rect.width<=width+1,id+' fits '+width);
@@ -74,8 +90,10 @@ try{
   await page.goto(base+'/stock-promotions.html');await page.locator('.tkn-mobile-topbar').waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150);
   const brand=await page.locator('.tkn-mobile-brand img').boundingBox();assert.ok(brand&&brand.y>=0,'mobile logo stays in viewport');
   await page.goto(base+'/sort-pack-qr.html');await page.locator('#nextStepBtn').waitFor();
+  await page.waitForFunction(()=>document.querySelector('.sp-actionbar').getBoundingClientRect().bottom<=document.querySelector('.tkn-mobile-dock').getBoundingClientRect().top+1);
   assert.equal(await reachable(page.locator('#nextStepBtn')),true,'packing action above dock '+width);
   const next=await page.locator('#nextStepBtn').boundingBox();assert.ok(next.height>=44&&next.width>=44);
+  if(width===390){await page.locator('#trackingInput').focus();await page.setViewportSize({width,height:500});await page.waitForFunction(()=>document.body.classList.contains('tkn-keyboard-open'));assert.equal(await page.locator('.sp-actionbar').isVisible(),false);await page.locator('#trackingInput').blur();await page.setViewportSize({width,height:844});await page.locator('.sp-actionbar').waitFor();}
 
   await page.goto(base+'/dashboard.html');await page.waitForFunction(()=>document.querySelector('#totalStockQuantity')?.dataset.liveNumberValue==='38');
   assert.equal(await page.locator('.dashboard-date-range-inline').isVisible(),false);

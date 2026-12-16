@@ -8,3 +8,4 @@
 tr.is-sold-out{opacity:.72;background:#fffafa}
 tr.is-sold-out .product-name strong{color:#7f1d1d}
 tr.is-sold-out input[type="checkbox"]{cursor:not-allowed}
+@media screen and (min-width:1025px){.promo-shell .filter-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}

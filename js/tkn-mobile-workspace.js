@@ -39,7 +39,19 @@
  let initialWidth=innerWidth,baseline=innerHeight;
  function viewport(){const view=visualViewport,height=view?.height||innerHeight,editing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');if(Math.abs(innerWidth-initialWidth)>60){initialWidth=innerWidth;baseline=innerHeight;}if(!editing)baseline=Math.max(baseline,innerHeight);body.classList.toggle('tkn-keyboard-open',mobile.matches&&editing&&baseline-height>120);document.documentElement.style.setProperty('--tkn-viewport-h',height+'px');}
  visualViewport?.addEventListener('resize',viewport);window.addEventListener('resize',viewport);document.addEventListener('focusin',viewport);document.addEventListener('focusout',()=>setTimeout(viewport,80));viewport();
- const modalState=schedule(()=>{const active=[...document.querySelectorAll('dialog[open],.shift-lock-screen:not([hidden]),[role=dialog][aria-modal=true]')].some(node=>{const r=node.getBoundingClientRect(),s=getComputedStyle(node);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';});if(body.classList.contains('tkn-modal-active')!==active)body.classList.toggle('tkn-modal-active',active);});
+ let measuredDock=null,measuredFooter=null,dockObserver=null,footerObserver=null,lastDockHeight=0;
+ function updateLayoutSpace(){
+  const dock=document.querySelector('.tkn-mobile-dock'),footer=document.querySelector('.sp-actionbar');
+  if(dock!==measuredDock){dockObserver?.disconnect();measuredDock=dock;if(dock&&typeof ResizeObserver==='function'){dockObserver=new ResizeObserver(()=>modalState());dockObserver.observe(dock);}}
+  if(footer!==measuredFooter){footerObserver?.disconnect();measuredFooter=footer;if(footer&&typeof ResizeObserver==='function'){footerObserver=new ResizeObserver(()=>modalState());footerObserver.observe(footer);}}
+  const root=document.documentElement;
+  const actualDockHeight=mobile.matches&&dock?dock.getBoundingClientRect().height:0;if(actualDockHeight>0)lastDockHeight=actualDockHeight;
+  const dockHeight=mobile.matches?(actualDockHeight||lastDockHeight||66):0;
+  const dockValue=dockHeight+'px';if(root.style.getPropertyValue('--tkn-mobile-dock-offset')!==dockValue)root.style.setProperty('--tkn-mobile-dock-offset',dockValue);
+  if(footer){const rect=footer.getBoundingClientRect(),bodyPadding=parseFloat(getComputedStyle(body).paddingBottom)||0;const space=Math.max(20,Math.ceil(rect.height+(rect.height?Math.max(0,innerHeight-rect.bottom):0)+20-bodyPadding))+'px';if(root.style.getPropertyValue('--tkn-sort-action-space')!==space)root.style.setProperty('--tkn-sort-action-space',space);}
+ }
+ const modalState=schedule(()=>{const active=[...document.querySelectorAll('dialog[open],.shift-lock-screen:not([hidden]),[role=dialog][aria-modal=true]')].some(node=>{const r=node.getBoundingClientRect(),s=getComputedStyle(node);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';});if(body.classList.contains('tkn-modal-active')!==active)body.classList.toggle('tkn-modal-active',active);updateLayoutSpace();});
+ window.addEventListener('resize',modalState);visualViewport?.addEventListener('resize',modalState);
  new MutationObserver(modalState).observe(body,{attributes:true,subtree:true,attributeFilter:['open','hidden','class','style'],childList:true});modalState();
  if(pageType==='pos')initPos();if(pageType==='promotions')initPromotions();if(pageType==='stock')initStock();if(pageType==='dashboard')initDashboard();
 })();
