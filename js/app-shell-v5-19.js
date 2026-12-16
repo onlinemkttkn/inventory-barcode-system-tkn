@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.34.1';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.34.2';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {

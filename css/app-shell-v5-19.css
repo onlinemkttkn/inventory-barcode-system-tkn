@@ -103,6 +103,7 @@ body.tkn-unified-shell{transition:padding .18s ease}
   box-shadow:10px 0 34px rgba(23,12,14,.15);
 }
 body.tkn-shell-ready:not(.tkn-print-page){padding-left:var(--tkn-shell-sidebar-w)!important}
+body.tkn-unified-shell{margin:0!important;box-sizing:border-box;min-width:0}
 
 .tkn-shell-brand{
   display:flex;

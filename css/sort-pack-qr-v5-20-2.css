@@ -382,6 +382,15 @@ body[data-label-show-name="false"] .sp-label h4{display:none}
 .sp-actionbar > div { display: flex; align-items: center; gap: 12px; }
 .sp-actionbar button { min-width: 130px; }
 .sp-actionbar span { color: #ddd; }
+@media screen{
+  body.tkn-shell-ready .sp-shell{padding-bottom:var(--tkn-sort-action-space,150px)!important}
+  .sp-actionbar>div{min-width:0;flex:1;justify-content:flex-end}
+  .sp-actionbar span{min-width:0;overflow-wrap:anywhere}
+  .sp-actionbar button{flex-shrink:0}
+}
+@media screen and (min-width:1025px){
+  body.tkn-shell-ready .sp-actionbar{left:var(--tkn-shell-sidebar-w);padding-inline:24px}
+}
 
 
 /* Tracking camera scanner — Final v5.20.2 */
