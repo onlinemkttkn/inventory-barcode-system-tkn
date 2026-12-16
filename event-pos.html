@@ -3,9 +3,9 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Event POS · เถ้าแก่น้อย ชลบุรี</title>
- <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.36.0">
- <link rel="icon" href="./favicon.svg?v=5.36.0"><link rel="stylesheet" href="./css/global-font.css?v=5.36.0">
- <link rel="stylesheet" href="./css/event-pos.css?v=5.36.0"><script src="./js/tkn-release.js?v=5.36.0"></script>
+ <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.37.0">
+ <link rel="icon" href="./favicon.svg?v=5.37.0"><link rel="stylesheet" href="./css/global-font.css?v=5.37.0">
+ <link rel="stylesheet" href="./css/event-pos.css?v=5.37.0"><script src="./js/tkn-release.js?v=5.37.0"></script>
 </head>
 <body>
  <header class="event-header"><a id="eventLogoLink" href="./dashboard.html" aria-label="กลับหน้าหลัก"><img src="./assets/tkn-company-logo.png" alt="เถ้าแก่น้อย ชลบุรี"></a><div><h1>Event POS</h1><span id="network">กำลังเปิดเครื่องขาย…</span></div><a id="eventHome" class="button ghost" href="./dashboard.html">หน้าหลัก</a><button id="eventLogout" class="ghost" type="button">ออกจากระบบ</button></header>
@@ -14,7 +14,7 @@
   <section id="loginRequired" class="panel" hidden><h2>เข้าสู่ระบบก่อนเตรียมเครื่องขาย</h2><p>เตรียมงานและดาวน์โหลดสต็อกขณะออนไลน์ จากนั้นจึงขายออฟไลน์ได้จากเครื่องนี้</p><a class="button" href="./index.html">เข้าสู่ระบบ</a></section>
   <section id="eventChoiceGate" class="panel choice-gate" hidden><h2>เลือกงาน Event ก่อนเริ่มขาย</h2><p id="eventChoiceNote">เลือกงานที่ได้รับมอบหมายจากรายการด้านล่าง สินค้าและสต็อกจะแยกตามงานที่เลือก</p><a href="./set-password.html?change=1">เปลี่ยนรหัสผ่านของฉัน</a></section>
   <div class="toolbar"><label class="grow">งานที่กำลังขาย<select id="eventSelect" aria-label="เลือก Event"><option value="">เลือกงาน Event</option></select></label><button id="refresh" class="ghost">อัปเดตงาน</button><button id="newEvent" hidden>สร้าง Event</button></div>
-  <nav id="workspaceModes" class="workspace-modes" aria-label="หน้าขายและจัดการงาน" hidden><button id="sellMode" type="button" aria-pressed="false">POS พร้อมขาย</button><button id="manageMode" type="button" class="ghost" aria-pressed="false">จัดการงาน / บิล</button></nav>
+  <nav id="workspaceModes" class="workspace-modes" aria-label="หน้าขายและจัดการงาน" hidden><button id="sellMode" type="button" aria-pressed="false">POS พร้อมขาย</button><button id="manageMode" type="button" class="ghost" aria-pressed="false">จัดการงาน / บิล</button><button id="eventAccessShortcut" type="button" class="ghost" hidden>มอบหมายสิทธิ์</button></nav>
   <div id="eventCards" class="event-cards"></div>
   <section id="createPanel" class="panel" hidden><h2>สร้างงาน Event</h2><form id="createForm" class="form-grid">
    <label>ชื่องาน<input id="eventName" required maxlength="120" placeholder="เช่น งานตลาดนัด A"></label><label>สถานที่<input id="location" maxlength="180"></label>
@@ -26,7 +26,9 @@
    <div class="panel event-heading"><div><h2 id="eventTitle"></h2><p id="eventDetails"></p></div><span id="eventStatus" class="badge"></span></div>
    <div id="sellScope" class="sell-scope" role="status" hidden><div><strong>ตัดเฉพาะสต็อกที่เบิกมางานนี้</strong><small>สินค้าที่ไม่ได้เบิกจะเพิ่มขายไม่ได้</small></div><div><span>คงเหลืองานนี้</span><strong id="sellStock"></strong></div><div><span>บิลรอส่ง</span><strong id="sellPending"></strong></div></div>
    <div id="stats" class="stats"></div>
-   <section id="assignmentPanel" class="panel" hidden><h2>บัญชีผู้ขายประจำงาน</h2><p>บัญชีนี้จะเห็นงานที่ได้รับมอบหมายและเตรียมเครื่องขายได้ เปลี่ยนผู้ขายได้ก่อนเปิดงานเท่านั้น</p><div class="toolbar"><label class="grow">ผู้ขาย<select id="assignedCashier"></select></label><button id="saveAssignedCashier" type="button">บันทึกผู้ขาย</button></div></section>
+   <section id="assignmentPanel" class="panel" hidden><h2>มอบหมายสิทธิ์ใน Event</h2><p id="eventAccessNote">มอบหมายผู้ขายได้เฉพาะงานนี้ เปลี่ยนผู้ขายได้ก่อนเปิดงานเท่านั้น</p><div class="toolbar"><label class="grow">ผู้ขายประจำงาน<select id="assignedCashier"></select></label><button id="saveAssignedCashier" type="button">บันทึกผู้ขาย</button></div><label id="sellerEventOnlyLabel" class="check" hidden><input id="sellerEventOnly" type="checkbox">เปลี่ยนบัญชีผู้ขายที่เลือกให้ใช้เฉพาะ Event</label>
+    <div id="managerAccessPanel" hidden><hr><h3>ผู้มีสิทธิ์มอบหมายผู้ขายในงานนี้</h3><p>ผู้ได้รับสิทธิ์เลือกผู้ขายให้ Event นี้ได้ โดยไม่สามารถเพิ่มผู้มอบหมายคนอื่นหรือเปลี่ยนสิทธิ์ระบบหลัก</p><div class="toolbar"><label class="grow">บัญชีผู้มอบหมาย<select id="eventManagerUser"></select></label><button id="grantEventManager" type="button">มอบสิทธิ์จัดผู้ขาย</button></div><label class="check"><input id="managerEventOnly" type="checkbox">เปลี่ยนบัญชีผู้มอบหมายที่เลือกให้ใช้เฉพาะ Event</label><div id="eventManagerList"></div></div>
+   </section>
    <section id="allocationPanel" class="panel" hidden><h2>เบิกสินค้าเข้างาน</h2><p>เบิกสินค้านอกกล่องจากคลังต้นทาง ตั้งราคาขายเฉพาะงานและตะกร้าที่วางสินค้า</p>
     <form id="searchForm" class="toolbar"><input id="stockSearch" class="grow" placeholder="ค้นหาชื่อสินค้า / SKU / Barcode" required><button type="submit">ค้นหา</button></form><div id="stockResults"></div>
     <div id="allocationCart"></div><button id="allocate">ยืนยันเบิกสินค้า</button>
@@ -48,7 +50,7 @@
  </main>
  <dialog id="productDialog"><h2 id="productDialogTitle">เลือกสินค้า</h2><div id="productChoices"></div><button id="closeProducts" class="ghost">ยกเลิก</button></dialog>
  <dialog id="receiptDialog"><div class="receipt-actions"><button id="printReceipt">พิมพ์บิลนี้</button><button id="closeReceipt" class="ghost">ปิด</button></div><div id="receiptPaper"></div></dialog>
- <script src="./js/vendor/supabase-2.120.0.js?v=5.36.0"></script><script src="./js/supabase-settings.js?v=5.36.0"></script><script src="./js/supabase-config.js?v=5.36.0"></script>
- <script src="./js/tkn-hardware-client.js?v=5.36.0"></script><script type="module" src="./js/event-pos.js?v=5.36.0"></script>
+ <script src="./js/vendor/supabase-2.120.0.js?v=5.37.0"></script><script src="./js/supabase-settings.js?v=5.37.0"></script><script src="./js/supabase-config.js?v=5.37.0"></script>
+ <script src="./js/tkn-hardware-client.js?v=5.37.0"></script><script type="module" src="./js/event-pos.js?v=5.37.0"></script>
 </body>
 </html>
