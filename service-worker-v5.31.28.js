@@ -41,6 +41,7 @@ const CORE_ASSETS = [
   "./css/dashboard-date-range-latest-v5-13-1.css",
   "./css/dashboard-product-ui.css",
   "./css/dashboard-v2.css",
+  "./css/event-pos.css",
   "./css/executive-report.css",
   "./css/global-font.css",
   "./css/governance.css",
@@ -113,6 +114,7 @@ const CORE_ASSETS = [
   "./css/users-admin-v5-31-22.css",
   "./css/void-bill.css",
   "./dashboard.html",
+  "./event-pos.html",
   "./favicon.svg",
   "./hardware-settings.html",
   "./import-export.html",
@@ -134,6 +136,8 @@ const CORE_ASSETS = [
   "./js/dashboard-live-numbers.js",
   "./js/dashboard-realtime.js",
   "./js/dashboard-v5-31-25.js",
+  "./js/event-pos-store.js",
+  "./js/event-pos.js",
   "./js/executive-report.js",
   "./js/go-live-security.js",
   "./js/hardware-settings.js",
@@ -215,6 +219,7 @@ const CORE_ASSETS = [
   "./js/universal-import-v5-31-8.js",
   "./js/universal-receiving-v5-31-11.js",
   "./js/users-admin-v5-31-22.js",
+  "./js/vendor/supabase-2.120.0.js",
   "./js/vendor/tkn-qrcode-local-v5.16.4.js",
   "./js/void-bill.js",
   "./lazada-import.html",
@@ -306,7 +311,8 @@ async function networkFirst(request, cacheName, fallbackUrl, refresh = false) {
     if (response && response.ok) await cache.put(request, response.clone());
     return response;
   } catch (error) {
-    const cached = await cache.match(request, { ignoreSearch: true });
+    const cached = await cache.match(request, { ignoreSearch: true })
+      || (request.mode === 'navigate' ? await caches.match(request, { ignoreSearch: true }) : null);
     if (cached) return cached;
     if (fallbackUrl) return caches.match(fallbackUrl);
     throw error;
