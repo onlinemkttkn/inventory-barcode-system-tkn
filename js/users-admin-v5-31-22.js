@@ -98,7 +98,7 @@ function setPageBusy(value) {
   E.permissionCard?.classList.toggle('is-busy', pageBusy);
   E.userCard?.classList.toggle('is-busy', pageBusy);
   E.reload.disabled = pageBusy;
-  E.savePermissions.disabled = pageBusy;
+  E.savePermissions.disabled = pageBusy || E.permissionRole.value==='event_cashier';
   E.createEmployeeBtn.disabled = pageBusy;
 }
 
@@ -411,6 +411,8 @@ function renderPermissionGrid() {
   }
 
   E.permissionRole.value = role.code;
+  E.savePermissions.disabled=pageBusy||role.code==='event_cashier';
+  if(role.code==='event_cashier'){E.permissionGrid.textContent='บทบาทนี้กำหนดให้ขายเฉพาะ Event ที่ได้รับมอบหมาย และต้องเลือกงานก่อนขาย หากต้องการใช้เมนูอื่นให้เปลี่ยน Role ของบัญชี';return;}
   const selected = rolePermissions.get(role.id) || new Set();
   const modules = new Map();
 
@@ -590,6 +592,7 @@ async function deleteEmployee(event){
 
 async function saveRolePermissions() {
   const role = E.permissionRole.value;
+  if(role==='event_cashier')return;
   if (!role || pageBusy) return;
 
   const codes = [
@@ -629,7 +632,7 @@ async function saveRolePermissions() {
       'error'
     );
   } finally {
-    E.savePermissions.disabled = false;
+    E.savePermissions.disabled = E.permissionRole.value==='event_cashier';
   }
 }
 

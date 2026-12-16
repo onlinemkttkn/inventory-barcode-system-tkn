@@ -7,7 +7,7 @@ import {createEmployeeHandler} from '../supabase/functions/admin-employee-accoun
 
 const owner={id:'10000000-0000-4000-8000-000000000001',email:'owner@example.test',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{}};
 const branch={id:'20000000-0000-4000-8000-000000000001',code:'BR001',name:'สาขาทดสอบ',is_active:true};
-const roles=['owner','admin','cashier','staff'].map(code=>({id:code,code,name_th:code,is_active:true}));
+const roles=['owner','admin','cashier','staff','event_cashier'].map(code=>({id:code,code,name_th:code==='event_cashier'?'พนักงาน Event เท่านั้น':code,is_active:true}));
 const accounts=new Map(),calls=[],errors=[],authCalls=[];
 let actorRole='owner',failSave=false,failDelete=false,failNextList=false;
 const permissions=['dashboard.view','user.manage','permission.manage','inventory.view','pos.use','pos.sell'];
@@ -63,6 +63,7 @@ assert.equal((await request({action:'delete',user_id:owner.id})).status,400);
 failDelete=true;response=await request({action:'delete',user_id:first});assert.equal(response.status,502);assert.equal(accounts.get(first).is_active,false);assert.equal(accounts.get(first).deletion_pending,true);
 failDelete=false;assert.equal((await request({action:'delete',user_id:first})).status,200);assert.equal(accounts.get(first).authDeleted,true);assert.equal(accounts.get(first).archived,true);
 assert.equal((await request({action:'delete',user_id:first})).status,200);
+response=await request({...createBody('EVENTUNIT'),role_code:'event_cashier'});assert.equal(response.status,200);assert.equal(accounts.get((await response.json()).user_id).role_code,'event_cashier');
 console.log('PASS employee service authentication, permissions, six-character passwords, create rollback, email rollback, protected deletion and deletion retry');
 
 reset();fs.mkdirSync('test-results',{recursive:true});
@@ -98,7 +99,9 @@ try{
  assert.equal(await page.locator('#rows .delete-user').isDisabled(),true);
  assert.ok(await page.locator('a[data-route-key=password]').count()>0);
  assert.ok(await page.locator('a[data-route-key=createUser]').count()>0);
+ await page.locator('#permissionRole').selectOption('event_cashier');assert.equal(await page.locator('#savePermissions').isDisabled(),true);assert.match(await page.locator('#permissionGrid').textContent(),/ขายเฉพาะ Event/);await page.locator('#permissionRole').selectOption('owner');
  await page.locator('#createEmployeeBtn').click();await page.locator('#newEmployeeCode').fill('BROWSER01');await page.locator('#newDisplayName').fill('พนักงานบนมือถือ');await page.locator('#newBranch').selectOption(branch.id);await page.locator('#newLoginPassword').fill('Pass06');await page.locator('#confirmLoginPassword').fill('Other6');await page.locator('#newPin').fill('1234');
+ await page.locator('#newRole').selectOption('event_cashier');assert.equal(await page.locator('#newRole').inputValue(),'event_cashier');await page.locator('#newRole').selectOption('cashier');
  await page.locator('#submitEmployeeBtn').click();await page.waitForFunction(()=>document.querySelector('#createEmployeeMessage').textContent.includes('ไม่ตรงกัน'));assert.equal(functionRequests,0);
  await page.locator('#confirmLoginPassword').fill('Pass06');failNextList=true;await page.locator('#createEmployeeForm').evaluate(form=>{form.requestSubmit();form.requestSubmit();});
  await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('สร้างผู้ใช้เรียบร้อย แต่ยังโหลดรายการใหม่ไม่ได้'));await page.locator('#createEmployeeDialog').waitFor({state:'hidden'});assert.equal(functionRequests,1);assert.equal(accounts.size,2);assert.equal(await page.locator('#newLoginPassword').inputValue(),'');
