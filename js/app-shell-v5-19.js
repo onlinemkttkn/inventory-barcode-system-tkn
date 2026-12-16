@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.36.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.37.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -100,7 +100,7 @@
   const ROUTES = Object.freeze([
     { key:'dashboard', group:'งานหลัก', label:'หน้าหลัก', short:'หน้าหลัก', href:'./dashboard.html', icon:'home', any:['dashboard.view'], pages:['dashboard.html'] },
     { key:'pos', group:'งานหลัก', label:'POS / ขายหน้าร้าน', short:'ขาย', href:'./pos.html', icon:'pos', any:['pos.use'], pages:['pos.html','pos-member.html'] },
-    { key:'eventPos', group:'งานหลัก', label:'Event POS / ขายนอกสถานที่', short:'Event', href:'./event-pos.html?choose=1', icon:'pos', any:['pos.sell','inventory.transfer','event.pos.use'], pages:['event-pos.html'] },
+    { key:'eventPos', group:'งานหลัก', label:'Event POS / ขายนอกสถานที่', short:'Event', href:'./event-pos.html?choose=1', icon:'pos', any:['pos.sell','inventory.transfer','event.pos.use','event.access.assign'], pages:['event-pos.html'] },
     { key:'scan', group:'งานหลัก', label:'ตรวจสต็อก / เบิกกล่อง', short:'สต็อก', href:'./mobile-stock-check.html', icon:'scan', any:['inventory.view','inventory.issue','inventory.transfer','inventory.receive','inventory.box_transfer','product.manage'], pages:['mobile-stock-check.html','scanner.html'] },
     { key:'sortPack', group:'งานหลัก', label:'แยกสินค้า / ปิดกล่อง', short:'แยกสินค้า', href:'./sort-pack-qr.html', icon:'box', any:['product.manage'], pages:['sort-pack-qr.html'] },
     { key:'box', group:'งานหลัก', label:'Box QR / จัดกล่อง', short:'Box QR', href:'./box-qr-stock.html', icon:'box', any:['product.manage'], pages:['box-qr-stock.html'] },
