@@ -674,6 +674,27 @@ body.pos-counter-classic{
 #shiftLockSubmit,#shiftLockCancel,#shiftLockLogout{min-height:46px!important}
 #shiftLockCancel{background:#fff!important;color:#344054!important;border:1px solid #cbd2da!important}
 
+/* Compact opening-shift form: keep all fields and actions in view. */
+body.pos-counter-classic .shift-lock-card{
+  display:grid!important;gap:10px!important;width:min(440px,calc(100vw - 24px))!important;
+  padding:20px!important;max-height:calc(var(--tkn-viewport-h,100dvh) - 24px)!important;overflow:auto!important;
+}
+body.pos-counter-classic .shift-lock-header{display:flex!important;justify-content:space-between!important;gap:12px!important;margin:0!important}
+body.pos-counter-classic .shift-lock-heading{min-width:0}
+body.pos-counter-classic .shift-lock-heading .eyebrow{margin:0!important;font-size:10px!important;line-height:1.2!important}
+body.pos-counter-classic .shift-lock-heading h2{margin:3px 0 0!important;font-size:23px!important;line-height:1.2!important}
+body.pos-counter-classic .shift-lock-description{margin:0!important;font-size:14px!important;line-height:1.4!important}
+body.pos-counter-classic .shift-lock-branch{padding:9px 12px!important;font-size:14px!important;overflow-wrap:anywhere}
+body.pos-counter-classic .shift-lock-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body.pos-counter-classic .shift-lock-fields label{display:grid;gap:4px!important;margin:0!important;min-width:0;font-size:14px!important;line-height:1.4!important}
+body.pos-counter-classic .shift-lock-employee{grid-column:1/-1}
+body.pos-counter-classic .shift-lock-fields input{width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;padding:9px 11px!important;font-size:16px!important;line-height:1.4!important}
+body.pos-counter-classic .shift-lock-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.pos-counter-classic #shiftLockSubmit,body.pos-counter-classic #shiftLockCancel,body.pos-counter-classic #shiftLockLogout{width:100%!important;min-height:44px!important;margin:0!important;padding:9px 10px!important;font-size:14px!important;line-height:1.4!important}
+body.pos-counter-classic .shift-lock-close{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;flex:0 0 44px}
+body.pos-counter-classic #shiftLockMsg{margin:0!important;min-height:0!important;font-size:14px!important;line-height:1.4!important;overflow-wrap:anywhere}
+body.pos-counter-classic #shiftLockMsg:empty{display:none!important}
+
 /* Keep payment details readable without starving the product workspace. */
 @media (min-width:1250px){
   .pos-counter-classic .summary{min-width:0}
