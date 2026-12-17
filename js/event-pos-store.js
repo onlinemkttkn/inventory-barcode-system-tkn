@@ -3,6 +3,12 @@ const DB_NAME='tkn_event_pos_v1';
 const fail=message=>{throw new Error(message);};
 export const money=value=>Math.round(Number(value)*100);
 export const uuid=()=>crypto.randomUUID();
+function setCartQuantity(state,productId,next){
+ if(!state||state.sealed||state.snapshot.event.status!=='OPEN')fail('Event นี้ยังไม่พร้อมขายหรือหยุดขายแล้ว');
+ if(!state.snapshot.items.some(x=>x.product_id===productId))fail('ไม่พบสินค้าใน Event');
+ if(!Number.isInteger(next)||next<0||next>state.stock[productId])fail('จำนวนเกินสต็อกที่เบิกมางาน');
+ if(next)state.cart[productId]=next;else delete state.cart[productId];return state;
+}
 export class EventStore {
  constructor(){this.ready=new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{r.result.createObjectStore('events',{keyPath:'id'});const b=r.result.createObjectStore('bills',{keyPath:'id'});b.createIndex('event_id','event_id');b.createIndex('event_sequence',['event_id','sequence'],{unique:true});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});this.channel=typeof BroadcastChannel==='function'?new BroadcastChannel(DB_NAME):null;}
  async all(){const db=await this.ready;return new Promise((resolve,reject)=>{const r=db.transaction('events').objectStore('events').getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
@@ -30,13 +36,8 @@ export class EventStore {
   }catch(error){tx.eventReason=error;tx.abort();}};
   return state;
  });}
- async add(id,productId,delta){return this.change(id,state=>{
-  if(!state||state.sealed||state.snapshot.event.status!=='OPEN')fail('Event นี้ยังไม่พร้อมขายหรือหยุดขายแล้ว');
-  const p=state.snapshot.items.find(x=>x.product_id===productId);if(!p)fail('ไม่พบสินค้าใน Event');
-  const next=(state.cart[productId]||0)+delta;
-  if(!Number.isInteger(next)||next<0||next>state.stock[productId])fail('จำนวนเกินสต็อกที่เบิกมางาน');
-  if(next)state.cart[productId]=next;else delete state.cart[productId];return state;
- });}
+ async add(id,productId,delta){return this.change(id,state=>setCartQuantity(state,productId,(state?.cart[productId]||0)+delta));}
+ async setQuantity(id,productId,quantity){return this.change(id,state=>setCartQuantity(state,productId,quantity));}
  async clear(id){return this.change(id,state=>{state.cart={};return state;});}
  async checkout(id,received){const billId=uuid();return this.change(id,(state,tx)=>{
   if(!state||state.sealed||state.snapshot.event.status!=='OPEN')fail('Event นี้หยุดขายแล้ว');

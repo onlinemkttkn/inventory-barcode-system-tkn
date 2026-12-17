@@ -406,7 +406,7 @@ async function init() {
   await load();
   const focus = params.get('focus');
   const target = focus === 'bills' ? document.querySelector('.report-list-card') : document.querySelector('#stats');
-  target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target?.scrollIntoView({ behavior:'instant', block: 'start' });
 }
 
 async function load() {

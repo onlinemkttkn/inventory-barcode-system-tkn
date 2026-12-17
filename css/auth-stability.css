@@ -9,30 +9,26 @@
 html{background:var(--tkn-auth-bg)}
 body{min-height:100dvh}
 
-body.tkn-auth-loading,
-body.tkn-page-leaving{
+body.tkn-auth-loading{
   overflow:hidden!important;
   background:var(--tkn-auth-bg)!important;
 }
 
 body.tkn-auth-loading > main,
-body.tkn-auth-loading > .shell,
-body.tkn-page-leaving > main,
-body.tkn-page-leaving > .shell{
+body.tkn-auth-loading > .shell{
   opacity:0!important;
   visibility:hidden!important;
   pointer-events:none!important;
 }
 
-body.tkn-auth-loading::before,
-body.tkn-page-leaving::before{
+body.tkn-auth-loading::before{
   content:attr(data-loading-text);
   position:fixed;
   z-index:2147483000;
   inset:0;
   display:grid;
   place-items:center;
-  padding-top:76px;
+  padding:20px;
   background:
     radial-gradient(circle at 82% 8%,rgba(255,199,44,.25),transparent 34%),
     linear-gradient(135deg,#fbf8f1,#f3eee4);
@@ -41,26 +37,9 @@ body.tkn-page-leaving::before{
   text-align:center;
 }
 
-body.tkn-auth-loading::after,
-body.tkn-page-leaving::after{
-  content:"";
-  position:fixed;
-  z-index:2147483001;
-  left:50%;
-  top:calc(50% - 22px);
-  width:42px;
-  height:42px;
-  margin:-21px 0 0 -21px;
-  border:5px solid rgba(35,31,32,.13);
-  border-top-color:var(--tkn-auth-red);
-  border-right-color:var(--tkn-auth-yellow);
-  border-radius:50%;
-  animation:tkn-auth-spin .72s linear infinite;
-}
-
 body.tkn-auth-ready > main,
 body.tkn-auth-ready > .shell{
-  animation:tkn-page-in .16s ease-out both;
+  animation:none;
 }
 
 .tkn-auth-error-panel{
@@ -114,16 +93,6 @@ body.tkn-auth-ready > .shell{
   color:#5d4a00;
   box-shadow:0 12px 32px rgba(55,40,0,.14);
   font:700 .88rem/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
-}
-
-@keyframes tkn-auth-spin{to{transform:rotate(360deg)}}
-@keyframes tkn-page-in{from{opacity:.25;transform:translateY(3px)}to{opacity:1;transform:none}}
-
-@media(prefers-reduced-motion:reduce){
-  body.tkn-auth-loading::after,
-  body.tkn-page-leaving::after{animation-duration:1.6s}
-  body.tkn-auth-ready > main,
-  body.tkn-auth-ready > .shell{animation:none}
 }
 
 @media print{

@@ -576,7 +576,7 @@ function renderChart(rows) {
   if (chart) { chart.data.labels = labels; chart.data.datasets[0].data = values; chart.update(); return; }
   chart = new Chart(E.salesChart, {
     type: 'line', data: { labels, datasets: [{ label: 'ยอดขาย', data: values, tension: .25, fill: false, pointRadius: labels.length > 60 ? 0 : 3, pointHoverRadius: 4 }] },
-    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, resizeDelay: 250, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 16 } }, y: { beginAtZero: true, ticks: { callback(value) { return Number(value).toLocaleString('th-TH'); } } } } },
+    options: { responsive: true, maintainAspectRatio: false, animation:false, resizeDelay: 0, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 16 } }, y: { beginAtZero: true, ticks: { callback(value) { return Number(value).toLocaleString('th-TH'); } } } } },
   });
 }
 

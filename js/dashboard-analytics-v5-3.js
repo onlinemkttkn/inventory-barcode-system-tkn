@@ -52,7 +52,7 @@
     categoryChart = new Chart(categoryCanvas, {
       type: 'doughnut',
       data: { labels: cleanRows.map((row) => row.category_name || 'ไม่ระบุหมวดหมู่'), datasets: [{ data: cleanRows.map((row) => Number(row.total_sales || 0)), backgroundColor: colors, borderColor: '#fff', borderWidth: 3, hoverOffset: 8 }] },
-      options: { responsive: true, maintainAspectRatio: false, cutout: '62%', animation: { duration: 500 }, plugins: { legend: { display: false }, tooltip: { callbacks: { label(context) { const row = cleanRows[context.dataIndex]; return `${row.category_name}: ${money(row.total_sales)} (${Number(row.percent || 0).toLocaleString('th-TH',{maximumFractionDigits:2})}%)`; } } } } },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '62%', animation:false, plugins: { legend: { display: false }, tooltip: { callbacks: { label(context) { const row = cleanRows[context.dataIndex]; return `${row.category_name}: ${money(row.total_sales)} (${Number(row.percent || 0).toLocaleString('th-TH',{maximumFractionDigits:2})}%)`; } } } } },
     });
     if (legend) legend.innerHTML = cleanRows.map((row,index) => `<div class="analytics-legend-item"><span class="analytics-legend-dot" style="--legend-color:${colors[index]}"></span><span class="analytics-legend-name">${esc(row.category_name || 'ไม่ระบุหมวดหมู่')}</span><strong>${Number(row.percent || 0).toLocaleString('th-TH',{maximumFractionDigits:2})}%</strong><small>${money(row.total_sales)}</small></div>`).join('');
   }
@@ -80,7 +80,7 @@
     trendChart = new Chart(trendCanvas, {
       type: 'bar',
       data: { labels, datasets: [{ label: datasetLabel, data: values, borderRadius: 8, borderSkipped: false, backgroundColor: '#d10a2c', hoverBackgroundColor: '#a90825', maxBarThickness: 46 }] },
-      options: { responsive:true, maintainAspectRatio:false, animation:{duration:500}, interaction:{intersect:false,mode:'index'}, plugins:{legend:{display:false},tooltip:{callbacks:{label(context){return `${context.dataset.label}: ${money(context.raw)}`;}}}}, scales:{x:{grid:{display:false},ticks:{maxTicksLimit:16}},y:{beginAtZero:true,ticks:{callback(value){return Number(value).toLocaleString('th-TH');}}}} },
+      options: { responsive:true, maintainAspectRatio:false, animation:false, interaction:{intersect:false,mode:'index'}, plugins:{legend:{display:false},tooltip:{callbacks:{label(context){return `${context.dataset.label}: ${money(context.raw)}`;}}}}, scales:{x:{grid:{display:false},ticks:{maxTicksLimit:16}},y:{beginAtZero:true,ticks:{callback(value){return Number(value).toLocaleString('th-TH');}}}} },
     });
   }
 

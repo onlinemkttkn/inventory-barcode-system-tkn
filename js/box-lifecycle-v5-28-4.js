@@ -29,7 +29,7 @@
     if(error){host.innerHTML=esc(error.message);return;}
     const h=data?.history||{}; const events=data?.events||[];
     host.innerHTML=`<div class="box-life-summary"><article><span>กล่อง</span><b>${esc(h.box_code)}</b></article><article><span>สถานะ</span><b>${esc(statusLabel(h.workflow_status))}</b></article><article><span>สินค้า</span><b>${esc(h.sku_count)} SKU · ${esc(h.total_quantity)} ชิ้น</b></article><article><span>รับเข้าสต็อก</span><b>${esc(h.stock_document_no||'-')}</b></article></div><div class="box-life-events">${events.map(e=>`<div class="box-life-event"><small>${fmt(e.event_at)}</small><b>${esc(e.event_type)}</b><div>${esc(e.status_from||'-')} → ${esc(e.status_to||'-')}<br><small>${esc(e.note||'')}</small></div></div>`).join('') || '<div class="box-life-empty">ยังไม่มี Event</div>'}</div>`;
-    host.scrollIntoView({behavior:'smooth',block:'nearest'});
+    host.scrollIntoView({behavior:'instant',block:'nearest'});
   }
   document.addEventListener('click',(ev)=>{
     const btn=ev.target.closest('[data-life-history]'); if(btn) void showTimeline(btn.dataset.lifeHistory);

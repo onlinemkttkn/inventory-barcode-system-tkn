@@ -211,7 +211,7 @@ function beginCategoryEdit(id) {
   renderCategories();
   msg(`กำลังแก้ไขหมวดหมู่ ${category.code} — ${category.name}`, 'editing');
   E.categoryCode.focus();
-  document.querySelector('.category-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelector('.category-card')?.scrollIntoView({ behavior:'instant', block: 'start' });
 }
 
 function beginUnitEdit(id) {
@@ -226,7 +226,7 @@ function beginUnitEdit(id) {
   renderUnits();
   msg(`กำลังแก้ไขหน่วยนับ ${unit.name}`, 'editing');
   E.unitName.focus();
-  document.querySelector('.unit-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelector('.unit-card')?.scrollIntoView({ behavior:'instant', block: 'start' });
 }
 
 function beginBrandEdit(id) {
@@ -242,7 +242,7 @@ function beginBrandEdit(id) {
   renderBrands();
   msg(`กำลังแก้ไขยี่ห้อ ${brand.code} — ${brand.name}`, 'editing');
   E.brandCode.focus();
-  document.querySelector('.brand-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelector('.brand-card')?.scrollIntoView({ behavior:'instant', block: 'start' });
 }
 
 E.addCategory.addEventListener('click', async () => {

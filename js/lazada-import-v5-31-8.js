@@ -667,7 +667,7 @@
       refreshAll();
       const formatLabel = isReturnCenterFile ? "Lazada Return Center" : "Lazada Order Export";
       setMessage(`นำเข้า ${formatLabel} สำเร็จ ${integer(rows.length)} รายการ จาก ${integer(state.skuRows.length)} SKU สามารถเลือกหมวดและทยอยกรอกราคาได้ทันที`, "success");
-      document.getElementById("pricePanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("pricePanel")?.scrollIntoView({ behavior:'instant', block: "start" });
     } catch (error) {
       console.error(error);
       E.workspaceStatus.textContent = "อ่านไฟล์ไม่สำเร็จ";
@@ -1490,7 +1490,7 @@
     document.querySelectorAll("[data-step-target]").forEach((button) => {
       button.addEventListener("click", () => {
         document.querySelectorAll(".step").forEach((item) => item.classList.toggle("is-active", item === button));
-        document.querySelector(`[data-panel="${button.dataset.stepTarget}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.querySelector(`[data-panel="${button.dataset.stepTarget}"]`)?.scrollIntoView({ behavior:'instant', block: "start" });
       });
     });
 

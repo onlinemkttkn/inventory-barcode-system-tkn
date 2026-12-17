@@ -3,9 +3,9 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Event POS · เถ้าแก่น้อย ชลบุรี</title>
- <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.37.0">
- <link rel="icon" href="./favicon.svg?v=5.37.0"><link rel="stylesheet" href="./css/global-font.css?v=5.37.0">
- <link rel="stylesheet" href="./css/event-pos.css?v=5.37.0"><script src="./js/tkn-release.js?v=5.37.0"></script>
+ <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.38.0">
+ <link rel="icon" href="./favicon.svg?v=5.38.0"><link rel="stylesheet" href="./css/global-font.css?v=5.38.0">
+ <link rel="stylesheet" href="./css/event-pos.css?v=5.38.0"><script src="./js/tkn-release.js?v=5.38.0"></script>
 </head>
 <body>
  <header class="event-header"><a id="eventLogoLink" href="./dashboard.html" aria-label="กลับหน้าหลัก"><img src="./assets/tkn-company-logo.png" alt="เถ้าแก่น้อย ชลบุรี"></a><div><h1>Event POS</h1><span id="network">กำลังเปิดเครื่องขาย…</span></div><a id="eventHome" class="button ghost" href="./dashboard.html">หน้าหลัก</a><button id="eventLogout" class="ghost" type="button">ออกจากระบบ</button></header>
@@ -35,22 +35,30 @@
    </section>
    <div id="terminalTools" class="toolbar"><button id="prepare" hidden>เปิดงานและเตรียมขายออฟไลน์</button><button id="sync" class="ghost" hidden>ส่งบิลเข้าส่วนกลาง</button><button id="backup" class="ghost" hidden>สำรองบิลในเครื่อง</button><label id="restoreLabel" class="button ghost" hidden>นำเข้าบิลสำรอง<input type="file" id="restore" accept="application/json" hidden></label></div>
    <p id="offlineNote" class="note"></p>
-   <div id="salesArea" class="sales-grid" hidden>
-    <section class="panel"><h2>สินค้าที่เบิกเข้างาน</h2><div class="toolbar"><label class="grow">ตะกร้า<select id="basket"><option value="">ทุกตะกร้า</option></select></label></div><form id="scanForm" class="toolbar"><input id="scanCode" class="grow" placeholder="สแกน Barcode / SKU ที่เบิกมา" autocomplete="off"><button type="submit" class="ghost">เพิ่ม</button></form><div id="priceButtons" class="price-grid"></div><button id="goCheckout" type="button" class="mobile-pay-shortcut" disabled>ไปรับเงิน</button></section>
-    <section id="checkoutPanel" class="panel checkout"><h2>รายการขาย</h2><div id="saleCart"></div><div class="total"><span>ยอดรวม</span><strong id="total">฿0.00</strong></div>
-     <label>รับเงินสด<input id="received" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" placeholder="0.00"></label>
-     <div id="cashButtons" class="cash-buttons"><button type="button" data-cash="exact" class="ghost">เงินพอดี</button><button type="button" data-cash="100" class="ghost">100</button><button type="button" data-cash="500" class="ghost">500</button><button type="button" data-cash="1000" class="ghost">1,000</button></div>
-     <p class="change">เงินทอน <strong id="change">฿0.00</strong></p><label class="check"><input id="autoPrint" type="checkbox" checked>พิมพ์ใบเสร็จหลังรับเงิน</label>
-     <button id="pay" class="pay">รับเงินและพิมพ์</button><button id="clearCart" class="ghost">ล้างรายการ</button>
-    </section>
+   <div id="salesArea" class="sales-grid" data-sale-view="products" hidden>
+    <div id="saleSuccess" class="sale-success" role="status" hidden><strong>บิลล่าสุดชำระแล้ว</strong><p id="lastSaleSummary"></p><button id="lastReceipt" type="button" class="ghost">ดู / พิมพ์บิลล่าสุด</button></div>
+    <nav class="sale-mobile-tabs" aria-label="งานขายบนมือถือ"><button id="productsTab" type="button" aria-pressed="true">เลือกสินค้า</button><button id="cartTab" type="button" class="ghost" aria-pressed="false">ตะกร้า <span id="cartBadge">0</span></button></nav>
+    <div class="sale-work-column">
+     <section id="productsPanel" class="panel products-panel" aria-labelledby="productsTitle"><div class="section-heading"><h2 id="productsTitle">ค้นหาและเพิ่มสินค้า</h2><span id="productCount" class="muted"></span></div>
+      <form id="scanForm" class="toolbar"><label class="grow"><span class="sr-only">ค้นหาหรือสแกนสินค้าที่เบิกเข้างาน</span><input id="scanCode" type="search" placeholder="ชื่อสินค้า / SKU / Barcode / QR สินค้า" autocomplete="off" enterkeyhint="search"></label><button type="submit" class="ghost">ค้นหา / เพิ่ม</button></form>
+      <div class="product-filters"><div class="product-modes" aria-label="รูปแบบเลือกสินค้า"><button id="catalogMode" type="button" aria-pressed="true">รายการสินค้า</button><button id="priceMode" type="button" class="ghost" aria-pressed="false">ราคาด่วน</button></div><label>ตะกร้าสินค้า<select id="basket"><option value="">ทุกตะกร้า</option></select></label></div>
+      <div id="productGrid" class="product-grid"></div><div id="priceButtons" class="price-grid" hidden></div>
+     </section>
+     <section id="cartPanel" class="panel cart-panel" aria-labelledby="cartTitle"><div class="section-heading"><h2 id="cartTitle">รายการขาย</h2><strong id="cartCount">0 รายการ</strong></div><div id="saleCart"></div></section>
+    </div>
+    <aside id="checkoutPanel" class="panel checkout"><h2>สรุปการชำระเงิน</h2><div class="summary-line"><span>จำนวนสินค้า</span><strong id="cartUnits">0 ชิ้น</strong></div><div class="total"><span>ยอดสุทธิ</span><strong id="total">฿0.00</strong></div><small>ราคาขายตามที่กำหนดไว้สำหรับงานนี้</small>
+     <label class="check"><input id="autoPrint" type="checkbox" checked>พิมพ์ใบเสร็จหลังรับเงิน</label><button id="checkoutSale" class="pay" disabled>ชำระเงิน</button><button id="clearCart" class="ghost" disabled>ยกเลิกบิล</button>
+    </aside>
    </div>
    <section id="historyPanel" class="panel" hidden><div class="toolbar"><h2 class="grow">บิลในเครื่องนี้</h2><button id="finish" class="ghost">หยุดขายและส่งบิลปิดงาน</button></div><div id="billHistory"></div></section>
    <section id="countPanel" class="panel" hidden><h2>ตรวจนับและคืนสินค้า</h2><p>กรอกจำนวนคืนและสูญเสียให้รวมเท่ากับสต็อกคงเหลือ ปิดงานแล้วจะคืนสินค้าเข้าคลังต้นทาง</p><div id="counts"></div><button id="closeEvent">ยืนยันปิดงานและคืนสต็อก</button></section>
   </section>
  </main>
+ <div id="mobileSaleBar" class="mobile-sale-bar" hidden><div><small id="mobileSaleCount">0 ชิ้น</small><strong id="mobileSaleTotal">฿0.00</strong></div><button id="goCheckout" type="button" disabled>ดูตะกร้า</button></div>
+ <dialog id="paymentDialog" aria-labelledby="paymentTitle"><form id="paymentForm" class="event-payment-form"><div class="section-heading"><h2 id="paymentTitle">รับชำระเงิน</h2><button id="cancelPayment" type="button" class="ghost" aria-label="ปิดหน้ารับเงิน">×</button></div><p id="paymentEventName" class="muted"></p><div class="payment-total"><span>ยอดสุทธิ</span><strong id="paymentTotal">฿0.00</strong></div><p>วิธีชำระเงิน · เงินสด</p><label>เงินรับ<input id="received" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" placeholder="0.00" required></label><div id="cashButtons" class="cash-buttons"><button type="button" data-cash="exact" class="ghost">เงินพอดี</button><button type="button" data-cash="100" class="ghost">100</button><button type="button" data-cash="500" class="ghost">500</button><button type="button" data-cash="1000" class="ghost">1,000</button></div><div class="payment-change"><p class="change">เงินทอน <strong id="change">฿0.00</strong></p><small id="paymentWarning" aria-live="polite"></small></div><button id="pay" type="submit" class="pay" disabled>รับเงินและพิมพ์</button></form></dialog>
  <dialog id="productDialog"><h2 id="productDialogTitle">เลือกสินค้า</h2><div id="productChoices"></div><button id="closeProducts" class="ghost">ยกเลิก</button></dialog>
  <dialog id="receiptDialog"><div class="receipt-actions"><button id="printReceipt">พิมพ์บิลนี้</button><button id="closeReceipt" class="ghost">ปิด</button></div><div id="receiptPaper"></div></dialog>
- <script src="./js/vendor/supabase-2.120.0.js?v=5.37.0"></script><script src="./js/supabase-settings.js?v=5.37.0"></script><script src="./js/supabase-config.js?v=5.37.0"></script>
- <script src="./js/tkn-hardware-client.js?v=5.37.0"></script><script type="module" src="./js/event-pos.js?v=5.37.0"></script>
+ <script src="./js/vendor/supabase-2.120.0.js?v=5.38.0"></script><script src="./js/supabase-settings.js?v=5.38.0"></script><script src="./js/supabase-config.js?v=5.38.0"></script>
+ <script src="./js/tkn-hardware-client.js?v=5.38.0"></script><script type="module" src="./js/event-pos.js?v=5.38.0"></script>
 </body>
 </html>

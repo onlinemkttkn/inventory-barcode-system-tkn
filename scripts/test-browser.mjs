@@ -99,6 +99,9 @@ try {
  await page.locator('#appArea:not(.hidden)').waitFor();
  await page.waitForFunction(()=>document.querySelector('#dashboardMessage').textContent.includes('อัปเดตข้อมูลแล้ว'));
  assert.equal(await page.evaluate(()=>window.supabaseClient===window.tknSupabaseClient),true);
+ assert.deepEqual(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').map(a=>a.animationName)),[]);
+ await page.evaluate(()=>window.TKNAuthGuard.beginNavigation());assert.equal(await page.locator('main').evaluate(node=>getComputedStyle(node).visibility),'visible');assert.equal(await page.evaluate(()=>getComputedStyle(document.body,'::after').content),'none');await page.evaluate(()=>window.TKNAuthGuard.ready());
+ console.log('PASS static UI: no running CSS animations, no spinner and no blank departure screen');
  console.log('PASS email login, shared client, authenticated dashboard, and empty data');
  await page.evaluate(()=>document.fonts.load('400 16px Sarabun','ภาษาไทย'));
  assert.equal(await page.evaluate(()=>document.fonts.check('400 16px Sarabun','ภาษาไทย')),true);
@@ -114,7 +117,7 @@ try {
    assert.equal(await page.locator('#categoryList .master-data-item').count(),categories.length);
    await page.screenshot({path:'test-results/typography-desktop-categories.png',fullPage:true});
   }
-  console.log('PASS browser page '+name);
+  assert.deepEqual(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').map(a=>a.animationName)),[],name+' must have no motion');console.log('PASS browser page '+name);
  }
  await page.setViewportSize({width:390,height:844});
  for(const name of process.argv.includes('--settings-only')?[]:['dashboard.html','categories-admin.html','pos.html','print-labels.html']){
