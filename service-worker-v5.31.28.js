@@ -206,6 +206,7 @@ const CORE_ASSETS = [
   "./js/tkn-qr-health-v5.16.4.js",
   "./js/tkn-release.js",
   "./js/tkn-safe-back.js",
+  "./js/tkn-shell-layout.js",
   "./js/tkn-thai-product-name-v5-31-8.js",
   "./js/tkn-unified-label-layout-v5-30-4.js",
   "./js/tkn-unified-scanner-v5-29-0.js",

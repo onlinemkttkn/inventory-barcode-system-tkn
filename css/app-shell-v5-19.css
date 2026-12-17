@@ -17,8 +17,17 @@
 
 html{min-height:100%;background:var(--tkn-shell-bg);color-scheme:light}
 body{min-height:100dvh;-webkit-tap-highlight-color:transparent}
-body.tkn-shell-loading{opacity:.985}
-body.tkn-unified-shell{transition:padding .18s ease}
+body.tkn-unified-shell{transition:none}
+html.tkn-shell-reserved body{margin:0!important;box-sizing:border-box;min-width:0}
+@media screen and (min-width:1025px){
+  html.tkn-shell-reserved body:not(.tkn-print-page){padding-left:var(--tkn-shell-sidebar-w)!important}
+  html.tkn-shell-reserved::before{content:"";position:fixed;inset:0 auto 0 0;width:var(--tkn-shell-sidebar-w);border-right:3px solid var(--tkn-shell-yellow);box-sizing:border-box;background:linear-gradient(180deg,#171113 0%,#281317 58%,#171113 100%);z-index:11790;pointer-events:none}
+  html.tkn-shell-reserved body.tkn-auth-loading::before{left:var(--tkn-shell-sidebar-w)}
+  .tkn-desktop-sidebar{min-width:var(--tkn-shell-sidebar-w);max-width:var(--tkn-shell-sidebar-w);flex-shrink:0;transform:none!important}
+}
+@media screen and (max-width:1024px){
+  html.tkn-shell-reserved body:not(.tkn-print-page){padding-left:0!important;padding-top:calc(var(--tkn-shell-mobile-header-h) + env(safe-area-inset-top))!important;padding-bottom:calc(var(--tkn-shell-mobile-dock-h) + var(--tkn-shell-safe-bottom) + 16px)!important}
+}
 
 .tkn-shell-icon{
   display:inline-grid;
@@ -88,6 +97,7 @@ body.tkn-unified-shell{transition:padding .18s ease}
 
 /* Desktop sidebar uses the exact same route registry as the mobile launcher. */
 .tkn-desktop-sidebar{
+  box-sizing:border-box;
   position:fixed;
   z-index:11800;
   inset:0 auto 0 0;
@@ -150,6 +160,7 @@ body.tkn-unified-shell{margin:0!important;box-sizing:border-box;min-width:0}
 }
 
 .tkn-shell-desktop-menu{
+  scrollbar-gutter:stable;
   flex:1;
   min-height:0;
   overflow:auto;
@@ -404,6 +415,7 @@ body.tkn-unified-shell{margin:0!important;box-sizing:border-box;min-width:0}
 }
 
 @media print{
+  html.tkn-shell-reserved::before{display:none!important}
   .tkn-desktop-sidebar,.tkn-mobile-topbar,.tkn-mobile-dock,.tkn-app-launcher,.tkn-network-status,.tkn-app-toast{display:none!important}
   body{padding:0!important}
 }

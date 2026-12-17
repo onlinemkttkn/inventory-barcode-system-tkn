@@ -89,6 +89,7 @@ try {
  page.on('response',response=>{if(response.url().startsWith(base+'/')&&response.status()>=400)errors.push('Local asset HTTP '+response.status()+': '+new URL(response.url()).pathname)});
  await page.goto(base+'/dashboard.html');
  await page.locator('#loginCard:not(.hidden)').waitFor();
+ assert.equal(await page.locator('.tkn-desktop-sidebar').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('tkn-shell-reserved')),false);
  assert.equal(await page.locator('#loginForm button[type=submit]').isDisabled(),true);
  assert.match(await page.locator('#configWarning').textContent(),/ยังไม่ได้เชื่อมต่อ/);
  assert.equal(errors.length,0);console.log('PASS missing configuration shows a stable login message');

@@ -10,6 +10,7 @@ export function syncRelease(root=fileURLToPath(new URL('../',import.meta.url))){
     const target=path.join(root,file);let html=fs.readFileSync(target,'utf8');
     if(!html.includes('js/tkn-release.js'))html=html.replace('</head>','<script src="./js/tkn-release.js?v='+version+'"></script>\n</head>');
     if(!html.includes('js/tkn-live-ui.js'))html=html.replace('</head>','<script src="./js/tkn-live-ui.js?v='+version+'"></script>\n</head>');
+    if(html.includes('js/app-shell-v5-19.js')&&!html.includes('js/tkn-shell-layout.js'))html=html.replace('</head>','<script src="./js/tkn-shell-layout.js?v='+version+'"></script>\n</head>');
     html=html.replace(/(<(?:script|link)\b[^>]*(?:src|href)=["'])([^"']+)(["'])/gi,(all,prefix,ref,suffix)=>{
       if(/^(?:[a-z]+:|\/\/|#)/i.test(ref))return all;
       const url=new URL(ref,'https://release.invalid/');url.searchParams.set('v',version);
