@@ -7,7 +7,7 @@
  const schedule=fn=>{let queued=false;return()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;fn();});};};
  const setText=(node,value)=>{if(node&&node.textContent!==value)node.textContent=value;};
  function observe(nodes,callback,attributes=false){const update=schedule(callback),observer=new MutationObserver(update);for(const node of nodes.filter(Boolean))observer.observe(node,{childList:true,subtree:true,characterData:true,...(attributes?{attributes:true,attributeFilter:['disabled','class','hidden','open']}: {})});update();return observer;}
- function goTo(node){if(!mobile.matches||!node)return;node.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});}
+ function goTo(node){if(!mobile.matches||!node)return;node.scrollIntoView({block:'start',behavior:'instant'});}
  function tabs(selector,attribute,initial,callback){
   const buttons=[...document.querySelectorAll(selector)];
   function activate(value,scroll=false){body.dataset[attribute]=value;for(const button of buttons){const active=(button.dataset.posView||button.dataset.promoView)===value;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;}callback?.(value);if(scroll)goTo(buttons[0]?.parentElement);}

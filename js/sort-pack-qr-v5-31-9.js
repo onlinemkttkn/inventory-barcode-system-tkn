@@ -864,7 +864,7 @@
     saveState();
     render();
     const activeStep = document.querySelector(`.sp-steps button[data-step="${step}"]`);
-    activeStep?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    activeStep?.scrollIntoView({ behavior:'instant', inline: 'center', block: 'nearest' });
   }
 
   function originLabel(item) {
