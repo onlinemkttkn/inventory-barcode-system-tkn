@@ -30,6 +30,7 @@ export async function runWorkflows(db) {
  pass('confirmed owner bootstrap and access context');
  const {runReceivingDatabaseChecks}=await import('./test-receiving-database.mjs');await runReceivingDatabaseChecks(db,{owner});pass('read-only receiving lookup by box, worksheet, line, order and alternate tracking; authentication and permission checks');
  const {runInventoryWorkbenchChecks}=await import('./test-inventory-workbench-database.mjs');await runInventoryWorkbenchChecks(db,{owner});pass('inventory hub pagination and branch scope, stock CAS including minimums and idempotent retries, transfer details and exactly-once destination receipt');
+ const {runRemainingDatabaseChecks}=await import('./test-remaining-database.mjs');await runRemainingDatabaseChecks(db,{owner});pass('complete sales/supplier/audit/member lists, scoped member history, supplier replay and price-only updates with concurrent-change checks');
  const catalog=await value('select public.admin_access_control_catalog()');assert.ok(catalog.roles.length>=10);pass('user and permission catalog');
  const {runEmployeeDatabaseChecks}=await import('./test-employee-database.mjs');await runEmployeeDatabaseChecks(db,{owner});pass('atomic employee setup, permissions, protected removal, deletion retry and preserved history');
  const {runAllBranchDatabaseChecks}=await import('./test-all-branch-database.mjs');await runAllBranchDatabaseChecks(db,{owner});pass('all-branch stock and sales, transit conservation, boxes without double counts, inactive locations and complete paging above 1000 products');
@@ -130,7 +131,8 @@ export async function runWorkflows(db) {
  const memberSale=await one("select * from public.create_pos_sale_safety_v3_5($1,$2::jsonb,0,'TRANSFER',100,null,null,null,$3,7)",[branch,JSON.stringify([{product_id:product,quantity:1,unit_price:100}]),secondShift.shift_id]);
  await db.query("select public.apply_member_to_sale_by_lookup($1,'0800000001',0)",[memberSale.sale_no]);
  assert.equal(await value('select member_id from public.sales where id=$1',[memberSale.id]),member);
- await assert.rejects(()=>db.query("select public.apply_member_to_sale_by_lookup($1,'0800000001',0)",[memberSale.sale_no]));pass('member creation, sale linking, and duplicate-link rejection');
+ const memberBefore=await value('select to_jsonb(m) from public.members m where id=$1',[member]);
+ const memberRetry=await value("select public.apply_member_to_sale_by_lookup($1,'0800000001',0)",[memberSale.sale_no]);assert.equal(memberRetry.member_no,memberBefore.member_no);assert.equal(memberRetry.member_name,memberBefore.full_name);assert.equal(Number(memberRetry.points_balance),Number(memberBefore.points_balance));assert.deepEqual(await value('select to_jsonb(m) from public.members m where id=$1',[member]),memberBefore);pass('member creation, sale linking, consistent response and idempotent point allocation');
  const beforeVoid=await quantity(branch,product);
  const voidSale=await one("select * from public.create_pos_sale_safety_v3_5($1,$2::jsonb,0,'TRANSFER',100,null,null,null,$3,7)",[branch,JSON.stringify([{product_id:product,quantity:1,unit_price:100}]),secondShift.shift_id]);
  await db.query("select public.void_sale_phase_9_2($1,'ยกเลิกรายการทดสอบ')",[voidSale.id]);assert.equal(await quantity(branch,product),beforeVoid);

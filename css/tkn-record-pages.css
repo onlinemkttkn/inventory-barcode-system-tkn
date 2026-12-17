@@ -1,0 +1,4 @@
+.tkn-record-pager{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+.tkn-record-pager button{min-height:44px;padding:9px 14px;border:1px solid #ded2c8;border-radius:9px;background:#fff8df;color:#392a23;font:inherit}
+.tkn-record-pager span{overflow-wrap:anywhere}
+@media(max-width:600px){.tkn-record-pager{justify-content:space-between;gap:6px}.tkn-record-pager span{font-size:13px}}

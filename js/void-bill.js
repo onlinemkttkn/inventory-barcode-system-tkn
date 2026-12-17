@@ -5,7 +5,7 @@ const saleId = params.get('sale_id');
 const saleNo = params.get('sale_no') || '';
 
 const state = {
-  submitting: false,
+  submitting: false, loaded: false, finished: false,
   pendingReason: null
 };
 
@@ -37,7 +37,7 @@ function setApprovalStatus(message, type = '') {
 
 function setLoading(isLoading) {
   state.submitting = isLoading;
-  els.confirmButton.disabled = isLoading;
+  els.confirmButton.disabled = isLoading || !state.loaded || state.finished;
   els.cancelButton.disabled = isLoading;
   els.confirmButton.textContent =
     isLoading ? 'กำลังดำเนินการ...' : 'ยืนยันยกเลิกบิล';
@@ -61,6 +61,7 @@ function openApprovalDialog(reason) {
 }
 
 function closeApprovalDialog() {
+  if(state.submitting&&!state.finished)return;
   state.pendingReason = null;
   els.approvalForm?.reset();
   setApprovalStatus('');
@@ -68,6 +69,7 @@ function closeApprovalDialog() {
 }
 
 async function loadBill() {
+  state.loaded=false;els.confirmButton.disabled=true;
   if (!saleId) {
     els.billSummary.textContent = 'ไม่พบ sale_id';
     els.confirmButton.disabled = true;
@@ -88,8 +90,10 @@ async function loadBill() {
     els.billSummary.textContent =
       `เลขบิล ${header.sale_no || saleNo || '-'} · สถานะ ${header.status || '-'}`;
 
-    if (String(header.status || '').toUpperCase() === 'VOIDED') {
-      setStatus('บิลนี้ถูกยกเลิกแล้ว', 'error');
+    state.loaded=String(header.status||'').toUpperCase()==='COMPLETED';
+    els.confirmButton.disabled=!state.loaded;
+    if (!state.loaded) {
+      setStatus('บิลสถานะนี้ไม่สามารถยกเลิกได้', 'error');
       els.confirmButton.disabled = true;
     }
   } catch (error) {
@@ -100,6 +104,7 @@ async function loadBill() {
 }
 
 function finishVoid(data) {
+  state.finished=true;state.loaded=false;
   setStatus(
     `ยกเลิกบิลสำเร็จ ${data?.sale_no || saleNo || ''}`,
     'success'
@@ -122,7 +127,7 @@ function finishVoid(data) {
 }
 
 async function executeVoid(reason, approval = null) {
-  if (state.submitting) return false;
+  if (state.submitting || !state.loaded || state.finished) return false;
 
   setLoading(true);
   if (approval) {

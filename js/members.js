@@ -19,7 +19,7 @@ const E={
   searchMsg:document.getElementById('searchMsg')
 };
 
-const state={access:null,permissions:new Set(),branches:[]};
+const state={access:null,permissions:new Set(),branches:[],creating:false};
 
 function msg(el,text,cls=''){
   if(!el)return;
@@ -94,6 +94,7 @@ async function loadBranches(){
 async function init(){
   try{
     const access=await window.TKNAuthGuard.requireAccess('member.view',{
+      forceRefresh:true,
       loadingText:'กำลังตรวจสอบสิทธิ์ระบบสมาชิก...'
     });
     if(!access)return;
@@ -114,11 +115,13 @@ async function init(){
 
 E.form?.addEventListener('submit',async event=>{
   event.preventDefault();
+  if(state.creating)return;
   if(!has('member.create'))return msg(E.formMsg,'บัญชีนี้ไม่มีสิทธิ์สมัครสมาชิก','error');
 
   const branchId=E.branch.value||null;
   if(!branchId)return msg(E.formMsg,'กรุณาเลือกสาขาที่สมัครสมาชิก','error');
 
+  state.creating=true;
   msg(E.formMsg,'กำลังสมัครสมาชิก...');
   const submit=E.form.querySelector('button[type="submit"]');
   submit.disabled=true;
@@ -141,29 +144,13 @@ E.form?.addEventListener('submit',async event=>{
   }catch(error){
     msg(E.formMsg,error?.message||'สมัครสมาชิกไม่สำเร็จ','error');
   }finally{
-    submit.disabled=false;
+    state.creating=false;submit.disabled=false;
   }
 });
 
-E.searchForm?.addEventListener('submit',async event=>{
-  event.preventDefault();
-  const q=E.search.value.trim().replace(/[%_,()]/g,'');
-  msg(E.searchMsg,'กำลังค้นหา...');
-
-  let query=supabaseClient
-    .from('member_list')
-    .select('*')
-    .order('updated_at',{ascending:false})
-    .limit(100);
-
-  if(E.branchFilter.value)query=query.eq('branch_id',E.branchFilter.value);
-  if(q)query=query.or(`phone.ilike.%${q}%,full_name.ilike.%${q}%,member_no.ilike.%${q}%`);
-
-  const {data,error}=await query;
-  if(error)return msg(E.searchMsg,error.message,'error');
-
+const recordList=TKNRecordPages.create({kind:'members',host:E.results,message:E.searchMsg,parameters:()=>({p_search:E.search.value.trim(),p_branch_id:E.branchFilter.value||null}),render:data=>{
   E.results.replaceChildren();
-  (data||[]).forEach(x=>{
+  data.forEach(x=>{
     const row=document.createElement('div');
     row.className='item';
     row.innerHTML=`
@@ -175,7 +162,8 @@ E.searchForm?.addEventListener('submit',async event=>{
     E.results.appendChild(row);
   });
 
-  msg(E.searchMsg,`พบ ${(data||[]).length} สมาชิก`);
-});
+}});
+E.searchForm?.addEventListener('submit',event=>{event.preventDefault();recordList.load({reset:true});});
+E.branchFilter?.addEventListener('change',()=>recordList.load({reset:true}));
 
 init();

@@ -19,7 +19,7 @@ try {
  let bulkEnabled=false,missingSelected=false,failExport=false,exportCalls=0;
  const bulkProducts=Array.from({length:1005},(_,index)=>({id:`40000000-0000-4000-8000-${String(index+1).padStart(12,'0')}`,product_code:index===0?'00001234':'CAT-'+String(index).padStart(4,'0'),barcode:index===0?'00001234':'CAT-'+String(index).padStart(4,'0'),name:index===0?'=1+1':index===1004?'UniqueLastItem':'Bulk item '+index,category_id:categories[index>=1000?1:0].id,category_code:index>=1000?'IT':'GENERAL',category_name:categories[index>=1000?1:0].name,unit_name:'ชิ้น',is_active:true,cost_price:0,selling_price:1,minimum_stock:0,total_branch_quantity:1}));
  const permissionSource=fs.readFileSync('sql/MASTER-3.3-LTS.sql','utf8');
- const permissions=[...new Set([...permissionSource.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map(x=>x[1]))];
+ const permissions=[...new Set([...permissionSource.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map(x=>x[1]).concat(['member.view','member.create','member.apply','member.history','member.all_branches']))];
  const access={user_id:user.id,email:user.email,full_name:'TKN Owner',role:'owner',is_active:true,branch_id:null,landing_page:'./dashboard.html',permissions};
  const b64=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
  const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:user.id,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000)})+'.test-signature';
@@ -262,6 +262,7 @@ try {
  assert.equal(await page.locator('#cashierPin').inputValue(),'');
  assert.equal(errors.length,0);
  console.log('PASS password saves and verifies email login before optional PIN setup; PIN failure preserves password access');
+ if(process.argv.includes('--full-audit')){const {runFullPageAudit}=await import('./test-full-page-audit.mjs');await runFullPageAudit({context,page,base,user,access,branch,categories});}
  await page.goto(base+'/dashboard.html');await page.locator('#appArea:not(.hidden)').waitFor();
  await page.locator('.tkn-logout-btn:visible').first().click();await page.locator('#loginCard:not(.hidden)').waitFor();
  assert.equal(errors.length,0);console.log('PASS logout');

@@ -265,6 +265,7 @@ async function loadFromRpc() {
 }
 
 async function load() {
+  header=null;items=[];els.printButton.disabled=true;
   if (!saleId) {
     els.toolbarStatus.textContent = 'ไม่พบ sale_id';
     els.receipt.innerHTML = '<p class="receipt-loading">ไม่พบรหัสบิล</p>';
@@ -280,6 +281,7 @@ async function load() {
       console.warn('Receipt view load failed; using RPC fallback:', viewError);
       result = await loadFromRpc();
     }
+    if(!result?.header?.sale_no)throw new Error("ไม่พบข้อมูลบิล");
     header = result.header;
     items = result.items;
     await renderReceipt();
@@ -400,6 +402,7 @@ async function waitForPrintReady() {
 
 els.paperSize.addEventListener('change', applyReprintPageStyle);
 els.printButton.addEventListener('click', async () => {
+  if(!header?.sale_no)return;
   els.printButton.disabled = true;
   try {
     applyReprintPageStyle();

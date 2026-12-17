@@ -173,7 +173,9 @@ function stopScanner() {
   setCameraStatus("หยุดกล้องแล้ว");
 }
 
+let searchEpoch=0;
 async function searchByBarcode(rawBarcode) {
+  const epoch=++searchEpoch;
   const parsed = PATTERN?.parseScan?.(rawBarcode);
   const candidates = (parsed?.candidates?.length ? parsed.candidates : [String(rawBarcode || "").replace(/^TKN-P-/i, "")])
     .map((value) => String(value || "").replace(/[,%()]/g, "").trim()).filter(Boolean);
@@ -191,7 +193,9 @@ async function searchByBarcode(rawBarcode) {
   let data;
   try {
     data = await PATTERN.findProduct(supabaseClient, rawBarcode);
+    if(epoch!==searchEpoch)return;
   } catch (error) {
+    if(epoch!==searchEpoch)return;
     setMessage(els.searchMessage, `ค้นหาไม่สำเร็จ: ${error.message}`, 'error');
     return;
   }

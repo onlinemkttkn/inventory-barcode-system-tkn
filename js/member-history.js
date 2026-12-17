@@ -64,23 +64,9 @@ function renderBranchFilter(){
   E.scopeText.textContent=`ขอบเขตข้อมูล: ${own.code} — ${own.name}`;
 }
 
-async function load(){
-  msg('กำลังโหลดข้อมูล...');
-  let query=supabaseClient
-    .from('member_point_history')
-    .select('*')
-    .order('created_at',{ascending:false})
-    .limit(1000);
-
-  const q=E.search.value.trim().replace(/[%_,()]/g,'');
-  if(E.branchFilter.value)query=query.eq('branch_id',E.branchFilter.value);
-  if(q)query=query.or(`phone.ilike.%${q}%,full_name.ilike.%${q}%,member_no.ilike.%${q}%`);
-
-  const {data,error}=await query;
-  if(error)return msg(error.message,'error');
-
+const recordList=TKNRecordPages.create({kind:'member_history',host:E.body,message:E.message,parameters:()=>({p_search:E.search.value.trim(),p_branch_id:E.branchFilter.value||null}),render:data=>{
   E.body.replaceChildren();
-  (data||[]).forEach(x=>{
+  data.forEach(x=>{
     const tr=document.createElement('tr');
     tr.innerHTML=`
       <td>${new Date(x.created_at).toLocaleString('th-TH')}</td>
@@ -94,8 +80,8 @@ async function load(){
       <td>${esc(x.description||'-')}</td>`;
     E.body.appendChild(tr);
   });
-  msg(`พบ ${(data||[]).length} รายการ`);
-}
+}});
+function load(){return recordList.load({reset:true});}
 
 E.form?.addEventListener('submit',event=>{event.preventDefault();load();});
 E.branchFilter?.addEventListener('change',load);
@@ -103,6 +89,7 @@ E.branchFilter?.addEventListener('change',load);
 async function init(){
   try{
     const access=await window.TKNAuthGuard.requireAccess('member.history',{
+      forceRefresh:true,
       loadingText:'กำลังตรวจสอบสิทธิ์ประวัติคะแนน...'
     });
     if(!access)return;
