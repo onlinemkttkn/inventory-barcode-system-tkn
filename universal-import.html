@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#c8101e">
   <title>Universal Import — TKN POS ERP</title>
-  <link rel="icon" href="./assets/icons/favicon.svg?v=5.41.0">
-  <link rel="stylesheet" href="./css/global-font.css?v=5.41.0">
-  <link rel="stylesheet" href="./css/auth-stability.css?v=5.41.0">
-  <link rel="stylesheet" href="./css/navigation.css?v=5.41.0">
-  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.41.0">
-  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.41.0">
-  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.41.0">
-  <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.41.0">
-  <link rel="stylesheet" href="./css/universal-import-v5-28-1.css?v=5.41.0">
-<script src="./js/tkn-release.js?v=5.41.0"></script>
-<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.41.0">
-<script src="./js/tkn-mobile-workspace.js?v=5.41.0" defer></script>
-<script src="./js/tkn-live-ui.js?v=5.41.0"></script>
-<script src="./js/tkn-shell-layout.js?v=5.41.0"></script>
+  <link rel="icon" href="./assets/icons/favicon.svg?v=5.42.0">
+  <link rel="stylesheet" href="./css/global-font.css?v=5.42.0">
+  <link rel="stylesheet" href="./css/auth-stability.css?v=5.42.0">
+  <link rel="stylesheet" href="./css/navigation.css?v=5.42.0">
+  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.42.0">
+  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.42.0">
+  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.42.0">
+  <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.42.0">
+  <link rel="stylesheet" href="./css/universal-import-v5-28-1.css?v=5.42.0">
+<script src="./js/tkn-release.js?v=5.42.0"></script>
+<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.42.0">
+<script src="./js/tkn-mobile-workspace.js?v=5.42.0" defer></script>
+<script src="./js/tkn-live-ui.js?v=5.42.0"></script>
+<script src="./js/tkn-shell-layout.js?v=5.42.0"></script>
 </head>
 <body class="tkn-auth-loading" data-required-permission="product.manage" data-loading-text="กำลังตรวจสอบสิทธิ์ Universal Import...">
 <main class="ui-shell">
@@ -33,6 +33,12 @@
       <strong>ลากไฟล์ Excel หรือ CSV มาวาง</strong><span>รองรับ .xlsx .xls .csv</span>
       <input id="fileInput" type="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
     </div>
+    <div id="sheetTools" class="ui-form-grid" hidden>
+      <label>ชีตที่ใช้แยกงาน<select id="sheetSelect" aria-describedby="sheetSummary"></select></label>
+      <label>ราคาจากไฟล์<select id="costMode"><option value="reference">ราคาอ้างอิง — ระบุต้นทุนจริงตอนตรวจรับ</option><option value="cost">ต้นทุนรับเข้าจริงต่อชิ้น</option><option value="ratio">ต้นทุนเป็น % ของราคาในไฟล์</option></select></label>
+      <label id="costRatioField" hidden>สัดส่วนต้นทุน (%)<input id="costRatio" type="number" min="0.01" max="1000" step="0.01" value="100"></label>
+    </div>
+    <p id="sheetSummary" class="ui-sheet-summary" role="status"></p>
     <div class="ui-form-grid">
       <label>สาขารับเข้า<select id="branchSelect"></select></label>
       <label>ชื่อชุดงาน<input id="batchName" placeholder="เช่น SPX Lot 1 / WH 202605"></label>
@@ -54,18 +60,26 @@
   <section class="ui-card">
     <div class="ui-card-head"><div><span class="ui-kicker">2 · Validation</span><h2>ผลตรวจไฟล์</h2></div><div class="ui-actions"><button id="analyzeBtn" class="ui-btn secondary" type="button" disabled>ตรวจไฟล์อีกครั้ง</button><button id="createBatchBtn" class="ui-btn primary" type="button" disabled>สร้าง Import Batch</button></div></div>
     <div id="validationSummary" class="ui-validation">ยังไม่มีไฟล์</div>
+    <div class="ui-review-tools">
+      <label class="ui-check"><input id="excludeIncomplete" type="checkbox"> พักแถวที่ข้อมูลไม่ครบไว้ตรวจภายหลัง</label>
+      <label id="duplicateConfirmField" class="ui-check" hidden><input id="confirmDuplicates" type="checkbox"> ตรวจแถวซ้ำแล้ว และต้องการคงจำนวนตามไฟล์</label>
+      <label>แสดง<select id="previewFilter"><option value="ALL">ทั้งหมด</option><option value="REVIEW">ต้องตรวจจากไฟล์</option><option value="INCOMPLETE">ข้อมูลไม่ครบ</option></select></label>
+      <button id="exportReviewBtn" type="button" class="ui-btn secondary" disabled>ดาวน์โหลดแถวที่ต้องตรวจ CSV</button>
+      <span id="previewSummary"></span>
+    </div>
     <div class="ui-table-wrap"><table><thead><tr><th>แถว</th><th>Sheet</th><th>Tracking</th><th>SKU / Barcode</th><th>ชื่อสินค้า</th><th>จำนวน</th><th>ต้นทุน</th><th>ราคาขาย</th><th>สถานะ</th></tr></thead><tbody id="previewBody"></tbody></table></div>
     <p id="message" class="ui-message" role="status"></p>
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="./js/supabase-settings.js?v=5.41.0"></script>
-<script src="./js/supabase-config.js?v=5.41.0"></script>
-<script src="./js/auth-guard.js?v=5.41.0"></script>
-<script src="./js/tkn-thai-product-name-v5-31-8.js?v=5.41.0"></script>
-<script src="./js/universal-import-v5-31-8.js?v=5.41.0"></script>
-<script src="./js/tkn-safe-back.js?v=5.41.0"></script>
-<script src="./js/app-shell-v5-19.js?v=5.41.0" defer></script>
+<script src="./js/supabase-settings.js?v=5.42.0"></script>
+<script src="./js/supabase-config.js?v=5.42.0"></script>
+<script src="./js/auth-guard.js?v=5.42.0"></script>
+<script src="./js/tkn-thai-product-name-v5-31-8.js?v=5.42.0"></script>
+<script src="./js/tkn-category-engine-v5-25-0.js?v=5.42.0"></script>
+<script src="./js/tkn-receiving-file.js?v=5.42.0"></script>
+<script src="./js/universal-import-v5-31-8.js?v=5.42.0"></script>
+<script src="./js/tkn-safe-back.js?v=5.42.0"></script>
+<script src="./js/app-shell-v5-19.js?v=5.42.0" defer></script>
 </body>
 </html>

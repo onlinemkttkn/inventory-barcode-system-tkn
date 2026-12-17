@@ -1,65 +1,138 @@
 (() => {
   'use strict';
-  const VERSION='5.31.8';
-  const E=Object.fromEntries(['fileInput','dropZone','templateBadge','branchSelect','batchName','sourceName','markupPercent','vatRate','roundPrice','lineCount','qtyCount','trackingCount','skuCount','problemCount','validationSummary','previewBody','message','analyzeBtn','createBatchBtn'].map(id=>[id,document.getElementById(id)]));
-  const state={file:null,rows:[],template:'UNKNOWN',source:'UNIVERSAL',fingerprint:'',branches:[],busy:false};
-  const aliases={
-    batch:['batch','wk','week','lot','batch no','batch_no'],tracking:['tracking','tracking number','tracking_number','inbound tracking number','actual tracking','rms return item id'],order:['order sn','order_sn','order','order number','orderno'],sku:['sku','sku_id','seller sku','seller_sku','product code','product_code','item sku'],barcode:['barcode','ean','upc','jan','gtin'],qty:['quantity','qty','item_quantity','product quantity','จำนวน'],unitCost:['price per','price per pc','product unit price','item_price_pp','unit price','cogs amount','cogs','cost','cost price'],totalCost:['total price','total_item_price','total cost','amount','total amount'],box:['box_id','box id','device','pallet','pallet id','pallet_id'],name:['item_name','item name','product name','product_name','name','ชื่อสินค้า'],category:['main_category','main category','product category','category','item category name'],subCategory:['sub_category','sub category','subcategory'],status:['status','qc result','order type','condition'],shop:['shop','seller name','seller','supplier'],business:['business type','source','platform']
-  };
-  const norm=v=>String(v??'').trim();
-  const clean=v=>{const x=norm(v);return /^#(N\/A|REF!|NAME\?|VALUE!|DIV\/0!)$/i.test(x)?'':x};
-  const key=v=>norm(v).toLowerCase().replace(/\s+/g,' ');
-  const num=(v,fb=0)=>{const x=Number(String(v??'').replace(/,/g,'').trim());return Number.isFinite(x)?x:fb};
-  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const money=v=>new Intl.NumberFormat('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v||0));
-  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  function msg(text,type=''){E.message.textContent=text||'';E.message.className=`ui-message ${type}`.trim()}
-  async function client(){for(let i=0;i<60;i++){if(window.supabaseClient)return window.supabaseClient;await sleep(100)}return null}
-  function mapHeaders(header){const map={};header.forEach((h,i)=>{const k=key(h);for(const [field,list] of Object.entries(aliases)){if(list.some(a=>k===a||k.replace(/[._-]/g,' ')===a)){if(map[field]==null)map[field]=i;break}}});return map}
-  function headerScore(row){return Object.keys(mapHeaders(row)).length}
-  function value(row,map,field){const i=map[field];return i==null?'':row[i]}
-  function detectTemplate(fileName,sheets){const n=fileName.toLowerCase();const headers=sheets.flatMap(s=>s.headerKeys||[]);if(n.includes('lazada')||headers.includes('rms return item id'))return ['LAZADA','LAZADA'];if(n.includes('shopee')||n.includes('spx')||headers.includes('order sn'))return ['SPX','SPX'];if(headers.includes('sku')&&headers.includes('batch')&&headers.includes('sub category'))return ['WH_LIQUIDATION','WH'];if(headers.includes('cogs amount')&&!headers.includes('sku'))return ['TRACKING_REFERENCE','CB'];if(headers.includes('price per')&&headers.includes('actual tracking'))return ['SCS_PRODUCT_LIST','SCS'];return ['UNIVERSAL','UNIVERSAL']}
-  function thaiCategory(main,sub,name){const s=`${main} ${sub} ${name}`.toLowerCase();const rules=[[/mobile|charger|usb|โทรศัพท์|หูฟัง/,['โทรศัพท์และอุปกรณ์','อุปกรณ์เสริมโทรศัพท์']],[/toy|model|figure|ของเล่น|โมเดล/,['ของเล่น โมเดล และของสะสม','ของเล่นและโมเดล']],[/beauty|cosmetic|skincare|ความงาม|เครื่องสำอาง/,['ความงามและของใช้ส่วนตัว','เครื่องสำอางและดูแลผิว']],[/pet|dog|cat|สัตว์เลี้ยง/,['สัตว์เลี้ยงและอุปกรณ์','ของใช้สัตว์เลี้ยง']],[/auto|car|motorcycle|รถยนต์|รถจักรยานยนต์/,['รถยนต์และอุปกรณ์','อุปกรณ์ยานยนต์']],[/shoe|clothes|fashion|เสื้อ|กางเกง|รองเท้า/,['แฟชั่น','แฟชั่นทั่วไป']],[/home|kitchen|living|บ้าน|ครัว/,['บ้านและของใช้','ของใช้ทั่วไป']]];for(const [re,v] of rules)if(re.test(s))return {main:v[0],sub:v[1],status:'AUTO'};return {main:main||'ยังไม่จัดประเภท',sub:sub||'รอตรวจหมวดหมู่',status:(main||sub)?'REVIEW':'REVIEW'}}
-  function sellingPrice(cost){if(!(cost>0))return 0;const markup=num(E.markupPercent.value,30),vat=num(E.vatRate.value,7);let p=cost*(1+vat/100)+cost*(markup/100);if(E.roundPrice.checked&&Math.abs(p-Math.round(p))>.000001)p=Math.ceil((p-.0000001)/10)*10;return Number(p.toFixed(2))}
-  function canonical(raw,ctx){
-    const m=ctx.map;
-    const rawQty=value(raw,m,'qty'),rawUnit=value(raw,m,'unitCost'),rawTotal=value(raw,m,'totalCost');
-    const formulaError=v=>/^#(N\/A|REF!|NAME\?|VALUE!|DIV\/0!)$/i.test(norm(v));
-    const qty=Math.max(num(rawQty,1),0),u=num(rawUnit,0),t=num(rawTotal,0);
-    const calculated=u>0?u:(t>0&&qty>0?t/qty:0);
-    const sourceName=clean(value(raw,m,'name'))||'สินค้าไม่ระบุชื่อ';
-    const tracking=clean(value(raw,m,'tracking')),sku=clean(value(raw,m,'sku')),barcode=clean(value(raw,m,'barcode'));
-    const cat=thaiCategory(norm(value(raw,m,'category')),norm(value(raw,m,'subCategory')),sourceName);
-    const thaiName=window.TKNThaiProductName?.make({originalName:sourceName,mainCategory:cat.main,subCategory:cat.sub,sku:sku||barcode})||{name:sourceName,status:'SOURCE_FALLBACK'};
-    const name=thaiName.name;
-    const flags=[];
-    if(!tracking&&!sku&&!barcode)flags.push('NO_KEY');
-    if(!sourceName||sourceName==='สินค้าไม่ระบุชื่อ')flags.push('NO_NAME');
-    if(!(qty>0))flags.push('INVALID_QTY');
-    if(formulaError(rawQty)||formulaError(rawUnit)||formulaError(rawTotal)||formulaError(value(raw,m,'tracking'))||formulaError(value(raw,m,'sku'))) flags.push('FORMULA_ERROR');
-    if(!(calculated>0))flags.push('WAITING_COST');
-    if(u>0&&t>0&&qty>0&&Math.abs(u*qty-t)>.02)flags.push('COST_MISMATCH');
-    if((u<=0)!=(t<=0) && qty>0) flags.push('COST_AMBIGUOUS');
-    if(cat.status==='REVIEW')flags.push('WAITING_CATEGORY');
-    return {source_sheet:ctx.sheet,line_no:ctx.line,source_batch:norm(value(raw,m,'batch')),tracking_number:tracking,order_number:clean(value(raw,m,'order')),source_sku:sku,barcode,expected_quantity:qty,source_unit_cost:u||null,source_total_cost:t||null,unit_cost:calculated||null,selling_price:sellingPrice(calculated)||null,source_box:norm(value(raw,m,'box')),product_name:name,source_product_name:sourceName,product_name_th_status:thaiName.status,source_category:norm(value(raw,m,'category')),source_subcategory:norm(value(raw,m,'subCategory')),source_status:norm(value(raw,m,'status')),source_shop:norm(value(raw,m,'shop')),source_business:norm(value(raw,m,'business')),category_th:cat.main,subcategory_th:cat.sub,category_status:cat.status,validation_flags:[...new Set(flags)],raw_data:{row:raw,_tkn_source_product_name:sourceName,_tkn_thai_product_name:name,_tkn_product_name_th_status:thaiName.status}};
+  const F = window.TKNReceivingFile;
+  const ids = ['fileInput','dropZone','templateBadge','branchSelect','batchName','sourceName','markupPercent','vatRate','roundPrice','lineCount','qtyCount','trackingCount','skuCount','problemCount','validationSummary','previewBody','message','analyzeBtn','createBatchBtn','sheetTools','sheetSelect','sheetSummary','costMode','costRatio','costRatioField','excludeIncomplete','confirmDuplicates','duplicateConfirmField','previewFilter','previewSummary','exportReviewBtn'];
+  const E = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+  const state = { file: null, analysis: null, rows: [], template: 'UNIVERSAL', source: 'UNIVERSAL', fingerprint: '', branches: [], busy: false, worker: null };
+  const norm = value => String(value ?? '').trim();
+  const num = (value, fallback = 0) => { const parsed = F.number(value); return parsed != null && Number.isFinite(parsed) ? parsed : fallback; };
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const money = value => new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value || 0));
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const labels = { INVALID_QTY: 'จำนวนไม่ครบ/ไม่ถูกต้อง', NO_NAME: 'ไม่มีชื่อสินค้า', FORMULA_ERROR: 'สูตร Excel ผิด', WAITING_COST: 'รอต้นทุนจริง', WAITING_CATEGORY: 'รอยืนยันหมวด', COST_MISMATCH: 'ราคารวมไม่ตรง', COST_AMBIGUOUS: 'ราคาไม่ถูกต้อง', AMBIGUOUS_SKU: 'SKU ตรงหลายตัว — เลือกตอนตรวจรับ', NO_SKU_MATCH: 'ยังไม่พบ SKU — จับคู่ตอนตรวจรับ', DUPLICATE_LINE: 'แถวซ้ำ — ต้องตรวจ' };
+  const incomplete = row => row.validation_flags.some(flag => ['INVALID_QTY','NO_NAME','FORMULA_ERROR'].includes(flag));
+  function msg(message, type = '') { E.message.textContent = message || ''; E.message.className = 'ui-message ' + type; }
+  async function client() { for (let i = 0; i < 60; i++) { if (window.supabaseClient) return window.supabaseClient; await sleep(100); } return null; }
+  function lockInputs(locked) { for (const id of ['fileInput','sheetSelect','costMode','costRatio','markupPercent','vatRate','roundPrice','excludeIncomplete','confirmDuplicates','branchSelect','batchName','sourceName','analyzeBtn']) E[id].disabled = locked; }
+  function sellingPrice(cost) {
+    if (!(cost > 0)) return 0;
+    let price = cost * (1 + num(E.vatRate.value, 7) / 100) + cost * num(E.markupPercent.value, 30) / 100;
+    if (E.roundPrice.checked && Math.abs(price - Math.round(price)) > .000001) price = Math.ceil((price - .0000001) / 10) * 10;
+    return Number(price.toFixed(2));
   }
-  function fingerprintRow(r){return [r.source_batch,r.tracking_number,r.order_number,r.source_sku,r.barcode,r.expected_quantity,r.source_unit_cost,r.source_total_cost,r.source_product_name||r.product_name,r.source_category,r.source_subcategory].map(v=>norm(v)).join('|')}
-
-  function csvRows(text){const out=[];let row=[],cell='',q=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'){if(q&&n==='"'){cell+='"';i++}else q=!q}else if(c===','&&!q){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&n==='\n')i++;row.push(cell);cell='';if(row.some(v=>norm(v)!==''))out.push(row);row=[]}else cell+=c}if(cell||row.length){row.push(cell);if(row.some(v=>norm(v)!==''))out.push(row)}return out}
-  async function readFile(file){if(/\.csv$/i.test(file.name)){const rows=csvRows(await file.text());return [{name:'CSV',rows}]};if(!window.XLSX)throw new Error('ไม่สามารถโหลดตัวอ่าน Excel ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');const data=await file.arrayBuffer();const wb=XLSX.read(data,{type:'array',cellDates:false,cellFormula:false});return wb.SheetNames.map(name=>({name,rows:XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:false,defval:'',blankrows:false})}))}
-  async function hashText(text){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-  function sheetRole(name){const n=norm(name).toLowerCase();if(/pivot|summary|สรุป|บันทึกของเสีย|สแกนไฟล์|scan form|th tracking/.test(n))return 'HELPER';return 'SOURCE'}
-  async function analyze(){if(!state.file)return;state.busy=true;E.createBatchBtn.disabled=true;msg('กำลังอ่านและตรวจไฟล์...');try{const sheets=await readFile(state.file);const sheetMeta=[];const all=[];for(const s of sheets){if(sheetRole(s.name)==='HELPER'){sheetMeta.push({name:s.name,headerKeys:[],role:'HELPER'});continue}let map=null;let headerKeys=[];for(let r=0;r<s.rows.length;r++){const row=s.rows[r]||[];const score=headerScore(row);if(score>=3){map=mapHeaders(row);headerKeys=Object.keys(map);continue}
-        // ไฟล์งานจริงบางชุดเปลี่ยน Schema กลาง Sheet โดยไม่มี Header ใหม่: WK | Tracking | Qty | Price | Total | Box | Name | Category
-        if(/^WK/i.test(norm(row[0]))&&norm(row[1])&&Number.isFinite(Number(String(row[2]??'').replace(/,/g,'')))&&row.length>=7){map={batch:0,tracking:1,qty:2,unitCost:3,totalCost:4,box:5,name:6,category:7};headerKeys=['batch','tracking','qty','unitCost','totalCost','box','name','category']}
-        if(!map)continue;const c=canonical(row,{map,sheet:s.name,line:r+1});if(c.validation_flags.includes('NO_KEY'))continue;all.push(c)}sheetMeta.push({name:s.name,headerKeys,role:'SOURCE'})}const [template,source]=detectTemplate(state.file.name,sheetMeta);state.template=template;state.source=source;state.rows=all;E.templateBadge.textContent=`${template} · ${all.length.toLocaleString('th-TH')} รายการ`;if(!E.sourceName.value)E.sourceName.value=source;if(!E.batchName.value)E.batchName.value=state.file.name.replace(/\.[^.]+$/,'');const fingerprintInput=all.map(fingerprintRow).sort().join('\n');state.fingerprint=await hashText(fingerprintInput);render();E.createBatchBtn.disabled=!all.length;E.analyzeBtn.disabled=false;msg(`อ่านไฟล์สำเร็จ ${all.length.toLocaleString('th-TH')} รายการ`,'success')}catch(err){console.error(err);msg(err.message||'อ่านไฟล์ไม่สำเร็จ','error')}finally{state.busy=false}}
-  function render(){const rows=state.rows,tracking=new Set(rows.map(r=>r.tracking_number).filter(Boolean)),sku=new Set(rows.map(r=>r.source_sku||r.barcode).filter(Boolean)),problems=rows.filter(r=>r.validation_flags.length);E.lineCount.textContent=rows.length.toLocaleString('th-TH');E.qtyCount.textContent=rows.reduce((s,r)=>s+r.expected_quantity,0).toLocaleString('th-TH');E.trackingCount.textContent=tracking.size.toLocaleString('th-TH');E.skuCount.textContent=sku.size.toLocaleString('th-TH');E.problemCount.textContent=problems.length.toLocaleString('th-TH');const counts={};problems.flatMap(r=>r.validation_flags).forEach(f=>counts[f]=(counts[f]||0)+1);E.validationSummary.innerHTML=rows.length?`<span class="ok">อ่านได้ ${rows.length.toLocaleString('th-TH')} รายการ</span> · Tracking ${tracking.size.toLocaleString('th-TH')} · SKU/Barcode ${sku.size.toLocaleString('th-TH')}<br>${Object.entries(counts).map(([k,v])=>`<span class="warn">${esc(k)} ${v.toLocaleString('th-TH')}</span>`).join(' · ')||'<span class="ok">ไม่พบปัญหาหลัก</span>'}`:'ยังไม่มีข้อมูล';E.previewBody.innerHTML=rows.slice(0,300).map(r=>`<tr><td>${r.line_no}</td><td>${esc(r.source_sheet)}</td><td>${esc(r.tracking_number)}</td><td>${esc(r.source_sku||r.barcode)}</td><td>${esc(r.product_name)}</td><td>${r.expected_quantity}</td><td>${money(r.unit_cost)}</td><td>${money(r.selling_price)}</td><td><span class="ui-status ${r.validation_flags.length?'problem':'ready'}">${r.validation_flags.length?esc(r.validation_flags.join(', ')):'พร้อม'}</span></td></tr>`).join('')}
+  function canonical(record) {
+    const v = record.fields, flags = [];
+    const formulaError = value => /^#(N\/A|REF!|NAME\?|VALUE!|DIV\/0!|NUM!|SPILL!|CALC!)$/i.test(norm(value));
+    const clean = value => formulaError(value) ? '' : norm(value);
+    const qty = num(v.qty), unit = num(v.unitCost), total = num(v.totalCost);
+    const sourceCost = unit > 0 ? unit : total > 0 && qty > 0 ? total / qty : 0;
+    const mode = E.costMode.value;
+    const calculated = mode === 'reference' ? 0 : sourceCost * (mode === 'ratio' ? num(E.costRatio.value) / 100 : 1);
+    const sourceName = clean(v.name) || 'สินค้าไม่ระบุชื่อ';
+    const category = window.TKNCategoryEngine.classify({ name: sourceName, mainCategory: v.category, subCategory: v.subCategory, sourceSku: v.sku });
+    const main = category.category || 'ยังไม่จัดประเภท';
+    const sub = clean(v.subCategory) || 'ทั่วไป';
+    const thaiName = window.TKNThaiProductName?.make({ originalName: sourceName, mainCategory: main, subCategory: sub, sku: v.sku || v.barcode }) || { name: sourceName, status: 'SOURCE_FALLBACK' };
+    if (!clean(v.name)) flags.push('NO_NAME');
+    if (!(qty > 0) || !Number.isInteger(qty)) flags.push('INVALID_QTY');
+    if (Object.values(v).some(formulaError)) flags.push('FORMULA_ERROR');
+    if (!(calculated > 0)) flags.push('WAITING_COST');
+    if (unit > 0 && total > 0 && qty > 0 && Math.abs(unit * qty - total) > .02) flags.push('COST_MISMATCH');
+    if ([v.unitCost, v.totalCost].some(value => norm(value) && (!Number.isFinite(F.number(value)) || F.number(value) < 0))) flags.push('COST_AMBIGUOUS');
+    if (!category.autoConfirm) flags.push('WAITING_CATEGORY');
+    return { source_sheet: record.sheet, line_no: record.line, source_batch: clean(v.batch), tracking_number: clean(v.tracking), order_number: clean(v.order), source_sku: clean(v.sku), barcode: clean(v.barcode), expected_quantity: Math.max(0, qty), source_unit_cost: unit || null, source_total_cost: total || null, unit_cost: calculated || null, selling_price: sellingPrice(calculated) || null, source_box: clean(v.box), product_name: thaiName.name, source_product_name: sourceName, product_name_th_status: thaiName.status, source_category: clean(v.category), source_subcategory: clean(v.subCategory), source_status: clean(v.status), source_shop: clean(v.shop), source_business: clean(v.business), category_th: main, subcategory_th: sub, category_status: category.autoConfirm ? 'AUTO' : 'REVIEW', validation_flags: [...new Set(flags)], diagnostics: record.diagnostics, raw_data: { row: record.raw, _tkn_source_product_name: sourceName, _tkn_thai_product_name: thaiName.name, _tkn_product_name_th_status: thaiName.status, _tkn_file_review: record.diagnostics, _tkn_tracking_aliases: [...new Set([v.tracking, v.tracking2].map(F.matchKey).filter(Boolean))], _tkn_cost_mode: mode, _tkn_cost_ratio: mode === 'ratio' ? num(E.costRatio.value) : null } };
+  }
+  function csvRows(text) { const out = []; let row = [], cell = '', quoted = false; for (let i = 0; i < text.length; i++) { const c = text[i], next = text[i + 1]; if (c === '"') { if (quoted && next === '"') { cell += '"'; i++; } else quoted = !quoted; } else if (c === ',' && !quoted) { row.push(cell); cell = ''; } else if ((c === '\n' || c === '\r') && !quoted) { if (c === '\r' && next === '\n') i++; row.push(cell); out.push(row); row = []; cell = ''; } else cell += c; } if (cell || row.length) { row.push(cell); out.push(row); } return out; }
+  async function readFile(file) {
+    if (/\.csv$/i.test(file.name)) return [{ name: 'CSV', rows: csvRows((await file.text()).replace(/^\uFEFF/, '')) }];
+    const data = await file.arrayBuffer();
+    return new Promise((resolve, reject) => {
+      const worker = new Worker('./js/tkn-workbook-worker.js?v=' + (window.TKN_APP_VERSION || '5.42.0'));
+      state.worker = worker;
+      const finish = () => { worker.terminate(); state.worker = null; };
+      worker.onmessage = ({ data }) => { finish(); data.error ? reject(new Error(data.error)) : resolve(data.sheets); };
+      worker.onerror = () => { finish(); reject(new Error('โหลดตัวอ่าน Excel ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่')); };
+      worker.postMessage(data, [data]);
+    });
+  }
+  async function hashText(value) { const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)); return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join(''); }
+  function importRows() { return E.excludeIncomplete.checked ? state.rows.filter(row => !incomplete(row)) : state.rows; }
+  function canCreate() { return !!importRows().length && !importRows().some(incomplete) && (E.costMode.value !== 'ratio' || (num(E.costRatio.value) > 0 && num(E.costRatio.value) <= 1000)) && num(E.markupPercent.value, -1) >= 0 && num(E.markupPercent.value) <= 1000 && num(E.vatRate.value, -1) >= 0 && num(E.vatRate.value) <= 100 && (!state.rows.some(row => row.diagnostics.includes('DUPLICATE_LINE')) || E.confirmDuplicates.checked); }
+  async function rebuild() {
+    if (!state.analysis || state.busy) return;
+    state.busy = true; lockInputs(true); E.createBatchBtn.disabled = true;
+    try {
+      const prepared = F.prepare(state.analysis, E.sheetSelect.value);
+      state.rows = [];
+      for (let index = 0; index < prepared.length; index++) {
+        state.rows.push(canonical(prepared[index]));
+        if (index % 200 === 199) await sleep(0);
+      }
+      state.fingerprint = await hashText(state.rows.map(row => [row.source_batch,row.tracking_number,row.order_number,row.source_sku,row.barcode,row.expected_quantity,row.source_unit_cost,row.source_total_cost,row.source_product_name,row.source_category,row.source_subcategory].map(norm).join('|')).sort().join('\n'));
+      E.costRatioField.hidden = E.costMode.value !== 'ratio';
+      E.templateBadge.textContent = state.template + ' · ' + E.sheetSelect.value;
+      E.sheetSummary.textContent = 'ใช้เฉพาะชีต ' + E.sheetSelect.value + ' · ชีตอื่นใช้เทียบ SKU/หมวดเท่านั้น ไม่บวกจำนวนซ้ำ · เลขแถวอ้างอิงต้นฉบับ · ' + (E.costMode.value === 'reference' ? 'ราคาจากไฟล์ยังไม่ใช่ต้นทุนรับเข้าจริง' : 'ต้นทุนตามตัวเลือกด้านบน');
+      render(); msg('ตรวจไฟล์แล้ว ยังไม่มีการนำเข้าหรือเปลี่ยนสต็อก', 'success');
+    } catch (error) { state.rows = []; render(); msg(error.message, 'error'); }
+    finally { state.busy = false; lockInputs(false); render(); }
+  }
+  async function analyze() {
+    if (!state.file || state.busy) return;
+    state.busy = true; state.rows = []; state.analysis = null; lockInputs(true); E.createBatchBtn.disabled = true; E.sheetTools.hidden = true; render(); msg('กำลังอ่านไฟล์และเทียบชีต…');
+    try {
+      state.analysis = F.inspect(await readFile(state.file));
+      const options = state.analysis.sheets.filter(sheet => !sheet.helper && sheet.records.length);
+      E.sheetSelect.innerHTML = options.map(sheet => '<option value="' + esc(sheet.name) + '">' + esc(sheet.name) + ' · ' + sheet.records.length.toLocaleString('th-TH') + ' แถว</option>').join('');
+      E.sheetSelect.value = state.analysis.preferred;
+      E.sheetTools.hidden = false; E.excludeIncomplete.checked = false; E.confirmDuplicates.checked = false;
+      state.template = /j[&＆]?t/i.test(state.file.name) ? 'JT_WORKBOOK' : state.analysis.sheets.some(sheet => sheet.headerKeys.includes('sku')) ? 'SPX' : 'UNIVERSAL';
+      const previousSource = state.source;
+      state.source = state.template === 'JT_WORKBOOK' ? 'JT' : state.template;
+      if (!E.sourceName.value || E.sourceName.value === previousSource) E.sourceName.value = state.source;
+    } catch (error) { state.analysis = null; msg(error.message, 'error'); }
+    finally { state.busy = false; lockInputs(false); }
+    if (state.analysis) await rebuild();
+  }
+  function render() {
+    const rows = importRows(), review = state.rows.filter(row => row.diagnostics.length || incomplete(row) || row.validation_flags.includes('COST_MISMATCH'));
+    E.lineCount.textContent = rows.length.toLocaleString('th-TH');
+    E.qtyCount.textContent = rows.reduce((sum, row) => sum + row.expected_quantity, 0).toLocaleString('th-TH');
+    E.trackingCount.textContent = new Set(rows.map(row => row.tracking_number).filter(Boolean)).size.toLocaleString('th-TH');
+    E.skuCount.textContent = new Set(rows.map(row => row.source_sku || row.barcode).filter(Boolean)).size.toLocaleString('th-TH');
+    E.problemCount.textContent = rows.filter(row => row.validation_flags.length || row.diagnostics.length).length.toLocaleString('th-TH');
+    const counts = {};
+    state.rows.flatMap(row => [...row.validation_flags, ...row.diagnostics]).forEach(flag => counts[flag] = (counts[flag] || 0) + 1);
+    const parked = state.rows.length - rows.length;
+    E.validationSummary.textContent = state.rows.length ? Object.entries(counts).map(([flag, count]) => (labels[flag] || flag) + ': ' + count.toLocaleString('th-TH')).join(' · ') + (parked ? ' · พักไว้ ' + parked + ' แถว (ยังไม่สร้างงานให้แถวที่พัก แก้แล้วนำเข้าเฉพาะแถวที่พัก)' : '') : 'ยังไม่มีข้อมูล';
+    E.duplicateConfirmField.hidden = !counts.DUPLICATE_LINE;
+    const filtered = E.previewFilter.value === 'REVIEW' ? review : E.previewFilter.value === 'INCOMPLETE' ? state.rows.filter(incomplete) : state.rows;
+    E.previewSummary.textContent = 'ตัวอย่าง ' + Math.min(200, filtered.length) + '/' + filtered.length.toLocaleString('th-TH') + ' แถว';
+    E.previewBody.innerHTML = filtered.slice(0, 200).map(row => '<tr><td>' + row.line_no + '</td><td>' + esc(row.source_sheet) + '</td><td>' + esc(row.tracking_number) + '</td><td>' + esc(row.source_sku || row.barcode || 'รอจับคู่') + '</td><td>' + esc(row.source_product_name) + '</td><td>' + row.expected_quantity + '</td><td>' + (row.unit_cost > 0 ? money(row.unit_cost) : 'รอต้นทุนจริง') + '</td><td>' + (row.selling_price > 0 ? money(row.selling_price) : '—') + '</td><td><span class="ui-status ' + (row.validation_flags.length || row.diagnostics.length ? 'problem' : 'ready') + '">' + esc([...row.validation_flags, ...row.diagnostics].map(flag => labels[flag] || flag).join(' · ') || 'พร้อมตรวจรับ') + '</span></td></tr>').join('');
+    E.exportReviewBtn.disabled = !review.length || state.busy;
+    E.createBatchBtn.disabled = state.busy || !canCreate();
+    E.createBatchBtn.textContent = parked ? 'สร้างงาน ' + rows.length.toLocaleString('th-TH') + ' แถว (พัก ' + parked + ')' : 'สร้าง Import Batch';
+  }
+  function exportReview() {
+    const rows = state.rows.filter(row => row.diagnostics.length || incomplete(row) || row.validation_flags.includes('COST_MISMATCH'));
+    const cell = value => '"' + String(value ?? '').replace(/^\s*[=+@-]/, "'$&").replace(/"/g, '""') + '"';
+    const lines = [['sheet','line','tracking','sku','name','quantity','source_unit_price','source_total_price','review'], ...rows.map(row => [row.source_sheet,row.line_no,row.tracking_number,row.source_sku,row.source_product_name,row.expected_quantity,row.source_unit_cost,row.source_total_cost,[...row.validation_flags,...row.diagnostics].map(flag => labels[flag] || flag).join(' · ')])];
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(row => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'receiving-review.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   async function loadBranches(){const c=await client();if(!c)return;const {data,error}=await c.from('branches').select('code,name,is_active').eq('is_active',true).order('name');if(error)throw error;state.branches=data||[];E.branchSelect.innerHTML=state.branches.map(b=>`<option value="${esc(b.code)}">${esc(b.name||b.code)}</option>`).join('')}
   function isTimeoutError(err){const m=String(err?.message||err?.details||err||'').toLowerCase();return err?.code==='57014'||m.includes('statement timeout')||m.includes('canceling statement')||m.includes('timeout')}
   function serverSummary(rows){const flags={};let qty=0;for(const r of rows){qty+=Number(r.expected_quantity||0);for(const f of (r.validation_flags||[]))flags[f]=(flags[f]||0)+1}return {expected_lines:rows.length,expected_quantity:qty,validation_summary:{waiting_cost:flags.WAITING_COST||0,waiting_category:flags.WAITING_CATEGORY||0,cost_mismatch:flags.COST_MISMATCH||0,cost_ambiguous:flags.COST_AMBIGUOUS||0,formula_error:flags.FORMULA_ERROR||0,no_name:flags.NO_NAME||0,invalid_qty:flags.INVALID_QTY||0,blocking:(flags.COST_MISMATCH||0)+(flags.COST_AMBIGUOUS||0)+(flags.FORMULA_ERROR||0)+(flags.NO_NAME||0)+(flags.INVALID_QTY||0)}}}
   async function appendAdaptive(c,batchId,chunk,done,total,depth=0){const {error}=await c.rpc('tkn_v5281_append_universal_items',{p_batch_id:batchId,p_items:chunk});if(!error){done.count+=chunk.length;msg(`กำลังบันทึก ${Math.min(done.count,total).toLocaleString('th-TH')}/${total.toLocaleString('th-TH')} รายการ...`);return}if(isTimeoutError(error)&&chunk.length>40&&depth<5){const mid=Math.ceil(chunk.length/2);await appendAdaptive(c,batchId,chunk.slice(0,mid),done,total,depth+1);await appendAdaptive(c,batchId,chunk.slice(mid),done,total,depth+1);return}throw error}
-  async function createBatch(){if(state.busy||!state.rows.length)return;const c=await client();if(!c)return msg('ไม่พบการเชื่อมต่อฐานข้อมูล','error');const branch=E.branchSelect.value;if(!branch)return msg('กรุณาเลือกสาขา','error');state.busy=true;E.createBatchBtn.disabled=true;try{msg('กำลังสร้าง Import Batch...');const source=norm(E.sourceName.value||state.source).toUpperCase().replace(/[^A-Z0-9_-]/g,'_').slice(0,30)||'UNIVERSAL';const {data:begin,error:be}=await c.rpc('tkn_v5281_begin_universal_batch',{p_source:source,p_template:state.template,p_batch_name:norm(E.batchName.value)||state.file.name,p_branch_code:branch,p_source_fingerprint:state.fingerprint,p_source_filename:state.file.name});if(be)throw be;if(begin?.existing&&!begin?.resumed)throw new Error(`DUPLICATE_IMPORT_BATCH: ข้อมูลชุดนี้เคยนำเข้าแล้ว (${begin.batch_code||''})`);const batchId=begin.batch_id;const prepared=state.rows.map((r,idx)=>({...r,source_line_key:`${r.source_sheet}:${r.line_no}:${r.tracking_number}:${r.source_sku}:${idx}`,raw_data:{...r.raw_data,source_filename:state.file.name}}));const done={count:0};const BASE_CHUNK=240;for(let i=0;i<prepared.length;i+=BASE_CHUNK){await appendAdaptive(c,batchId,prepared.slice(i,i+BASE_CHUNK),done,prepared.length)}const sum=serverSummary(state.rows);msg('กำลังสรุป Import Batch...');const {data:fin,error:fe}=await c.rpc('tkn_v5282_finalize_universal_batch_fast',{p_batch_id:batchId,p_expected_lines:sum.expected_lines,p_expected_quantity:sum.expected_quantity,p_validation_summary:sum.validation_summary});if(fe)throw fe;msg(`สร้าง ${fin.batch_code} สำเร็จ · ${fin.items.toLocaleString('th-TH')} รายการ · ไปหน้าตรวจรับได้แล้ว`,'success');setTimeout(()=>{location.href=`./sort-pack-qr.html?import_batch=${encodeURIComponent(fin.batch_code)}`},900)}catch(err){console.error(err);const text=isTimeoutError(err)?'การบันทึกชุดใหญ่ใช้เวลานานเกินกำหนด ระบบเก็บส่วนที่บันทึกแล้วไว้และสามารถกดสร้าง Import Batch ซ้ำเพื่อ Resume ได้':(err.message||'สร้างชุดงานไม่สำเร็จ');msg(text,'error');E.createBatchBtn.disabled=false}finally{state.busy=false}}
-  function pick(file){if(!file)return;state.file=file;E.batchName.value=file.name.replace(/\.[^.]+$/,'');analyze()}
-  E.fileInput.addEventListener('change',()=>pick(E.fileInput.files?.[0]));['dragenter','dragover'].forEach(ev=>E.dropZone.addEventListener(ev,e=>{e.preventDefault();E.dropZone.classList.add('drag')}));['dragleave','drop'].forEach(ev=>E.dropZone.addEventListener(ev,e=>{e.preventDefault();E.dropZone.classList.remove('drag')}));E.dropZone.addEventListener('drop',e=>pick(e.dataTransfer.files?.[0]));E.analyzeBtn.onclick=analyze;E.createBatchBtn.onclick=createBatch;
-  (async()=>{try{const access=await window.TKNAuthGuard.requireAccess('product.manage',{loadingText:'กำลังตรวจสอบสิทธิ์ Universal Import...'});if(!access)return;await loadBranches();window.TKNAuthGuard.ready();msg('พร้อมรับไฟล์งานจริง Excel / CSV') }catch(err){console.error(err);window.TKNAuthGuard.fail(err,()=>location.reload())}})();
+  async function createBatch(){if(state.busy||!importRows().length||!canCreate())return;const c=await client();if(!c)return msg('ไม่พบการเชื่อมต่อฐานข้อมูล','error');const branch=E.branchSelect.value;if(!branch)return msg('กรุณาเลือกสาขา','error');state.busy=true;lockInputs(true);E.createBatchBtn.disabled=true;try{msg('กำลังสร้าง Import Batch...');const source=norm(E.sourceName.value||state.source).toUpperCase().replace(/[^A-Z0-9_-]/g,'_').slice(0,30)||'UNIVERSAL';const {data:begin,error:be}=await c.rpc('tkn_v5281_begin_universal_batch',{p_source:source,p_template:state.template,p_batch_name:norm(E.batchName.value)||state.file.name,p_branch_code:branch,p_source_fingerprint:state.fingerprint,p_source_filename:state.file.name});if(be)throw be;if(begin?.existing&&!begin?.resumed)throw new Error(`DUPLICATE_IMPORT_BATCH: ข้อมูลชุดนี้เคยนำเข้าแล้ว (${begin.batch_code||''})`);const batchId=begin.batch_id;const prepared=importRows().map((r,idx)=>({...r,source_line_key:`${r.source_sheet}:${r.line_no}:${r.tracking_number}:${r.source_sku}:${idx}`,raw_data:{...r.raw_data,source_filename:state.file.name}}));const done={count:0};const BASE_CHUNK=240;for(let i=0;i<prepared.length;i+=BASE_CHUNK){await appendAdaptive(c,batchId,prepared.slice(i,i+BASE_CHUNK),done,prepared.length)}const sum=serverSummary(importRows());msg('กำลังสรุป Import Batch...');const {data:fin,error:fe}=await c.rpc('tkn_v5282_finalize_universal_batch_fast',{p_batch_id:batchId,p_expected_lines:sum.expected_lines,p_expected_quantity:sum.expected_quantity,p_validation_summary:sum.validation_summary});if(fe)throw fe;msg(`สร้าง ${fin.batch_code} สำเร็จ · ${fin.items.toLocaleString('th-TH')} รายการ · ไปหน้าตรวจรับได้แล้ว`,'success');setTimeout(()=>{location.href=`./sort-pack-qr.html?import_batch=${encodeURIComponent(fin.batch_code)}`},0)}catch(err){console.error(err);const text=isTimeoutError(err)?'การบันทึกชุดใหญ่ใช้เวลานานเกินกำหนด ระบบเก็บส่วนที่บันทึกแล้วไว้และสามารถกดสร้าง Import Batch ซ้ำเพื่อ Resume ได้':(err.message||'สร้างชุดงานไม่สำเร็จ');msg(text,'error');E.createBatchBtn.disabled=false}finally{state.busy=false;lockInputs(false);render()}}
+
+  function pick(file) { if (!file || state.busy) return; state.file = file; E.costMode.value = 'reference'; E.costRatio.value = '100'; E.batchName.value = file.name.replace(/\.[^.]+$/, ''); analyze(); }
+  E.fileInput.addEventListener('change', () => pick(E.fileInput.files?.[0]));
+  for (const event of ['dragenter','dragover']) E.dropZone.addEventListener(event, e => { e.preventDefault(); E.dropZone.classList.add('drag'); });
+  for (const event of ['dragleave','drop']) E.dropZone.addEventListener(event, e => { e.preventDefault(); E.dropZone.classList.remove('drag'); });
+  E.dropZone.addEventListener('drop', e => pick(e.dataTransfer.files?.[0]));
+  E.analyzeBtn.onclick = analyze; E.createBatchBtn.onclick = createBatch;
+  for (const id of ['sheetSelect','costMode','costRatio','markupPercent','vatRate','roundPrice']) E[id].addEventListener('change', () => { E.confirmDuplicates.checked = false; rebuild(); });
+  for (const id of ['excludeIncomplete','confirmDuplicates','previewFilter']) E[id].addEventListener('change', render);
+  E.exportReviewBtn.onclick = exportReview;
+  (async () => { try { const access = await window.TKNAuthGuard.requireAccess('product.manage', { loadingText: 'กำลังตรวจสอบสิทธิ์นำเข้า…' }); if (!access) return; await loadBranches(); window.TKNAuthGuard.ready(); msg('พร้อมตรวจไฟล์ Excel / CSV ก่อนสร้างงาน'); } catch (error) { window.TKNAuthGuard.fail(error, () => location.reload()); } })();
 })();
