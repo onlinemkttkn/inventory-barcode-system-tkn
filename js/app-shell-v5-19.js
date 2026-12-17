@@ -1,7 +1,9 @@
 (() => {
   'use strict';
+  if(window.__tknAppShellInitialized)return;
+  window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.39.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.40.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -58,12 +60,22 @@
     dispatchPwaState('appinstalled');
   });
 
-  const PUBLIC_PAGES = new Set(['index.html', 'offline.html']);
-  const PRINT_PAGES = new Set([
+  const PUBLIC_PAGES = new Set(window.TKNShellLayout?.publicPages||['index.html', 'offline.html']);
+  const PRINT_PAGES = new Set(window.TKNShellLayout?.printPages||[
     'receipt.html', 'phase-9-2-reprint-receipt.html',
     'sales-return-receipt.html'
   ]);
   const SKIP_SHELL = new Set([...PUBLIC_PAGES, ...PRINT_PAGES]);
+
+  function applyShellBranding(data){
+    if(!data)return;BRANDING={...BRANDING,...data};COMPANY=BRANDING.company_short_name||BRANDING.company_name||COMPANY_DEFAULT;
+    document.querySelectorAll('.tkn-shell-brand,.tkn-mobile-brand').forEach(link=>{
+      if(link.getAttribute('aria-label')!==COMPANY)link.setAttribute('aria-label',COMPANY);
+      const img=link.querySelector('img'),logo=BRANDING.logo_url||'./assets/tkn-company-logo.png';
+      if(img){if(img.getAttribute('src')!==logo)img.setAttribute('src',logo);if(img.alt!==COMPANY)img.alt=COMPANY;}
+    });
+  }
+  window.addEventListener('tkn:branding-ready',event=>applyShellBranding(event.detail));
 
   const ICONS = Object.freeze({
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5v8a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-5v6h-5A1.5 1.5 0 0 1 3 19.5z"/></svg>',
@@ -484,6 +496,10 @@
     });
     sidebar.querySelector('.tkn-logout-btn').addEventListener('click', signOut);
     document.body.prepend(sidebar);
+    const scrollKey='tkn_shell_menu_scroll:'+access.user_id;
+    try{const saved=Number(sessionStorage.getItem(scrollKey));if(Number.isFinite(saved)&&saved>=0)menu.scrollTop=saved;}catch{}
+    const savePosition=()=>{try{sessionStorage.setItem(scrollKey,String(menu.scrollTop));}catch{}};
+    menu.addEventListener('scroll',savePosition,{passive:true});menu.addEventListener('click',savePosition);window.addEventListener('beforeunload',savePosition,{once:true});
   }
 
   function renderMobileTopbar() {
@@ -773,6 +789,7 @@
     mounted = true;
     removeLegacyShell();
     const routes = allowedRoutes(access);
+    window.TKNShellLayout?.reserve(true);
     document.body.classList.add('tkn-unified-shell', 'tkn-shell-ready');
     if (isStandalone()) document.body.classList.add('tkn-app-standalone');
     if (isHome()) document.body.classList.add('tkn-home-page');
@@ -793,7 +810,7 @@
 
   async function start() {
     loadUnifiedScanner();
-    await loadBranding();
+    void loadBranding().then(applyShellBranding);
     document.body.classList.add('tkn-shell-loading');
     if (SKIP_SHELL.has(currentPage)) {
       if (PRINT_PAGES.has(currentPage)) document.body.classList.add('tkn-print-page');
@@ -815,6 +832,8 @@
       location.replace('./index.html');
       return;
     }
+
+    window.TKNShellLayout?.release();
 
     const lateMount = event => mountShell(normalizeAccess(event.detail));
     window.addEventListener('tkn:access-ready', lateMount, { once:true });
