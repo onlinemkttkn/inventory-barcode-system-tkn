@@ -9,7 +9,7 @@ import {
 const state = {
   role: sessionStorage.getItem('tkn_user_role') || 'staff',
   bills: [],
-  selectedBill: null
+  selectedBill: null, searchEpoch: 0, detailEpoch: 0, detailReady: false, permissions: new Set()
 };
 
 const els = {
@@ -104,6 +104,8 @@ function buildRpcParams() {
 }
 
 async function searchBills() {
+  const epoch=++state.searchEpoch;
+  if(els.dateFrom.value&&els.dateTo.value&&els.dateFrom.value>els.dateTo.value){state.bills=[];render();els.searchButton.disabled=false;els.resultMessage.textContent="วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด";return;}
   els.searchButton.disabled = true;
   els.resultMessage.textContent = 'กำลังโหลดข้อมูล...';
 
@@ -115,15 +117,17 @@ async function searchBills() {
 
     if (error) throw error;
 
+    if(epoch!==state.searchEpoch)return;
     state.bills = Array.isArray(data) ? data : [];
     render();
   } catch (error) {
+    if(epoch!==state.searchEpoch)return;
     console.error(error);
     state.bills = [];
     render();
     els.resultMessage.textContent = `โหลดข้อมูลไม่สำเร็จ: ${error.message}`;
   } finally {
-    els.searchButton.disabled = false;
+    if(epoch===state.searchEpoch)els.searchButton.disabled = false;
   }
 }
 
@@ -174,7 +178,7 @@ function render() {
   els.summaryBills.textContent = String(state.bills.length);
   els.summaryTotal.textContent = formatMoney(total);
   els.summaryReturns.textContent = String(returns);
-  els.resultMessage.textContent = `พบ ${state.bills.length} บิล`;
+  els.resultMessage.textContent = `แสดง ${state.bills.length} บิลล่าสุด (สูงสุด 200) · ยอดสรุปเฉพาะบิลที่แสดง`;
 
   document.querySelectorAll('.view-bill').forEach((button) => {
     button.addEventListener('click', () => openBill(button.dataset.id));
@@ -182,13 +186,15 @@ function render() {
 }
 
 async function openBill(id) {
+  const epoch=++state.detailEpoch;state.detailReady=false;
+  [els.reprintButton,els.returnButton,els.voidButton].forEach(button=>button.disabled=true);
   const bill = state.bills.find((item) => String(item.id) === String(id));
   if (!bill) return;
 
   state.selectedBill = bill;
   els.dialogBillNo.textContent = bill.sale_no || '-';
   els.dialogContent.innerHTML = '<p>กำลังโหลดรายละเอียด...</p>';
-  els.billDialog.showModal();
+  if(!els.billDialog.open)els.billDialog.showModal();
 
   try {
     const { data: items, error } = await supabaseClient.rpc(
@@ -198,6 +204,7 @@ async function openBill(id) {
 
     if (error) throw error;
 
+    if(epoch!==state.detailEpoch||!els.billDialog.open)return;
     const billItems = items || [];
     const itemDiscount = (item) => {
       const stored = Number(item.discount_amount || 0);
@@ -254,9 +261,7 @@ async function openBill(id) {
     applyPermissionElements(
       {
         role: state.role,
-        permissions: JSON.parse(
-          sessionStorage.getItem('tkn_permissions') || '[]'
-        )
+        permissions: Array.from(state.permissions)
       },
       els.billDialog
     );
@@ -264,10 +269,13 @@ async function openBill(id) {
     const status = String(bill.status || '').toUpperCase();
     const isVoided = ['VOIDED', 'CANCELLED'].includes(status);
 
-    els.voidButton.disabled = isVoided;
-    els.voidButton.hidden = isVoided;
-    els.returnButton.disabled = isVoided;
+    const granted=state.permissions;
+    els.voidButton.disabled = isVoided||!granted.has('pos.void_bill');
+    els.voidButton.hidden = isVoided||!granted.has('pos.void_bill');
+    els.returnButton.disabled = isVoided||!granted.has('pos.return_create');
+    state.detailReady=true;
   } catch (error) {
+    if(epoch!==state.detailEpoch||!els.billDialog.open)return;
     console.error(error);
     els.dialogContent.innerHTML =
       `<p>โหลดรายละเอียดไม่สำเร็จ: ${escapeHtml(error.message)}</p>`;
@@ -295,12 +303,13 @@ els.keyword.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') searchBills();
 });
 
+els.billDialog.addEventListener('close',()=>{state.detailEpoch++;state.detailReady=false;});
 els.closeDialog.addEventListener('click', () => {
   els.billDialog.close();
 });
 
 els.reprintButton.addEventListener('click', () => {
-  if (!state.selectedBill) return;
+  if (!state.selectedBill || !state.detailReady) return;
 
   const url =
     `./phase-9-2-reprint-receipt.html?sale_id=`
@@ -312,7 +321,7 @@ els.reprintButton.addEventListener('click', () => {
 });
 
 els.returnButton.addEventListener('click', () => {
-  if (!state.selectedBill) return;
+  if (!state.selectedBill || !state.detailReady) return;
 
   window.location.href =
     `./sales-return.html?sale_id=`
@@ -322,7 +331,7 @@ els.returnButton.addEventListener('click', () => {
 });
 
 els.voidButton.addEventListener('click', () => {
-  if (!state.selectedBill) return;
+  if (!state.selectedBill || !state.detailReady) return;
 
   const url =
     `./phase-9-2-void-bill.html?sale_id=`
@@ -366,6 +375,7 @@ async function initializeBillSearch() {
     if (!guardPage(access, 'pos.search_bill')) return;
 
     state.role = access.role;
+    state.permissions=new Set(access.permissions||[]);
 
     const canVoid = hasPermission(access, 'pos.void_bill');
     els.voidButton.hidden = !canVoid;

@@ -204,44 +204,15 @@ function detailSearchText(row){
 }
 
 async function requireSession(){
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  if(!session){
-    location.href='./dashboard.html';
-    return null;
-  }
-  return session;
+  const access=await TKNAuthGuard.requireAccess('audit.view');if(access)TKNAuthGuard.ready();return access;
 }
 
-async function loadLogs(){
-  msg('กำลังโหลดข้อมูล...');
-  E.refresh.disabled=true;
-
-  let query=supabaseClient
-    .from('audit_log_list')
-    .select('*')
-    .order('created_at',{ascending:false})
-    .limit(2000);
-
-  if(E.entity.value)query=query.eq('entity_type',E.entity.value);
-  if(E.action.value)query=query.eq('action_type',E.action.value);
-  if(E.from.value)query=query.gte('created_at',`${E.from.value}T00:00:00`);
-  if(E.to.value)query=query.lte('created_at',`${E.to.value}T23:59:59`);
-
-  const {data,error}=await query;
-  E.refresh.disabled=false;
-
-  if(error){
-    msg(error.message,'error');
-    return;
-  }
-
-  rows=data||[];
-  render();
-}
+const recordList=TKNRecordPages.create({kind:'audit',host:E.body,message:E.message,parameters:()=>({p_search:E.search.value.trim(),p_entity:E.entity.value,p_action:E.action.value,p_date_from:E.from.value||null,p_date_to:E.to.value||null}),render:data=>{rows=data;render();}});
+function loadLogs(){return recordList.load({reset:true});}
 
 function render(){
   const query=E.search.value.trim().toLowerCase();
-  const filtered=rows.filter(row=>!query||detailSearchText(row).includes(query));
+  const filtered=rows;
 
   E.body.innerHTML=filtered.map((row,index)=>{
     const [action,cls]=actionInfo(row.action_type);
@@ -323,7 +294,7 @@ function detailClipboardText(){
 E.refresh.onclick=loadLogs;
 E.entity.onchange=loadLogs;
 E.action.onchange=loadLogs;
-E.search.oninput=render;
+E.search.oninput=recordList.search;
 E.closeDialog.onclick=()=>E.dialog.close();
 E.dialog.addEventListener('click',event=>{
   if(event.target===E.dialog)E.dialog.close();
@@ -346,4 +317,4 @@ E.copyDetail.onclick=async()=>{
 
 requireSession().then(session=>{
   if(session)loadLogs();
-});
+}).catch(error=>{if(error.code!=='INVENTORY_PERMISSION_DENIED')TKNAuthGuard.fail(error,()=>location.reload());});

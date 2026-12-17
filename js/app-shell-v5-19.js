@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.43.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.44.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -111,7 +111,7 @@
 
   const ROUTES = Object.freeze([
     { key:'dashboard', group:'งานหลัก', label:'หน้าหลัก', short:'หน้าหลัก', href:'./dashboard.html', icon:'home', any:['dashboard.view'], pages:['dashboard.html'] },
-    { key:'pos', group:'งานหลัก', label:'POS / ขายหน้าร้าน', short:'ขาย', href:'./pos.html', icon:'pos', any:['pos.use'], pages:['pos.html','pos-member.html'] },
+    { key:'pos', group:'งานหลัก', label:'POS / ขายหน้าร้าน', short:'ขาย', href:'./pos.html', icon:'pos', any:['pos.use'], pages:['pos.html'] },
     { key:'eventPos', group:'งานหลัก', label:'Event POS / ขายนอกสถานที่', short:'Event', href:'./event-pos.html?choose=1', icon:'pos', any:['pos.sell','inventory.transfer','event.pos.use','event.access.assign'], pages:['event-pos.html'] },
     { key:'scan', group:'งานหลัก', label:'ตรวจสต็อก / เบิกกล่อง', short:'สต็อก', href:'./mobile-stock-check.html', icon:'scan', any:['inventory.view','inventory.issue','inventory.transfer','inventory.receive','inventory.box_transfer','product.manage'], pages:['mobile-stock-check.html','scanner.html'] },
     { key:'sortPack', group:'งานหลัก', label:'แยกสินค้า / ปิดกล่อง', short:'แยกสินค้า', href:'./sort-pack-qr.html', icon:'box', any:['product.manage'], pages:['sort-pack-qr.html'] },
@@ -133,7 +133,7 @@
     { key:'reports', group:'รายงานและตรวจสอบ', label:'รายงาน', short:'รายงาน', href:'./reports.html', icon:'report', any:['report.view','reports.view'], pages:['reports.html','sales-return-report.html'] },
     { key:'returns', group:'รายงานและตรวจสอบ', label:'คืนสินค้า / ประวัติคืน', short:'คืนสินค้า', href:'./sales-return.html', icon:'return', any:['pos.return_create','report.view','reports.view'], pages:['sales-return.html','sales-return-history.html'] },
 
-    { key:'members', group:'สมาชิกและผู้ดูแล', label:'สมาชิก', short:'สมาชิก', href:'./members.html', icon:'member', any:['member.view','member.create','member.apply'], pages:['members.html','member-history.html'] },
+    { key:'members', group:'สมาชิกและผู้ดูแล', label:'สมาชิก', short:'สมาชิก', href:'./members.html', icon:'member', any:['member.view','member.create','member.apply','member.history','pos.sell'], pages:['members.html','member-history.html','pos-member.html'] },
     { key:'createUser', group:'สมาชิกและผู้ดูแล', label:'สร้างผู้ใช้', short:'สร้างผู้ใช้', href:'./users-admin.html?create=1', icon:'member', any:['user.manage'], pages:[] },
     { key:'users', group:'สมาชิกและผู้ดูแล', label:'ผู้ใช้และสิทธิ์', short:'ผู้ใช้', href:'./users-admin.html', icon:'users', any:['user.manage'], pages:['users-admin.html'] },
     { key:'settings', group:'สมาชิกและผู้ดูแล', label:'ตั้งค่าระบบ', short:'ตั้งค่า', href:'./system-settings.html', icon:'settings', any:['user.manage'], pages:['system-settings.html'] },

@@ -54,5 +54,6 @@ input::placeholder,textarea::placeholder{font-family:var(--tkn-font-family)!impo
 
 /* Static interface: no entrance effects, spinners or animated scrolling. */
 @layer tkn-static-ui{
+  [hidden]{display:none!important}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

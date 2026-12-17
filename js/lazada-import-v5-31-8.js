@@ -601,7 +601,8 @@
         const itemName = sourceValue(values, "item_name");
         if (!trackingNumber || !skuId || !itemName) { removed += 1; continue; }
         const key = recordKey(trackingNumber, skuId);
-        const quantity = normalizeQuantity(sourceValue(values, "item_quantity")) || 1;
+        const quantity = positions.item_quantity===undefined ? 1 : normalizeQuantity(sourceValue(values, "item_quantity"));
+        if (!(quantity > 0)) throw new Error("จำนวนสินค้าไม่ถูกต้องที่แถว " + (index + 1));
         const existing = aggregated.get(key);
         if (existing) {
           existing.item_quantity += quantity;
@@ -1139,6 +1140,7 @@
       const { data, error } = await supabaseClient
         .from("products")
         .select("id,product_code,name,barcode,category_id,unit_id,brand_id,cost_price,selling_price,minimum_stock,vat_rate,description,image_url,is_active")
+        .order("id")
         .range(from, from + pageSize - 1);
       if (error) throw error;
       const batch = data || [];
@@ -1152,11 +1154,14 @@
 
   function matchSkuItems(items) {
     const matches = new Map();
+    const catalog = TKNMarketplaceMatch.index(state.products);
     let matched = 0;
     let unmatched = 0;
     for (const item of items) {
       const requestedCode = normalizeCode(item.product_code || item.sku_id);
-      const product = state.productByCode.get(requestedCode) || state.productByBarcode.get(normalizeText(item.sku_id));
+      const target = TKNMarketplaceMatch.resolve(catalog, item);
+      if (target.type === "ambiguous") throw new Error("รหัสตรงหลายสินค้า กรุณาระบุ product_code ให้ชัดเจน: " + item.sku_id);
+      const product = target.product;
       if (product) { matches.set(item.sku_id, { type: "existing", product, price: item }); matched += 1; }
       else { matches.set(item.sku_id, { type: "missing", product: null, price: item }); unmatched += 1; }
     }
@@ -1180,6 +1185,7 @@
     setSyncProgress(5, "กำลังโหลดสินค้าเดิม...");
 
     try {
+      state.productsLoaded = false;
       await loadAllProducts();
       if (E.createMissingToggle.checked) await loadOptions();
       const { matches, matched, unmatched } = matchSkuItems(items);
@@ -1217,21 +1223,8 @@
         try {
           if (match.type === "existing") {
             const product = match.product;
-            result = await supabaseClient.rpc("update_product_admin", {
-              p_product_id: product.id,
-              p_product_code: product.product_code,
-              p_name: product.name,
-              p_barcode: product.barcode || null,
-              p_category_id: product.category_id,
-              p_unit_id: product.unit_id,
-              p_brand_id: product.brand_id || null,
-              p_cost_price: cost,
-              p_selling_price: selling,
-              p_minimum_stock: Number(product.minimum_stock || 0),
-              p_vat_rate: Number(product.vat_rate || 0),
-              p_description: product.description || null,
-              p_image_url: product.image_url || null,
-              p_is_active: product.is_active !== false,
+            result = await supabaseClient.rpc("update_product_prices_safe_v1", {
+              p_product_id: product.id, p_expected_cost: product.cost_price, p_expected_price: product.selling_price, p_cost_price: cost, p_selling_price: selling
             });
           } else {
             const sourceName = item.item_name || `Lazada SKU ${skuId}`;

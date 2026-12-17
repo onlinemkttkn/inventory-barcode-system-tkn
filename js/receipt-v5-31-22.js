@@ -23,6 +23,7 @@ function companyReceiptLines(){
 async function ensureReceiptBranding(){try{await window.TKNBranding?.load?.();}catch(error){console.warn('Receipt branding fallback:',error);}}
 
 let header=null;
+let receiptEpoch=0;
 let items=[];
 
 function msg(text,type=''){
@@ -325,7 +326,9 @@ async function waitForReceiptPrintReady(){
 }
 
 async function loadReceipt(){
+  const epoch=++receiptEpoch;
   const saleNo=E.saleNo.value.trim();
+  header=null;items=[];E.printBtn.disabled=true;E.receiptArea.replaceChildren();
   if(!saleNo)return msg('กรุณากรอกเลขที่บิล','error');
 
   E.loadBtn.disabled=true;
@@ -374,6 +377,7 @@ async function loadReceipt(){
       console.warn('Receipt channel fields unavailable; using existing receipt fields:',channelErr);
     }
 
+    if(epoch!==receiptEpoch||saleNo!==E.saleNo.value.trim())return;
     header={...h,...(stableFields||{}),...(channelFields||{})};
     items=i||[];
 
@@ -384,7 +388,7 @@ async function loadReceipt(){
     console.error('Receipt load error:',error);
     msg(error.message||'โหลดใบเสร็จไม่สำเร็จ','error');
   }finally{
-    E.loadBtn.disabled=false;
+    if(epoch===receiptEpoch)E.loadBtn.disabled=false;
   }
 }
 
@@ -527,7 +531,9 @@ function returnToPosOnce(){
 
 window.addEventListener('afterprint', returnToPosOnce);
 
+E.saleNo.addEventListener('input',()=>{receiptEpoch++;header=null;items=[];E.printBtn.disabled=true;E.loadBtn.disabled=false;});
 E.printBtn.onclick=async()=>{
+  if(!header||header.sale_no!==E.saleNo.value.trim())return;
   returnToPosAfterPrint=true;
   printReturnHandled=false;
   E.printBtn.disabled=true;

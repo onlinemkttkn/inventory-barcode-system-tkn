@@ -5,7 +5,7 @@
   "description": "ระบบ POS สต็อก QR Barcode และ Box QR สำหรับใช้งานบนมือถือ แท็บเล็ต และคอมพิวเตอร์",
   "lang": "th",
   "dir": "ltr",
-  "start_url": "./dashboard.html?source=mobile-app&v=5.43.0",
+  "start_url": "./dashboard.html?source=mobile-app&v=5.44.0",
   "scope": "./",
   "display": "standalone",
   "display_override": [
@@ -80,5 +80,5 @@
       ]
     }
   ],
-  "version": "5.43.0"
+  "version": "5.44.0"
 }

@@ -8,18 +8,19 @@ const E={
   message:document.getElementById('message'),
   scopeText:document.getElementById('scopeText')
 };
-const state={access:null,permissions:new Set()};
+const state={access:null,permissions:new Set(),busy:false};
 
 function msg(text,cls=''){E.message.textContent=text;E.message.className=`msg ${cls}`.trim();}
 function has(permission){return state.permissions.has(permission);}
 
 E.apply?.addEventListener('click',async()=>{
+  if(state.busy)return;
   const saleNo=E.saleNo.value.trim();
   const phone=E.phone.value.replace(/\D/g,'');
   if(!saleNo||!phone)return msg('กรุณากรอกเลขบิลและเบอร์โทร','error');
   if(!has('member.apply'))return msg('บัญชีนี้ไม่มีสิทธิ์ผูกสมาชิกกับบิล','error');
 
-  E.apply.disabled=true;
+  state.busy=true;E.apply.disabled=true;
   msg('กำลังผูกสมาชิกและคำนวณคะแนน...');
   try{
     const {data,error}=await supabaseClient.rpc('apply_member_to_sale_by_lookup',{
@@ -35,13 +36,14 @@ E.apply?.addEventListener('click',async()=>{
   }catch(error){
     msg(error?.message||'ผูกสมาชิกไม่สำเร็จ','error');
   }finally{
-    E.apply.disabled=false;
+    state.busy=false;E.apply.disabled=false;
   }
 });
 
 async function init(){
   try{
     const access=await window.TKNAuthGuard.requireAccess('member.apply',{
+      forceRefresh:true,
       loadingText:'กำลังตรวจสอบสิทธิ์ผูกสมาชิกกับบิล...'
     });
     if(!access)return;
