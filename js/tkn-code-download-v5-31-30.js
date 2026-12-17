@@ -1,6 +1,6 @@
 (function initTknCodeDownload(global){
   'use strict';
-  const VERSION=globalThis.TKN_APP_VERSION||'5.41.0';
+  const VERSION=globalThis.TKN_APP_VERSION||'5.42.0';
   let currentInput=null,renderSequence=0;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const cleanFile=v=>String(v||'code').replace(/[^0-9A-Za-zก-๙._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'code';

@@ -5,3 +5,10 @@ body{margin:0;background:var(--ui-soft);color:var(--ui-dark)}.ui-shell{max-width
 .ui-form-grid input:not([type=checkbox]):not([type=radio]),.ui-form-grid select{width:100%;min-width:0}
 .ui-hero,.ui-card-head{flex-wrap:wrap}
 .ui-hero>div,.ui-card-head>div{min-width:0}
+[hidden]{display:none!important}
+.ui-sheet-summary{line-height:1.6;overflow-wrap:anywhere;color:#62564d}
+.ui-review-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.ui-review-tools select{padding:9px;border:1px solid var(--ui-line);border-radius:8px;margin-left:6px;background:white}
+.ui-table-wrap td:nth-child(5){white-space:normal;min-width:220px;max-width:380px;overflow-wrap:anywhere}
+.ui-status{display:inline-block;white-space:normal;max-width:320px;line-height:1.6}
+@media(max-width:600px){.ui-review-tools{align-items:stretch;flex-direction:column}.ui-review-tools>*{width:100%}}
