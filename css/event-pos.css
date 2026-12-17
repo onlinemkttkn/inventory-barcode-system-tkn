@@ -13,3 +13,23 @@
  .event-selling main>.toolbar{align-items:center;gap:6px;margin-bottom:8px}.event-selling main>.toolbar>label{font-size:0!important;gap:0;min-width:0}.event-selling main>.toolbar select{font-size:14px!important}.event-selling #refresh{font-size:12px!important;padding:8px;min-height:44px}.event-selling .workspace-modes{display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:10px}.event-selling .workspace-modes button{flex:1;min-width:0;min-height:38px;padding:6px;font-size:12px!important;line-height:1.3}
  .event-selling .sell-scope{grid-template-columns:minmax(0,1fr) auto auto;padding:10px;gap:10px;margin-bottom:10px}.event-selling .sell-scope>div:first-child{grid-column:auto}.event-selling .sell-scope>div:first-child strong{font-size:12px!important;line-height:1.35}.event-selling .sell-scope small{display:none}.event-selling .sell-scope span{font-size:10px!important}.event-selling .sell-scope>div:not(:first-child) strong{font-size:16px!important}.event-selling #message:not(.error){font-size:12px;padding:8px 10px;margin-bottom:8px}
 }
+
+
+/* v5.41 task UI */
+@media screen and (min-width:768px) and (max-width:1024px){
+ .event-selling .sales-grid{grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);grid-template-rows:auto auto;gap:14px;align-items:start}
+ .event-selling .sale-work-column{display:contents}.event-selling .products-panel{grid-column:1;grid-row:1/span 2;align-self:start}
+ .event-selling .cart-panel{grid-column:2;grid-row:1;max-height:40dvh;overflow-y:auto;overscroll-behavior:contain}
+ .event-selling .checkout{grid-column:2;grid-row:2;position:static;align-self:start}
+ .event-selling .sales-grid>.sale-success{grid-column:1/-1;grid-row:auto}
+ .event-selling .product-grid,.event-selling .price-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .event-selling .products-panel .toolbar{flex-wrap:nowrap;gap:6px}.event-selling .products-panel .toolbar .grow{min-width:0}.event-selling .products-panel .toolbar button{padding:8px}
+ .event-selling .event-header{padding:10px 20px}.event-selling .event-heading{padding:10px 14px}
+ .event-selling .product-filters>label{min-width:100%}.event-selling .product-modes{width:100%}.event-selling .product-modes button{flex:1}
+ .event-selling .event-heading{display:none}
+ .event-selling .sales-grid:has(>.sale-success:not([hidden]))>.sale-success{grid-row:1}
+ .event-selling .sales-grid:has(>.sale-success:not([hidden])) .products-panel{grid-row:2/span 2}
+ .event-selling .sales-grid:has(>.sale-success:not([hidden])) .cart-panel{grid-row:2}
+ .event-selling .sales-grid:has(>.sale-success:not([hidden])) .checkout{grid-row:3}
+}
+@media(pointer:coarse){.cart-row .qty button{min-width:44px;min-height:44px}.cart-row .qty input{min-height:44px}.product-card,.price-button{touch-action:manipulation}.event-payment-form button{min-height:48px}}
