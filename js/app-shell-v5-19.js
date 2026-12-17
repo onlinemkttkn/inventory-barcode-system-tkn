@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.40.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.41.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -494,12 +494,44 @@
       groupItems.forEach(route => section.appendChild(routeLink(route)));
       menu.appendChild(section);
     });
+    addMenuSearch(sidebar,menu,'.tkn-shell-menu-group','tknDesktopMenuSearch');
     sidebar.querySelector('.tkn-logout-btn').addEventListener('click', signOut);
     document.body.prepend(sidebar);
     const scrollKey='tkn_shell_menu_scroll:'+access.user_id;
     try{const saved=Number(sessionStorage.getItem(scrollKey));if(Number.isFinite(saved)&&saved>=0)menu.scrollTop=saved;}catch{}
-    const savePosition=()=>{try{sessionStorage.setItem(scrollKey,String(menu.scrollTop));}catch{}};
+    const savePosition=()=>{if(menu.dataset.filtered==='true')return;try{sessionStorage.setItem(scrollKey,String(menu.scrollTop));}catch{}};
     menu.addEventListener('scroll',savePosition,{passive:true});menu.addEventListener('click',savePosition);window.addEventListener('beforeunload',savePosition,{once:true});
+  }
+
+  function addMenuSearch(parent,menu,groupSelector,id){
+    const field=document.createElement('div');field.className='tkn-menu-search';
+    field.innerHTML=`<label for="${id}">ค้นหาเมนู <kbd>Ctrl K</kbd></label><input id="${id}" type="search" placeholder="ขาย สต็อก โปรโมชั่น…" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาเมนูระบบ">`;
+    parent.insertBefore(field,menu);const input=field.querySelector('input'),empty=document.createElement('p');empty.className='tkn-menu-empty';empty.textContent='ไม่พบเมนูที่ตรงคำค้น';empty.hidden=true;empty.setAttribute('role','status');menu.append(empty);
+    let previousScroll=0;
+    const visibleLinks=()=>[...menu.querySelectorAll('a[data-route-key]')].filter(link=>!link.hidden);
+    function filter(){
+      const query=input.value.trim().toLocaleLowerCase('th-TH');
+      if(query&&menu.dataset.filtered!=='true')previousScroll=menu.scrollTop;menu.dataset.filtered=String(!!query);
+      for(const group of menu.querySelectorAll(groupSelector)){
+        const links=[...group.querySelectorAll('a[data-route-key]')];
+        for(const link of links){const route=ROUTES.find(item=>item.key===link.dataset.routeKey);const content=[route?.label,route?.short,route?.group,route?.key,...(route?.pages||[])].join(' ').toLocaleLowerCase('th-TH');link.hidden=!!query&&!content.includes(query);}
+        group.hidden=!links.some(link=>!link.hidden);
+      }
+      empty.hidden=visibleLinks().length>0;if(query)menu.scrollTop=0;else menu.scrollTop=previousScroll;
+    }
+    input.addEventListener('input',filter);input.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&input.value){event.preventDefault();event.stopPropagation();input.value='';filter();}
+      else if(event.key==='ArrowDown'){event.preventDefault();visibleLinks()[0]?.focus();}
+      else if(event.key==='Enter'){const links=visibleLinks();if(input.value.trim()&&links.length===1){event.preventDefault();links[0].click();}}
+    });return input;
+  }
+
+  function renderQuickActions(routes){
+    const host=document.getElementById('appArea');if(!isHome()||!host||document.getElementById('tknQuickActions'))return;
+    const tasks=[['pos.html','ขายหน้าร้าน','เลือกสินค้าและรับเงิน'],['event-pos.html','ขาย Event','ขายจากสต็อกที่เบิก'],['mobile-stock-check.html','เช็คสต็อก','ค้นหาหรือสแกนสินค้า'],['stock-promotions.html','โปรโมชั่น','ตั้งราคาสินค้า'],['stock-intake.html','รับสินค้า','ตรวจรับเข้าคลัง'],['sort-pack-qr.html','แยก / ปิดกล่อง','สแกนและจัดสินค้า']].map(([page,label,detail])=>({route:routes.find(route=>route.pages.includes(page)),label,detail})).filter(task=>task.route);
+    if(!tasks.length)return;const section=document.createElement('section');section.id='tknQuickActions';section.className='tkn-quick-actions';section.setAttribute('aria-label','ทางลัดงานที่ใช้บ่อย');
+    section.innerHTML='<div class="tkn-quick-actions-title"><h2>เริ่มทำงาน</h2><span>เลือกงานที่ต้องการ</span></div><nav aria-label="ทางลัดงานหลัก"></nav>';
+    const nav=section.querySelector('nav');for(const {route,label,detail} of tasks){const link=document.createElement('a');link.className='tkn-quick-action';link.href=route.href;link.dataset.routeKey=route.key;link.innerHTML=`<span class="tkn-shell-icon">${ICONS[route.icon]||ICONS.products}</span><span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(detail)}</small></span>`;nav.append(link);}host.prepend(section);
   }
 
   function renderMobileTopbar() {
@@ -509,7 +541,7 @@
       ${isHome() ? '' : `<button class="tkn-mobile-back" type="button" aria-label="ย้อนกลับ" title="ย้อนกลับ"><span class="tkn-shell-icon">${ICONS.back}</span></button>`}
       <a class="tkn-mobile-brand" href="./dashboard.html" aria-label="${COMPANY}">
         <img src="${escapeHtml(BRANDING.logo_url || `./assets/tkn-company-logo.png?v=${VERSION}`)}" alt="${escapeHtml(COMPANY)}">
-      </a>`;
+      </a><button class="tkn-mobile-menu" type="button" data-tkn-menu-button aria-label="เปิดเมนู" aria-haspopup="dialog" aria-expanded="false"><span class="tkn-shell-icon">${ICONS.more}</span></button>`;
     header.querySelector('.tkn-mobile-back')?.addEventListener('click', safeBack);
     document.body.prepend(header);
   }
@@ -543,22 +575,30 @@
       content.appendChild(section);
     });
 
+    const search=addMenuSearch(launcher.querySelector('.tkn-app-launcher-sheet'),content,'.tkn-launcher-group','tknLauncherMenuSearch');let previousFocus=null;
     const close = () => {
       launcher.classList.remove('is-open');
       launcher.setAttribute('aria-hidden', 'true');
       document.documentElement.classList.remove('tkn-launcher-lock');
+      document.querySelectorAll('[data-tkn-menu-button]').forEach(button=>button.setAttribute('aria-expanded','false'));if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
     };
-    const open = () => {
+    const open = (options={}) => {
+      if(!launcher.classList.contains('is-open'))previousFocus=document.activeElement;
       launcher.classList.add('is-open');
       launcher.setAttribute('aria-hidden', 'false');
       document.documentElement.classList.add('tkn-launcher-lock');
-      launcher.querySelector('.tkn-app-launcher-close')?.focus();
+      document.querySelectorAll('[data-tkn-menu-button]').forEach(button=>button.setAttribute('aria-expanded','true'));(options.focusSearch?search:launcher.querySelector('.tkn-app-launcher-close'))?.focus({preventScroll:true});
     };
     launcher.querySelector('.tkn-app-launcher-close').addEventListener('click', close);
     launcher.querySelector('.tkn-logout-btn').addEventListener('click', signOut);
     launcher.addEventListener('click', event => { if (event.target === launcher) close(); });
     launcher.querySelectorAll('a').forEach(link => link.addEventListener('click', close));
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && launcher.classList.contains('is-open')) close(); });
+    matchMedia('(max-width:1024px)').addEventListener('change',event=>{if(!event.matches&&launcher.classList.contains('is-open'))close();});
+    document.addEventListener('keydown', event => {
+      if(!launcher.classList.contains('is-open'))return;
+      if(event.key==='Escape'){event.preventDefault();close();}
+      else if(event.key==='Tab'){const items=[...launcher.querySelectorAll('button,input,a[href]')].filter(node=>!node.disabled&&node.checkVisibility());const first=items[0],last=items.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
+    });
     document.body.appendChild(launcher);
     return { launcher, open, close };
   }
@@ -575,6 +615,7 @@
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'tkn-shell-dock-item';
+    more.dataset.tknMenuButton='';more.setAttribute('aria-haspopup','dialog');more.setAttribute('aria-expanded','false');
     more.innerHTML = `<span class="tkn-shell-icon">${ICONS.more}</span><span>เมนู</span>`;
     more.addEventListener('click', openLauncher);
     dock.appendChild(more);
@@ -795,8 +836,11 @@
     if (isHome()) document.body.classList.add('tkn-home-page');
 
     renderDesktopSidebar(access, routes);
+    renderQuickActions(routes);
     renderMobileTopbar();
     const launcherApi = renderLauncher(access, routes);
+    document.querySelector('.tkn-mobile-menu')?.addEventListener('click',launcherApi.open);
+    document.addEventListener('keydown',event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey||event.key.toLowerCase()!=='k')return;if(document.querySelector('dialog[open],.shift-lock-screen:not([hidden]),.modal:not(.hidden)'))return;event.preventDefault();if(matchMedia('(max-width:1024px)').matches)launcherApi.open({focusSearch:true});else document.getElementById('tknDesktopMenuSearch')?.focus({preventScroll:true});});
     renderMobileDock(routes, launcherApi.open);
     setupInstallPrompt(launcherApi.launcher);
     createNetworkStatus();
