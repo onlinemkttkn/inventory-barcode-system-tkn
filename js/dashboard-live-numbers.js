@@ -36,7 +36,8 @@
     const formatter = formatters[type] || formatters.number;
     cancel(element);
     element.dataset.liveNumberValue = String(target);
-    element.textContent = formatter(target, options);
+    const formatted=formatter(target, options);
+    if(element.textContent!==formatted)element.textContent=formatted;
   }
 
   window.TKNLiveNumber = Object.freeze({ set, cancel });

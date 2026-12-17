@@ -496,24 +496,29 @@ function addProduct(p){
   cart.set(p.id,{...p,qty,price:p.price,cost:number(p.cost),discountPerUnit:old?.discountPerUnit||0,discountQty:old?.discountQty||0,discountReason:old?.discountReason||'',condition:old?.condition||'',discountNotes:old?.discountNotes||'',discountApprover:old?.discountApprover||null}); renderCart();
 }
 function renderCart(){
-  E.cart.innerHTML='';
-  if(!cart.size)E.cart.innerHTML='<div class="empty-cart">ยังไม่มีสินค้าในตะกร้า</div>';
-  for(const item of cart.values()){
-    if(number(item.discountQty,0)>number(item.qty,0))item.discountQty=item.qty;
-    const row=document.createElement('article'); row.className='cart-item';
-    const discountAmount=lineDiscount(item);
-    const effectiveUnit=item.price-number(item.discountPerUnit,0);
-    row.innerHTML=`<div class="cart-info"><strong>${esc(item.name)}</strong><small>${esc(item.code)} · คงเหลือ ${item.stock.toLocaleString('th-TH')} · ${item.isPromo?`โปร ${esc(item.promoName)}: <s>${money(item.normalPrice)}</s> → ${money(item.price)}`:`ราคาปกติ ${money(item.price)}`}/หน่วย</small>${discountAmount>0?`<div class="item-discount-line"><span>${esc(item.condition||'สินค้ามีตำหนิ')} · ลด ${item.discountQty} ชิ้น</span><strong>- ${money(discountAmount)}</strong></div><small>ราคาหลังลดต่อชิ้น ${money(effectiveUnit)} · ${esc(item.discountReason||'')}</small>`:''}</div><div class="cart-controls"></div>`;
-    const controls=row.querySelector('.cart-controls');
-    const qty=document.createElement('input'); qty.type='number';qty.min='1';qty.max=String(item.stock);qty.step='1';qty.value=String(item.qty);
-    qty.onchange=()=>{const v=Math.floor(number(qty.value,1));if(v<1){cart.delete(item.id)}else if(v<=item.stock){item.qty=v;if(item.discountQty>v)item.discountQty=v}else{qty.value=item.qty;msg(E.actionMsg,'จำนวนเกินสต็อก','error')}renderCart()};
-    const priceBlock=document.createElement('div');priceBlock.className='cart-price-block';priceBlock.innerHTML=`<span>${money(item.price)}</span><small>ทุน ${money(item.cost)}</small>`;
-    const discountBtn=document.createElement('button');discountBtn.type='button';discountBtn.className=`btn discount-item-btn ${discountAmount>0?'has-discount':''}`;discountBtn.textContent=discountAmount>0?'แก้ส่วนลด/ตำหนิ':'ส่วนลด/ตำหนิ';discountBtn.onclick=()=>openItemDiscount(item.id);
-    const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='ลบ';remove.onclick=()=>{cart.delete(item.id);renderCart()};
-    controls.append(qty,priceBlock,discountBtn,remove);E.cart.appendChild(row);
-  }
-  E.cartCount.textContent=`${cart.size} รายการ`;updateTotals();
+ const rows=new Map([...E.cart.querySelectorAll(':scope>.cart-item')].map(row=>[row.dataset.liveKey,row]));
+ for(const [id,row] of rows)if(!cart.has(id))row.remove();
+ if(!cart.size){if(!E.cart.querySelector('.empty-cart')){const empty=document.createElement('div');empty.className='empty-cart';empty.textContent='ยังไม่มีสินค้าในตะกร้า';E.cart.replaceChildren(empty);}}
+ else E.cart.querySelectorAll(':scope>.empty-cart').forEach(node=>node.remove());
+ let index=0;
+ for(const item of cart.values()){
+  if(number(item.discountQty,0)>number(item.qty,0))item.discountQty=item.qty;
+  let row=rows.get(item.id);if(!row){row=document.createElement('article');row.className='cart-item';row.dataset.liveKey=item.id;row.innerHTML='<div class="cart-info"></div><div class="cart-controls"></div>';}
+  const discountAmount=lineDiscount(item),effectiveUnit=item.price-number(item.discountPerUnit,0);
+  window.TKNLiveUI.html(row.querySelector('.cart-info'),`<strong>${esc(item.name)}</strong><small>${esc(item.code)} · คงเหลือ ${item.stock.toLocaleString('th-TH')} · ${item.isPromo?`โปร ${esc(item.promoName)}: <s>${money(item.normalPrice)}</s> → ${money(item.price)}`:`ราคาปกติ ${money(item.price)}`}/หน่วย</small>${discountAmount>0?`<div class="item-discount-line"><span>${esc(item.condition||'สินค้ามีตำหนิ')} · ลด ${item.discountQty} ชิ้น</span><strong>- ${money(discountAmount)}</strong></div><small>ราคาหลังลดต่อชิ้น ${money(effectiveUnit)} · ${esc(item.discountReason||'')}</small>`:''}`);
+  const controls=row.querySelector('.cart-controls');let qty=controls.querySelector('input[type=number]');
+  if(!qty){qty=document.createElement('input');qty.type='number';qty.min='1';qty.step='1';controls.append(qty);}
+  if(qty.max!==String(item.stock))qty.max=String(item.stock);if(document.activeElement!==qty)window.TKNLiveUI.value(qty,item.qty);
+  qty.onchange=()=>{const v=Math.floor(number(qty.value,1));if(v<1)cart.delete(item.id);else if(v<=item.stock){item.qty=v;if(item.discountQty>v)item.discountQty=v;}else{qty.value=item.qty;msg(E.actionMsg,'จำนวนเกินสต็อก','error');}renderCart();};
+  const stepper=qty.closest('.tkn-qty-stepper');if(stepper){stepper.firstElementChild.disabled=Number(qty.value)<=1;stepper.lastElementChild.disabled=Number(qty.value)>=Number(qty.max);}
+  let priceBlock=controls.querySelector('.cart-price-block');if(!priceBlock){priceBlock=document.createElement('div');priceBlock.className='cart-price-block';controls.append(priceBlock);}window.TKNLiveUI.html(priceBlock,`<span>${money(item.price)}</span><small>ทุน ${money(item.cost)}</small>`);
+  let discountBtn=controls.querySelector('.discount-item-btn');if(!discountBtn){discountBtn=document.createElement('button');discountBtn.type='button';controls.append(discountBtn);}const discountClass=`btn discount-item-btn ${discountAmount>0?'has-discount':''}`;if(discountBtn.className!==discountClass)discountBtn.className=discountClass;window.TKNLiveUI.text(discountBtn,discountAmount>0?'แก้ส่วนลด/ตำหนิ':'ส่วนลด/ตำหนิ');discountBtn.onclick=()=>openItemDiscount(item.id);
+  let remove=controls.querySelector('.btn.danger');if(!remove){remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='ลบ';controls.append(remove);}remove.onclick=()=>{cart.delete(item.id);renderCart();};
+  if(E.cart.children[index]!==row)E.cart.insertBefore(row,E.cart.children[index]||null);index++;
+ }
+ window.TKNLiveUI.text(E.cartCount,cart.size+' รายการ');updateTotals();
 }
+
 function updateTotals(){
   const pricing=checkoutPricing();
   E.subtotal.textContent=money(subtotal());

@@ -58,12 +58,14 @@ let dashboardLoadId=0;
 let branchesLoaded = false;
 let productTypesLoaded = false;
 let lastDashboardData = null;
+let dashboardVisibleScope='';
+let dashboardAppliedQuery=null;
 
 
 function msg(element, text, type = '') {
   if (!element) return;
-  element.textContent = text;
-  element.className = `message ${type}`.trim();
+  window.TKNLiveUI.text(element,text);
+  const className=`message ${type}`.trim();if(element.className!==className)element.className=className;
 }
 
 function esc(value) {
@@ -492,26 +494,30 @@ document.querySelectorAll('[data-dashboard-transfer-route]').forEach((element) =
   });
 });
 
-async function loadDashboard() {
- if(E.appArea?.classList.contains('hidden'))return;
- let range;try{range=validateRange();}catch(error){return msg(E.rangeMessage,error.message,'error');}
- const request=++dashboardLoadId,branchId=E.branchFilter.value||null,categoryId=E.productTypeFilter?.value||null;
- saveRange();updateRangeLabels();E.refreshBtn.disabled=true;E.applyRange.disabled=true;msg(E.rangeMessage,'กำลังโหลดข้อมูล...');msg(E.dashboardMessage,'กำลังโหลดข้อมูล...');
+async function loadDashboard(options={}) {
+ if(E.appArea?.classList.contains('hidden'))return false;
+ const automatic=options.quiet===true&&!!dashboardAppliedQuery&&!!lastDashboardData;
+ let range;try{range=automatic?dashboardAppliedQuery.range:validateRange();}catch(error){if(!options.quiet)msg(E.rangeMessage,error.message,'error');return false;}
+ const request=++dashboardLoadId,branchId=automatic?dashboardAppliedQuery.branchId:E.branchFilter.value||null,categoryId=automatic?dashboardAppliedQuery.categoryId:E.productTypeFilter?.value||null;
+ const scopeKey=JSON.stringify([range.startDate,range.endDate,branchId,categoryId]),sameScope=!!lastDashboardData&&dashboardVisibleScope===scopeKey,quiet=options.quiet===true&&sameScope;
+ if(!automatic){saveRange();updateRangeLabels();}if(!quiet){E.refreshBtn.disabled=true;E.applyRange.disabled=true;msg(E.rangeMessage,'กำลังโหลดข้อมูล...');msg(E.dashboardMessage,'กำลังโหลดข้อมูล...');}
  try{
   const {data,error}=await supabaseClient.rpc('get_dashboard_scope_v1',{p_start_date:range.startDate,p_end_date:range.endDate,p_branch_id:branchId,p_category_id:categoryId,p_limit:10});
-  if(request!==dashboardLoadId)return;if(error)throw error;
-  lastDashboardData=data||{};renderSummary(lastDashboardData.summary||{});renderInventory(lastDashboardData.recent_inventory||[]);renderSales(lastDashboardData.recent_sales||[]);renderTopProducts(lastDashboardData.top_products||[]);renderChart(lastDashboardData.daily_sales||[]);await renderOperations(lastDashboardData.operations||{});
-  if(request!==dashboardLoadId)return;
+  if(request!==dashboardLoadId)return false;if(error)throw error;
+  lastDashboardData=data||{};dashboardVisibleScope=scopeKey;dashboardAppliedQuery={range,branchId,categoryId};renderSummary(lastDashboardData.summary||{});renderInventory(lastDashboardData.recent_inventory||[]);renderSales(lastDashboardData.recent_sales||[]);renderTopProducts(lastDashboardData.top_products||[]);renderChart(lastDashboardData.daily_sales||[],range);await renderOperations(lastDashboardData.operations||{},request);
+  if(request!==dashboardLoadId)return false;
   const scope=lastDashboardData.scope?.label||'ทุกสาขา (รวมทุกที่)';
-  document.getElementById('dashboardStockScope').textContent=scope+' · รวมคลัง หน้าร้าน และระหว่างโอน โดยไม่นับสินค้าในกล่องซ้ำ';
+  window.TKNLiveUI.text(document.getElementById('dashboardStockScope'),scope+' · รวมคลัง หน้าร้าน และระหว่างโอน โดยไม่นับสินค้าในกล่องซ้ำ');
   msg(E.rangeMessage,'โหลดข้อมูล '+range.days.toLocaleString('th-TH')+' วันแล้ว','success');msg(E.dashboardMessage,'อัปเดตข้อมูลแล้ว · '+scope+' · '+rangeLabel(range.startDate,range.endDate),'success');
-  window.dispatchEvent(new CustomEvent('tkn-dashboard-loaded',{detail:{branchId,categoryId,range,data:lastDashboardData,loadedAt:new Date().toISOString()}}));
- }catch(error){if(request!==dashboardLoadId)return;
-  for(const id of ['totalProducts','totalCategories','outStock','lowStock','salesToday','billsToday','salesMonth','pendingTransfers','stockCostValue','stockSaleValue','totalStockQuantity','transitStockQuantity']){const node=document.getElementById(id);if(node){window.TKNLiveNumber?.cancel(node);node.textContent='-';delete node.dataset.liveNumberValue;}}
-  for(const node of [E.recentProducts,E.recentSales,E.topProducts])if(node)node.innerHTML='<tr><td colspan="8">โหลดข้อมูลไม่สำเร็จ</td></tr>';
-  if(chart){chart.destroy();chart=null;}lastDashboardData=null;document.getElementById('dashboardStockScope').textContent='ยังรวมยอดไม่ได้ กรุณาลองใหม่';
-  msg(E.dashboardMessage,'โหลด Dashboard ไม่สำเร็จ: '+error.message,'error');msg(E.rangeMessage,error.message,'error');}
- finally{if(request===dashboardLoadId){E.refreshBtn.disabled=false;E.applyRange.disabled=false;}}
+  window.dispatchEvent(new CustomEvent('tkn-dashboard-loaded',{detail:{branchId,categoryId,range,data:lastDashboardData,loadedAt:new Date().toISOString()}}));return true;
+ }catch(error){if(request!==dashboardLoadId)return false;
+  if(!sameScope){
+   for(const id of ['totalProducts','totalCategories','outStock','lowStock','salesToday','billsToday','salesMonth','pendingTransfers','stockCostValue','stockSaleValue','totalStockQuantity','transitStockQuantity']){const node=document.getElementById(id);if(node){window.TKNLiveNumber?.cancel(node);window.TKNLiveUI.text(node,'-');delete node.dataset.liveNumberValue;}}
+   for(const node of [E.recentProducts,E.recentSales,E.topProducts])if(node)window.TKNLiveUI.html(node,'<tr><td colspan="8">โหลดข้อมูลไม่สำเร็จ</td></tr>',{scope:scopeKey});
+   if(chart){chart.destroy();chart=null;}lastDashboardData=null;dashboardVisibleScope='';window.TKNLiveUI.text(document.getElementById('dashboardStockScope'),'ยังรวมยอดไม่ได้ กรุณาลองใหม่');
+  }
+  msg(E.dashboardMessage,(sameScope?'อัปเดตยังไม่สำเร็จ แสดงข้อมูลล่าสุดที่โหลดได้ · ':'โหลด Dashboard ไม่สำเร็จ: ')+error.message,'error');if(!quiet)msg(E.rangeMessage,error.message,'error');return false;
+ }finally{if(request===dashboardLoadId){E.refreshBtn.disabled=false;E.applyRange.disabled=false;}}
 }
 
 function renderSummary(summary) {
@@ -530,40 +536,19 @@ function renderSummary(summary) {
 }
 
 function renderInventory(rows) {
-  E.recentProducts.innerHTML = '';
-  if (!rows.length) { E.recentProducts.innerHTML = '<tr><td colspan="6">ยังไม่มีข้อมูลสต๊อก</td></tr>'; return; }
-  rows.forEach((item) => {
-    const statusMap = { IN_STOCK: ['มีสินค้า', 'ok'], LOW_STOCK: ['ใกล้หมด', 'low'], OUT_OF_STOCK: ['หมด', 'out'] };
-    const [label, cssClass] = statusMap[item.stock_status] || ['-', ''];
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${esc(item.branch_name||dashboardBranchLabel(item.branch_code))}</td><td>${esc(item.product_code)}</td><td>${esc(item.product_name)}</td><td>${esc(item.barcode || '-')}</td><td>${num(item.quantity)}</td><td><span class="badge ${cssClass}">${label}</span></td>`;
-    E.recentProducts.appendChild(tr);
-  });
+ const markup=rows.map(item=>{const statusMap={IN_STOCK:['มีสินค้า','ok'],LOW_STOCK:['ใกล้หมด','low'],OUT_OF_STOCK:['หมด','out']};const [label,cssClass]=statusMap[item.stock_status]||['-',''];return `<tr data-live-key="${esc((item.branch_id||item.branch_code||'')+':'+(item.product_id||item.product_code))}"><td>${esc(item.branch_name||dashboardBranchLabel(item.branch_code))}</td><td>${esc(item.product_code)}</td><td>${esc(item.product_name)}</td><td>${esc(item.barcode||'-')}</td><td>${num(item.quantity)}</td><td><span class="badge ${cssClass}">${label}</span></td></tr>`;}).join('')||'<tr><td colspan="6">ยังไม่มีข้อมูลสต๊อก</td></tr>';
+ window.TKNLiveUI.html(E.recentProducts,markup,{scope:dashboardVisibleScope});
 }
-
 function renderSales(rows) {
-  E.recentSales.innerHTML = '';
-  if (!rows.length) { E.recentSales.innerHTML = '<tr><td colspan="5">ไม่พบข้อมูลการขายในช่วงนี้</td></tr>'; return; }
-  rows.forEach((sale) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${new Date(sale.created_at).toLocaleString('th-TH')}</td><td>${esc(sale.sale_no)}</td><td>${esc(dashboardBranchLabel(sale.branch_code))}</td><td>${money(sale.net_total)}</td><td><span class="payment-badge payment-${esc(String(sale.payment_method || 'OTHER').toLowerCase())}">${esc(paymentLabel(sale.payment_method))}</span></td>`;
-    E.recentSales.appendChild(tr);
-  });
+ window.TKNLiveUI.html(E.recentSales,rows.map(sale=>`<tr data-live-key="${esc(sale.id||sale.sale_no)}"><td>${new Date(sale.created_at).toLocaleString('th-TH')}</td><td>${esc(sale.sale_no)}</td><td>${esc(dashboardBranchLabel(sale.branch_code))}</td><td>${money(sale.net_total)}</td><td><span class="payment-badge payment-${esc(String(sale.payment_method||'OTHER').toLowerCase())}">${esc(paymentLabel(sale.payment_method))}</span></td></tr>`).join('')||'<tr><td colspan="5">ไม่พบข้อมูลการขายในช่วงนี้</td></tr>',{scope:dashboardVisibleScope});
 }
-
 function renderTopProducts(rows) {
-  E.topProducts.innerHTML = '';
-  if (!rows.length) { E.topProducts.innerHTML = '<tr><td colspan="5">ไม่พบยอดขายสินค้าในช่วงนี้</td></tr>'; return; }
-  rows.forEach((item, index) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${index + 1}</td><td>${esc(item.product_code)}</td><td>${esc(item.product_name)}</td><td>${num(item.total_quantity)}</td><td>${money(item.total_sales)}</td>`;
-    E.topProducts.appendChild(tr);
-  });
+ window.TKNLiveUI.html(E.topProducts,rows.map((item,index)=>`<tr data-live-key="${esc(item.product_id||item.product_code)}"><td>${index+1}</td><td>${esc(item.product_code)}</td><td>${esc(item.product_name)}</td><td>${num(item.total_quantity)}</td><td>${money(item.total_sales)}</td></tr>`).join('')||'<tr><td colspan="5">ไม่พบยอดขายสินค้าในช่วงนี้</td></tr>',{scope:dashboardVisibleScope});
 }
 
-function renderChart(rows) {
+function renderChart(rows,range=selectedRange()) {
   if (typeof Chart !== 'function' || !E.salesChart) return;
-  const { startDate, endDate } = selectedRange();
+  const { startDate, endDate } = range;
   const byDate = new Map((rows || []).map((row) => [String(row.sale_date).slice(0, 10), Number(row.total_sales || 0)]));
   const labels = [], values = [];
   let cursor = parseLocalDate(startDate); const end = parseLocalDate(endDate);
@@ -573,7 +558,7 @@ function renderChart(rows) {
     values.push(byDate.get(key) || 0);
     cursor = addDays(cursor, 1);
   }
-  if (chart) { chart.data.labels = labels; chart.data.datasets[0].data = values; chart.update(); return; }
+  if(chart){if(JSON.stringify([chart.data.labels,chart.data.datasets[0].data])===JSON.stringify([labels,values]))return;chart.data.labels=labels;chart.data.datasets[0].data=values;chart.update('none');return;}
   chart = new Chart(E.salesChart, {
     type: 'line', data: { labels, datasets: [{ label: 'ยอดขาย', data: values, tension: .25, fill: false, pointRadius: labels.length > 60 ? 0 : 3, pointHoverRadius: 4 }] },
     options: { responsive: true, maintainAspectRatio: false, animation:false, resizeDelay: 0, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 16 } }, y: { beginAtZero: true, ticks: { callback(value) { return Number(value).toLocaleString('th-TH'); } } } } },
@@ -637,7 +622,7 @@ async function indexedDbPending(dbName) {
   }
 }
 
-async function renderOperations(serverOperations) {
+async function renderOperations(serverOperations,request=dashboardLoadId) {
   const local = boxLocalMetrics();
   const combined = {};
   ['receiving_sessions','receiving_actual_qty','receiving_good_qty','problem_qty','closed_boxes','boxed_quantity','pending_print_labels'].forEach((key) => {
@@ -646,6 +631,7 @@ async function renderOperations(serverOperations) {
   const [shopeePending, lazadaPending] = await Promise.all([
     indexedDbPending('tkn_marketplace_import_v1'), indexedDbPending('tkn_marketplace_import_lazada_v1'),
   ]);
+  if(request!==dashboardLoadId)return;
   setLiveNumber(E.receivingSessionCount, combined.receiving_sessions, 'number');
   setLiveNumber(E.receivingActualQty, combined.receiving_actual_qty, 'decimal');
   setLiveNumber(E.receivingGoodQty, combined.receiving_good_qty, 'decimal');
