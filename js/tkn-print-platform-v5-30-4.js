@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION=globalThis.TKN_APP_VERSION||'5.42.0';
+  const VERSION=globalThis.TKN_APP_VERSION||'5.43.0';
   const APPEARANCE_KEY='tkn_print_appearance_v1';
   const APPEARANCE_DEFAULTS=Object.freeze({sizeMode:'auto',qrMm:12,barcodeMm:6,fontPx:8});
   const PRODUCT_KEY='tkn_print_platform_product_v5303';

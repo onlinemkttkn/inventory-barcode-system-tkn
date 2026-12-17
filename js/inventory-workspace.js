@@ -87,7 +87,7 @@
   function rememberBranch(branchId, label) {
     const name = cleanBranchName(label) || branchNameById(branchId) || 'เลือกสาขา';
     if (branchId) sessionStorage.setItem(BRANCH_ID_KEY, branchId);
-    else if (pageKey() === 'history') sessionStorage.removeItem(BRANCH_ID_KEY);
+    else if (pageKey() === 'history' || pageKey() === 'hub') sessionStorage.removeItem(BRANCH_ID_KEY);
     sessionStorage.setItem(BRANCH_LABEL_KEY, name);
     return name;
   }
@@ -187,7 +187,7 @@
     const branchId = pageSelect.value || '';
     const label = cleanBranchName(pageSelect.selectedOptions?.[0]?.textContent)
       || branchNameById(branchId)
-      || (pageKey() === 'history' ? 'ทุกสาขา' : 'เลือกสาขา');
+      || (['history','hub'].includes(pageKey()) ? 'ทุกสาขา' : 'เลือกสาขา');
 
     if (optionExists(branchSelect, branchId)) branchSelect.value = branchId;
     rememberBranch(branchId, label);
@@ -252,7 +252,7 @@
         branchRows = data || [];
         if (!branchRows.length) throw new Error('ไม่พบสาขาที่เปิดใช้งาน');
 
-        const includeAll = pageKey() === 'history';
+        const includeAll = pageKey() === 'history' || pageKey() === 'hub';
         branchSelect.innerHTML = (includeAll ? '<option value="">ทุกสาขา</option>' : '')
           + branchRows.map((branch) => (
             `<option value="${escapeHtml(branch.id)}">${escapeHtml(cleanBranchName(branch.name))}</option>`
@@ -261,7 +261,7 @@
         const validIds = new Set(branchRows.map((branch) => branch.id));
         const access = window.TKNAuthGuard?.getCachedAccess?.() || null;
         const pageSelect = primaryPageSelect();
-        const selectedId = [
+        const selectedId = pageKey() === 'hub' ? (validIds.has(currentBranchId()) ? currentBranchId() : '') : [
           currentBranchId(),
           access?.branch_id,
           pageSelect?.value,
@@ -300,7 +300,7 @@
     const branchId = branchSelect.value || '';
     const label = cleanBranchName(branchSelect.selectedOptions?.[0]?.textContent)
       || branchNameById(branchId)
-      || (pageKey() === 'history' ? 'ทุกสาขา' : 'เลือกสาขา');
+      || (['history','hub'].includes(pageKey()) ? 'ทุกสาขา' : 'เลือกสาขา');
 
     rememberBranch(branchId, label);
     branchSelect.setAttribute('aria-label', `สาขารับสินค้า: ${label}`);
@@ -309,7 +309,7 @@
       detail:{ branchId, branchName:label, source:'workspace' },
     }));
 
-    if (branchId || pageKey() === 'history') {
+    if (branchId || pageKey() === 'history' || pageKey() === 'hub') {
       syncPageSelect(branchId, { dispatch:true });
     }
   }
@@ -366,10 +366,18 @@
   async function guardHub() {
     if (pageKey() !== 'hub') return;
     try {
-      await window.TKNAuthGuard.requireAccess('inventory.view', {
+      const access = await window.TKNAuthGuard.requireAccess('inventory.view', {
         loadingText:'กำลังเปิดศูนย์จัดการคลังสินค้า...'
       });
+      if (!access) return;
+      const allowed = new Set(access.permissions || []);
+      document.querySelectorAll('.operation-card').forEach(link => {
+        const file = new URL(link.href, location.href).pathname.split('/').pop();
+        const permission = { 'stock-intake.html':'inventory.receive', 'box-inspection.html':'inventory.view', 'branch-stock.html':'inventory.view', 'issue.html':'inventory.issue', 'transfer-create.html':'inventory.transfer', 'transfer-receive.html':'inventory.transfer', 'transactions.html':'inventory.view', 'stock-count.html':'inventory.count', 'product-stock-admin.html':'inventory.adjust' }[file];
+        link.hidden = Boolean(permission && !allowed.has(permission));
+      });
       window.TKNAuthGuard.ready();
+      window.dispatchEvent(new CustomEvent('tkn:inventory-hub-ready', { detail: access }));
     } catch (error) {
       if (error.code !== 'INVENTORY_PERMISSION_DENIED') {
         window.TKNAuthGuard.fail(error, guardHub);
