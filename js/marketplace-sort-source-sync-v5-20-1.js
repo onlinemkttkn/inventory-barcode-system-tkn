@@ -20,13 +20,13 @@
     if (document.getElementById('tknSortSyncStyle')) return;
     const style = document.createElement('style');
     style.id = 'tknSortSyncStyle';
-    style.textContent = `
+    window.TKNLiveUI.text(style,`
       .tkn-sort-sync-badge{display:inline-flex;align-items:center;gap:8px;min-height:34px;margin-top:8px;padding:7px 11px;border:1px solid #d9dde5;border-radius:999px;background:#fff;color:#2b3038;font-size:.82rem;font-weight:800;box-shadow:0 5px 15px rgba(0,0,0,.05)}
       .tkn-sort-sync-badge::before{content:"";width:9px;height:9px;border-radius:50%;background:#d7a800;box-shadow:0 0 0 4px rgba(255,196,0,.18)}
       .tkn-sort-sync-badge.is-ok::before{background:#218b4a;box-shadow:0 0 0 4px rgba(33,139,74,.16)}
       .tkn-sort-sync-badge.is-error::before{background:#c8101e;box-shadow:0 0 0 4px rgba(200,16,30,.14)}
       @media(max-width:760px){.tkn-sort-sync-badge{width:100%;justify-content:center;border-radius:12px;text-align:center}}
-    `;
+    `);
     document.head.appendChild(style);
   }
 
@@ -37,7 +37,7 @@
     badge = document.createElement('span');
     badge.id = 'tknSortSyncBadge';
     badge.className = 'tkn-sort-sync-badge';
-    badge.textContent = 'ข้อมูลไฟล์พร้อมใช้บนเครื่องนี้';
+    window.TKNLiveUI.text(badge,'ข้อมูลไฟล์พร้อมใช้บนเครื่องนี้');
     const anchor = document.getElementById('workspaceStatus');
     const host = anchor?.parentElement || document.querySelector('.hero-card,.page-hero,main') || document.body;
     host.appendChild(badge);
@@ -46,7 +46,7 @@
 
   function setBadge(text, type = '') {
     const badge = getBadge();
-    badge.textContent = text;
+    window.TKNLiveUI.text(badge,text);
     badge.classList.toggle('is-ok', type === 'ok');
     badge.classList.toggle('is-error', type === 'error');
   }

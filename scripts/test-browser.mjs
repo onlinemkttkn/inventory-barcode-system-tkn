@@ -10,6 +10,7 @@ try {
  browser=await chromium.launch({headless:true});
  const umd=fs.existsSync('test-results/supabase-2.120.0.umd.js')?fs.readFileSync('test-results/supabase-2.120.0.umd.js','utf8'):await(await fetch('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js')).text();
  const context=await browser.newContext({serviceWorkers:'block'});let configured=false;
+ let dashboardFixture=null,holdDashboard=null,notifyDashboardRequest=null,failDashboard=false;
  let recoveryVerifications=0,passwordUpdates=0,pinSaves=0,passwordVerifications=0,failCashierSave=true;
  const user={id:'10000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'onlinetkn.mkt@gmail.com',email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email',providers:['email']},user_metadata:{},created_at:new Date().toISOString()};
  const branch={id:'20000000-0000-4000-8000-000000000001',code:'BR001',name:'โกดังเก็บสินค้า',is_active:true,sort_order:1};
@@ -63,7 +64,7 @@ try {
      if(failExport&&p.p_after_code){status=503;body={message:'Temporary export failure'};}
      else{const all=bulkEnabled?bulkProducts:[],remaining=all.filter(row=>!p.p_after_code||row.product_code>p.p_after_code),items=remaining.slice(0,p.p_limit).map(row=>({...row,product_name:row.name,total_quantity:row.total_branch_quantity}));body={items,total:all.length,snapshot_at:'2026-12-13T00:00:00+00:00',has_more:remaining.length>p.p_limit,next_cursor:items.at(-1)?.product_code||null};}
     }
-    else if(name==='get_dashboard_range_v5_13'||name==='get_dashboard_scope_v1')body={...emptyDashboard,scope:{label:'ทุกสาขา (รวมทุกที่)'},summary:{...emptyDashboard.summary,total_stock_quantity:0,in_transit_quantity:0}};
+    else if(name==='get_dashboard_range_v5_13'||name==='get_dashboard_scope_v1'){if(notifyDashboardRequest){notifyDashboardRequest();notifyDashboardRequest=null;}if(holdDashboard)await holdDashboard;if(failDashboard){status=503;body={message:'Temporary dashboard failure'};}else{const fixture=dashboardFixture||emptyDashboard;body={...fixture,scope:{label:'ทุกสาขา (รวมทุกที่)'},summary:{...fixture.summary,total_stock_quantity:0,in_transit_quantity:0}};}}
     else if(name==='admin_access_control_catalog')body={roles:[{id:'owner',code:'owner',name_th:'เจ้าของกิจการ'}],permissions:[],role_permissions:[],branches:[branch]};
     else if(name==='admin_list_users')body=[{user_id:user.id,email:user.email,full_name:'TKN Owner',role_code:'owner',is_active:true}];
     else if(name==='cashier_setup_status')body={is_configured:false};
@@ -103,6 +104,19 @@ try {
  await page.evaluate(()=>window.TKNAuthGuard.beginNavigation());assert.equal(await page.locator('main').evaluate(node=>getComputedStyle(node).visibility),'visible');assert.equal(await page.evaluate(()=>getComputedStyle(document.body,'::after').content),'none');await page.evaluate(()=>window.TKNAuthGuard.ready());
  console.log('PASS static UI: no running CSS animations, no spinner and no blank departure screen');
  console.log('PASS email login, shared client, authenticated dashboard, and empty data');
+ dashboardFixture={...emptyDashboard,summary:{...emptyDashboard.summary,sales_range:100},recent_inventory:[{branch_code:'BR001',product_code:'STEADY-A',product_name:'สินค้าทดสอบเรียลไทม์',quantity:5,stock_status:'IN_STOCK'}],category_sales:[{category_name:'ทั่วไป',total_sales:100,percent:100}],daily_sales:[{sale_date:'2026-12-17',total_sales:100}]};
+ await page.evaluate(()=>window.TKNDashboardRange.reload({quiet:true}));await page.locator('#recentProducts tr[data-live-key]').waitFor();
+ await page.locator('#dashboardRangePreset').selectOption('CUSTOM');const appliedDate=await page.locator('#dashboardStartDate').inputValue();await page.evaluate(()=>{window.__steadyRow=document.querySelector('#recentProducts tr');window.__steadyCharts=['salesChart','categorySalesChart','salesTrendChart'].map(id=>window.Chart?.getChart?.(id));document.getElementById('dashboardStartDate').value='2030-01-01';document.getElementById('dashboardStartDate').focus();});
+ let releaseDashboard,requestArrived;holdDashboard=new Promise(resolve=>releaseDashboard=resolve);const arrived=new Promise(resolve=>requestArrived=resolve);notifyDashboardRequest=requestArrived;
+ await page.evaluate(()=>{window.__quietRead=window.TKNDashboardRange.reload({quiet:true});});await arrived;
+ assert.match(await page.locator('#salesToday').textContent(),/100/);assert.ok(!(await page.locator('#dashboardMessage').textContent()).includes('กำลังโหลด'));assert.equal(await page.locator('#refreshBtn').isEnabled(),true);
+ dashboardFixture={...dashboardFixture,summary:{...dashboardFixture.summary,sales_range:125},recent_inventory:[{...dashboardFixture.recent_inventory[0],quantity:7}],category_sales:[{category_name:'ทั่วไป',total_sales:125,percent:100}]};releaseDashboard();holdDashboard=null;await page.evaluate(()=>window.__quietRead);
+ assert.match(await page.locator('#salesToday').textContent(),/125/);assert.equal(await page.locator('#recentProducts td').nth(4).textContent(),'7');assert.equal(await page.locator('#dashboardStartDate').inputValue(),'2030-01-01');
+ assert.equal(await page.evaluate(()=>document.activeElement===document.getElementById('dashboardStartDate')&&document.querySelector('#recentProducts tr')===window.__steadyRow),true);
+ assert.equal(await page.evaluate(()=>['salesChart','categorySalesChart','salesTrendChart'].every((id,i)=>!window.__steadyCharts[i]||window.Chart.getChart(id)===window.__steadyCharts[i])),true);
+ const steadyMutations=await page.evaluate(async()=>{let count=0;const observer=new MutationObserver(records=>count+=records.length);observer.observe(document.getElementById('recentProducts'),{childList:true,subtree:true,characterData:true});await window.TKNDashboardRange.reload({quiet:true});count+=observer.takeRecords().length;observer.disconnect();return count;});assert.equal(steadyMutations,0);
+ failDashboard=true;await page.evaluate(()=>window.TKNDashboardRange.reload({quiet:true}));assert.match(await page.locator('#salesToday').textContent(),/125/);assert.equal(await page.locator('#recentProducts tr[data-live-key]').count(),1);failDashboard=false;await page.evaluate(()=>window.TKNDashboardRange.reload({quiet:true}));await page.locator('#dashboardStartDate').fill(appliedDate);
+ console.log('PASS live Dashboard keeps rows and charts, applies new totals without loading flashes, preserves unapplied date edits and retains last data on a failed background read');
  await page.evaluate(()=>document.fonts.load('400 16px Sarabun','ภาษาไทย'));
  assert.equal(await page.evaluate(()=>document.fonts.check('400 16px Sarabun','ภาษาไทย')),true);
  await page.locator('.tkn-shell-brand').waitFor();

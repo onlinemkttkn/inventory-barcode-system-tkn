@@ -15,6 +15,7 @@
   let categoryChart = null;
   let trendChart = null;
   let mode = 'DAY';
+  let categorySignature='',trendSignature='';
   let state = { category_sales: [], daily_sales: [], monthly_sales: [], range: null };
 
   const money = (value) => new Intl.NumberFormat('th-TH', {
@@ -40,21 +41,23 @@
   function renderCategory(rows) {
     const cleanRows = (rows || []).filter((row) => Number(row.total_sales || 0) > 0);
     if (!chartAvailable()) {
-      if (legend) legend.innerHTML = '<p class="analytics-empty">ไม่สามารถโหลด Chart.js ได้</p>';
+      if (legend) window.TKNLiveUI.html(legend,'<p class="analytics-empty">ไม่สามารถโหลด Chart.js ได้</p>');
       return;
     }
-    if (categoryChart) { categoryChart.destroy(); categoryChart = null; }
+    const signature=JSON.stringify(cleanRows);if(categorySignature===signature)return;categorySignature=signature;
     if (!cleanRows.length) {
-      if (legend) legend.innerHTML = '<p class="analytics-empty">ไม่พบยอดขายในช่วงนี้</p>';
+      if(categoryChart){categoryChart.data.labels=[];categoryChart.data.datasets[0].data=[];categoryChart.update('none');}
+      if(legend)window.TKNLiveUI.html(legend,'<p class="analytics-empty">ไม่พบยอดขายในช่วงนี้</p>');
       return;
     }
     const colors = cleanRows.map((_, index) => palette[index % palette.length]);
-    categoryChart = new Chart(categoryCanvas, {
+    if(categoryChart){categoryChart.data.labels=cleanRows.map(row=>row.category_name||'ไม่ระบุหมวดหมู่');categoryChart.data.datasets[0].data=cleanRows.map(row=>Number(row.total_sales||0));categoryChart.data.datasets[0].backgroundColor=colors;categoryChart.update('none');}
+    else categoryChart = new Chart(categoryCanvas, {
       type: 'doughnut',
       data: { labels: cleanRows.map((row) => row.category_name || 'ไม่ระบุหมวดหมู่'), datasets: [{ data: cleanRows.map((row) => Number(row.total_sales || 0)), backgroundColor: colors, borderColor: '#fff', borderWidth: 3, hoverOffset: 8 }] },
-      options: { responsive: true, maintainAspectRatio: false, cutout: '62%', animation:false, plugins: { legend: { display: false }, tooltip: { callbacks: { label(context) { const row = cleanRows[context.dataIndex]; return `${row.category_name}: ${money(row.total_sales)} (${Number(row.percent || 0).toLocaleString('th-TH',{maximumFractionDigits:2})}%)`; } } } } },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '62%', animation:false, plugins: { legend: { display: false }, tooltip: { callbacks: { label(context) { const row=state.category_sales.filter(row=>Number(row.total_sales||0)>0)[context.dataIndex];if(!row)return ''; return `${row.category_name}: ${money(row.total_sales)} (${Number(row.percent || 0).toLocaleString('th-TH',{maximumFractionDigits:2})}%)`; } } } } },
     });
-    if (legend) legend.innerHTML = cleanRows.map((row,index) => `<div class="analytics-legend-item"><span class="analytics-legend-dot" style="--legend-color:${colors[index]}"></span><span class="analytics-legend-name">${esc(row.category_name || 'ไม่ระบุหมวดหมู่')}</span><strong>${Number(row.percent || 0).toLocaleString('th-TH',{maximumFractionDigits:2})}%</strong><small>${money(row.total_sales)}</small></div>`).join('');
+    if (legend) window.TKNLiveUI.html(legend,cleanRows.map((row,index) => `<div class="analytics-legend-item"><span class="analytics-legend-dot" style="--legend-color:${colors[index]}"></span><span class="analytics-legend-name">${esc(row.category_name || 'ไม่ระบุหมวดหมู่')}</span><strong>${Number(row.percent || 0).toLocaleString('th-TH',{maximumFractionDigits:2})}%</strong><small>${money(row.total_sales)}</small></div>`).join(''));
   }
 
   function monthLabel(row) {
@@ -70,11 +73,12 @@
     const labels = rows.map((row) => mode === 'MONTH' ? monthLabel(row) : dayLabel(row));
     const values = rows.map((row) => Number(row.total_sales || 0));
     const datasetLabel = mode === 'MONTH' ? 'ยอดขายรายเดือน' : 'ยอดขายรายวัน';
+    const signature=JSON.stringify([labels,values,datasetLabel]);if(signature===trendSignature)return;trendSignature=signature;
     if (trendChart) {
       trendChart.data.labels = labels;
       trendChart.data.datasets[0].data = values;
       trendChart.data.datasets[0].label = datasetLabel;
-      trendChart.update();
+      trendChart.update('none');
       return;
     }
     trendChart = new Chart(trendCanvas, {
@@ -93,11 +97,11 @@
       range: detail?.range || data.period || null,
     };
     const text = rangeText();
-    if (categoryRange) categoryRange.textContent = `สัดส่วนยอดขาย · ${text}`;
-    if (trendRange) trendRange.textContent = `แนวโน้มภายในช่วง ${text}`;
+    if (categoryRange) window.TKNLiveUI.text(categoryRange,`สัดส่วนยอดขาย · ${text}`);
+    if (trendRange) window.TKNLiveUI.text(trendRange,`แนวโน้มภายในช่วง ${text}`);
     renderCategory(state.category_sales);
     renderTrend();
-    if (message) message.textContent = `อัปเดตล่าสุด ${new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+    if (message) window.TKNLiveUI.text(message,`อัปเดตล่าสุด ${new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`);
   }
 
   modeButtons.forEach((button) => button.addEventListener('click', () => {

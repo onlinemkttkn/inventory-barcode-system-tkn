@@ -189,7 +189,7 @@
     const section = document.createElement('section');
     section.id = 'tknMpFlow';
     section.className = 'tkn-mp-flow';
-    section.innerHTML = `
+    window.TKNLiveUI.html(section,`
       <div class="tkn-mp-flow__head">
         <div><h2>กระบวนการ Marketplace → สต็อก</h2><p>ไฟล์เป็นยอดคาดการณ์ ส่วนยอดสต็อกเกิดจากสินค้าที่สแกนพบจริงและปิดกล่องแล้ว</p></div>
         <div class="tkn-mp-actions">
@@ -200,7 +200,7 @@
       </div>
       <div class="tkn-mp-flow__steps">${['นำเข้าไฟล์', 'ตรวจข้อมูล/ต้นทุน', 'สร้างฉลาก', 'สแกนคัดแยก', 'ปิดกล่อง', 'พร้อมขาย'].map((label, index) => `<div class="tkn-mp-step ${index + 1 === current ? 'is-current' : ''}">${index + 1}. ${label}</div>`).join('')}</div>
       <div id="tknMpSummary" class="tkn-mp-summary"></div>
-      <div id="tknMpAlert" class="tkn-mp-alert">กำลังตรวจข้อมูล...</div>`;
+      <div id="tknMpAlert" class="tkn-mp-alert">กำลังตรวจข้อมูล...</div>`);
     host.insertAdjacentElement('afterend', section);
     document.getElementById('tknCreateBatchBtn')?.addEventListener('click', openBatchModal);
     refreshSummary();
@@ -248,9 +248,12 @@
     };
   }
 
+  let summaryRequest=0;
   async function refreshSummary() {
+    const request=++summaryRequest;
     const workspace = await readWorkspace();
     const rows = await enrichWorkspaceRows(workspace);
+    if(request!==summaryRequest)return;
     const normalizedRows = rows.map(normalizeRow);
     const trackingCount = new Set(normalizedRows.map((row) => row.tracking_number).filter(Boolean)).size;
     const skuCount = new Set(normalizedRows.map((row) => row.source_sku).filter(Boolean)).size;
@@ -260,20 +263,20 @@
     const categoryNamed = normalizedRows.filter((row) => row.product_name_th_status === 'AUTO_CATEGORY').length;
     const summary = document.getElementById('tknMpSummary');
     if (summary) {
-      summary.innerHTML = [
+      window.TKNLiveUI.html(summary,[
         ['รายการ', normalizedRows.length], ['Tracking', trackingCount], ['SKU', skuCount],
         ['จำนวนคาดการณ์', quantity], ['รอต้นทุน', missingCost], ['ชื่อไทยจากหมวด', categoryNamed]
-      ].map(([label, value]) => `<div class="tkn-mp-stat"><span>${label}</span><strong>${Number(value).toLocaleString('th-TH')}</strong></div>`).join('');
+      ].map(([label, value]) => `<div class="tkn-mp-stat"><span>${label}</span><strong>${Number(value).toLocaleString('th-TH')}</strong></div>`).join(''));
     }
     const alertBox = document.getElementById('tknMpAlert');
     if (!alertBox) return;
     alertBox.className = 'tkn-mp-alert';
-    if (!normalizedRows.length) alertBox.textContent = source ? 'ยังไม่มีข้อมูลในพื้นที่ทำงานของหน้านี้' : 'เลือกโมดูล Shopee, Lazada หรือนำเข้าด้วยตนเองเพื่อเริ่มงาน';
-    else if (missingCost) alertBox.textContent = `มี ${missingCost.toLocaleString('th-TH')} รายการที่ยังไม่มีต้นทุน สามารถสร้างชุดงานได้แต่ยังปิดกล่องพร้อมขายไม่ได้`;
-    else if (reviewCategory) alertBox.textContent = `มี ${reviewCategory.toLocaleString('th-TH')} รายการรอตรวจหมวดหมู่ภาษาไทย`;
+    if (!normalizedRows.length) window.TKNLiveUI.text(alertBox,source ? 'ยังไม่มีข้อมูลในพื้นที่ทำงานของหน้านี้' : 'เลือกโมดูล Shopee, Lazada หรือนำเข้าด้วยตนเองเพื่อเริ่มงาน');
+    else if (missingCost) window.TKNLiveUI.text(alertBox,`มี ${missingCost.toLocaleString('th-TH')} รายการที่ยังไม่มีต้นทุน สามารถสร้างชุดงานได้แต่ยังปิดกล่องพร้อมขายไม่ได้`);
+    else if (reviewCategory) window.TKNLiveUI.text(alertBox,`มี ${reviewCategory.toLocaleString('th-TH')} รายการรอตรวจหมวดหมู่ภาษาไทย`);
     else {
       alertBox.classList.add('ok');
-      alertBox.textContent = 'ข้อมูลพร้อมสร้างชุดงานคัดแยก';
+      window.TKNLiveUI.text(alertBox,'ข้อมูลพร้อมสร้างชุดงานคัดแยก');
     }
   }
 
@@ -312,7 +315,7 @@
       categoryNamed: rows.filter((row) => row.product_name_th_status === 'AUTO_CATEGORY').length
     };
     modal.hidden = false;
-    modal.innerHTML = `<div class="tkn-mp-modal__card">
+    window.TKNLiveUI.html(modal,`<div class="tkn-mp-modal__card">
       <h2>สร้างชุดงานคัดแยก ${esc(source)}</h2>
       <p>ระบบจะยังไม่เพิ่มยอดสต็อกจากไฟล์ ยอดจริงเกิดเมื่อสแกนสินค้าภายในกล่อง</p>
       <label>ชื่อชุดงาน<input id="tknBatchName" value="${esc(`${source} ${new Date().toLocaleDateString('th-TH')}`)}"></label>
@@ -329,7 +332,7 @@
         <button class="tkn-mp-btn primary" id="tknConfirmBatch" type="button">ยืนยันสร้างชุดงาน</button>
         <button class="tkn-mp-btn ghost" id="tknCloseModal" type="button">ยกเลิก</button>
       </div>
-    </div>`;
+    </div>`);
     document.getElementById('tknCloseModal').onclick = () => { modal.hidden = true; };
     document.getElementById('tknConfirmBatch').onclick = () => createBatch(rows, modal);
   }
@@ -354,7 +357,7 @@
     if (!client) return alert('ยังเชื่อมต่อฐานข้อมูลไม่ได้');
     const button = document.getElementById('tknConfirmBatch');
     button.disabled = true;
-    button.textContent = 'กำลังสร้าง...';
+    window.TKNLiveUI.text(button,'กำลังสร้าง...');
     try {
       const fingerprint = await digestRows(rows);
       const beginArgs = {
@@ -370,7 +373,7 @@
       if (!batchId) throw new Error('ระบบไม่ได้คืนรหัสชุดงาน');
       const chunkSize = 500;
       for (let start = 0; start < rows.length; start += chunkSize) {
-        button.textContent = `กำลังบันทึก ${Math.min(start + chunkSize, rows.length).toLocaleString('th-TH')} / ${rows.length.toLocaleString('th-TH')}`;
+        window.TKNLiveUI.text(button,`กำลังบันทึก ${Math.min(start + chunkSize, rows.length).toLocaleString('th-TH')} / ${rows.length.toLocaleString('th-TH')}`);
         const chunk = rows.slice(start, start + chunkSize).map((row, index) => ({
           ...row,
           source_line_key: `${start + index + 1}:${row.tracking_number}:${row.source_sku}:${row.order_number}`
@@ -388,13 +391,13 @@
       const duplicate = String(error.message || '').includes('DUPLICATE_IMPORT_BATCH');
       alert(duplicate ? 'ข้อมูลชุดนี้ถูกสร้างเป็นชุดงานแล้ว ระบบป้องกันการนำเข้าซ้ำ' : `สร้างชุดงานไม่สำเร็จ: ${error.message || error}`);
       button.disabled = false;
-      button.textContent = 'ยืนยันสร้างชุดงาน';
+      window.TKNLiveUI.text(button,'ยืนยันสร้างชุดงาน');
     }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     injectFlow();
-    setInterval(refreshSummary, 15000);
+    setInterval(()=>refreshSummary().catch(()=>{}),15000);
   });
 
   window.TKNMarketplaceWorkflow = Object.freeze({ version: VERSION, thaiCategory, refreshSummary, readWorkspace });
