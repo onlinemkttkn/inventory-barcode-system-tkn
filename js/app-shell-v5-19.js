@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.42.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.43.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -117,10 +117,10 @@
     { key:'sortPack', group:'งานหลัก', label:'แยกสินค้า / ปิดกล่อง', short:'แยกสินค้า', href:'./sort-pack-qr.html', icon:'box', any:['product.manage'], pages:['sort-pack-qr.html'] },
     { key:'box', group:'งานหลัก', label:'Box QR / จัดกล่อง', short:'Box QR', href:'./box-qr-stock.html', icon:'box', any:['product.manage'], pages:['box-qr-stock.html'] },
 
-    { key:'products', group:'สินค้าและคลัง', label:'จัดการสินค้า', short:'สินค้า', href:'./products-admin.html', icon:'products', any:['product.manage'], pages:['products-admin.html','categories-admin.html','product-stock-admin.html'] },
+    { key:'products', group:'สินค้าและคลัง', label:'จัดการสินค้า', short:'สินค้า', href:'./products-admin.html', icon:'products', any:['product.manage'], pages:['products-admin.html','categories-admin.html'] },
     { key:'promotions', group:'สินค้าและคลัง', label:'โปรโมชั่นสินค้า', short:'โปรโมชั่น', href:'./stock-promotions.html', icon:'promotion', any:['product.manage'], pages:['stock-promotions.html'] },
     { key:'labels', group:'สินค้าและคลัง', label:'พิมพ์ QR / ป้ายสินค้า', short:'พิมพ์ป้าย', href:'./print-labels.html', icon:'scan', any:['inventory.view'], pages:['print-labels.html'] },
-    { key:'inventory', group:'สินค้าและคลัง', label:'คลังสินค้า', short:'คลัง', href:'./inventory-operations.html', icon:'warehouse', any:['inventory.view'], pages:['inventory-operations.html','transactions.html','branch-stock.html'] },
+    { key:'inventory', group:'สินค้าและคลัง', label:'คลังสินค้า', short:'คลัง', href:'./inventory-operations.html', icon:'warehouse', any:['inventory.view'], pages:['inventory-operations.html','transactions.html','branch-stock.html','product-stock-admin.html'] },
     { key:'stockIntake', group:'สินค้าและคลัง', label:'ตรวจรับเข้าสต็อก', short:'ตรวจรับ', href:'./stock-intake.html', icon:'receive', any:['inventory.receive'], pages:['stock-intake.html'] },
 
     { key:'import', group:'Marketplace / นำเข้า', label:'Import / Export', short:'นำเข้า', href:'./import-export.html', icon:'import', any:['product.manage'], pages:['import-export.html'] },

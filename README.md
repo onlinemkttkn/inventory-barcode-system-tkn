@@ -1,5 +1,7 @@
 # TKN Inventory Barcode
 
+[Inventory workbench audit](INVENTORY-WORKBENCH-AUDIT-20261217.md)
+
 [Receiving workflow audit and guide](RECEIVING-WORKFLOW-20261217.md)
 
 คู่มือเมนูและหน้าทำงานบนคอมพิวเตอร์ มือถือ และแท็บเล็ต: [UI-GUIDE-20261217.md](UI-GUIDE-20261217.md)

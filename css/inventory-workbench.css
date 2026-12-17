@@ -1,0 +1,41 @@
+[data-warehouse-mode="selectable"] .workbench-tools{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}
+[data-warehouse-mode="selectable"] .workbench-tools label{flex:1;min-width:180px}
+[data-warehouse-mode="selectable"] .workbench-tools input{width:100%;min-width:0}
+.workbench-pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:14px 0}
+.workbench-table{overflow:auto;max-width:100%;border-radius:12px}
+.workbench-table table{width:100%;border-collapse:collapse}
+.workbench-table th,.workbench-table td{padding:10px;border-bottom:1px solid #e8dfd2;text-align:left}
+.workbench-table input{min-height:44px;width:108px;min-width:0;padding:8px;border:1px solid #d9cdca;border-radius:8px;font:inherit}
+.workbench-table input[data-field="reason"]{width:210px}
+.workbench-table td[data-label="สินค้า"]{min-width:180px;max-width:340px;white-space:normal;overflow-wrap:anywhere}
+.workbench-table small{display:block;color:#75696a}
+.workbench-dialog{width:min(850px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;border:1px solid #e3d7d2;border-radius:16px;padding:20px;background:#fffcf8;color:#20191b}
+.workbench-dialog::backdrop{background:rgb(0 0 0 / .5)}
+.workbench-dialog h2{font-size:22px;margin:0}
+.workbench-dialog-head,.workbench-dialog-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.workbench-dialog-actions{justify-content:flex-end;margin-top:16px}
+.workbench-dialog-head button{min-height:44px;min-width:44px;width:44px!important;flex:0 0 44px}
+.workbench-dialog p{overflow-wrap:anywhere;line-height:1.6}
+.workbench-dialog [data-confirm-receipt]{display:flex;align-items:center;gap:10px;margin:14px 0}
+.workbench-dialog [data-confirm-receipt] input{width:22px;height:22px}
+[data-warehouse-mode="selectable"] .card{min-width:0}
+@media(max-width:767px){
+ [data-warehouse-mode="selectable"] .workbench-tools{align-items:stretch;flex-direction:column}
+ .workbench-pager{justify-content:space-between;gap:6px}
+ .workbench-mobile-cards table,.workbench-mobile-cards tbody{display:block;width:100%}
+ .workbench-mobile-cards table,.workbench-mobile-cards tbody,.workbench-mobile-cards tr{min-width:0!important;max-width:100%!important;box-sizing:border-box}
+ .workbench-mobile-cards.tkn-table-scroll::after{display:none!important}
+ .workbench-mobile-cards thead{display:none}
+ .workbench-mobile-cards tr[data-live-key]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;border:1px solid #e8dfd2;border-radius:12px;padding:12px;margin-bottom:10px;background:white}
+ .workbench-mobile-cards td{display:block;min-width:0!important;max-width:none!important;padding:4px;border:0;white-space:normal;overflow-wrap:anywhere}
+ body[data-warehouse-mode="selectable"] .workbench-mobile-cards tbody td{padding:4px!important;border:0!important}
+ .workbench-mobile-cards td:before{content:attr(data-label);display:block;color:#75696a;font-size:12px;font-weight:700;margin-bottom:4px}
+ .workbench-mobile-cards td[data-label="สินค้า"],.workbench-mobile-cards td[data-label="เหตุผล"],.workbench-mobile-cards td[data-label="รายการ"]{grid-column:1/-1}
+ .workbench-mobile-cards input{width:100%!important}
+ .workbench-dialog{padding:14px}
+ .workbench-dialog-actions{position:sticky;bottom:-14px;background:#fffcf8;padding:10px 0}
+ .workbench-dialog-actions button{flex:1}
+}
+[data-warehouse-mode="selectable"] [hidden]{display:none!important}
+[data-warehouse-mode="selectable"] .inventory-workspace-nav{position:relative!important;top:auto!important;z-index:auto}
+[data-warehouse-mode="selectable"]:not([data-inventory-page="hub"]) .inventory-workspace-branch-control{display:none!important}

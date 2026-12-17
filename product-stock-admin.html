@@ -4,38 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ปรับสต๊อกสินค้า</title>
-<link rel="stylesheet" href="./css/products-admin.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/navigation.css?v=5.42.0">
-  <link rel="icon" href="./assets/icons/favicon.svg?v=5.42.0">
-  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/auth-stability.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/inventory-workspace.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/inventory-final-ui.css?v=5.42.0">
+<link rel="stylesheet" href="./css/products-admin.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/navigation.css?v=5.43.0">
+  <link rel="icon" href="./assets/icons/favicon.svg?v=5.43.0">
+  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/auth-stability.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/inventory-workspace.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/inventory-final-ui.css?v=5.43.0">
   <!-- TKN Global Sarabun Typography -->
-  <link rel="stylesheet" href="css/global-font.css?v=5.42.0">
+  <link rel="stylesheet" href="css/global-font.css?v=5.43.0">
   <meta name="theme-color" content="#c8101e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="เถ้าแก่น้อย ชลบุรี">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.42.0">
-  <link rel="manifest" href="./manifest.webmanifest?v=5.42.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.43.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=5.43.0">
 
-  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/tkn-warehouse-context-v5-30-0.css?v=5.42.0">
-<script src="./js/tkn-release.js?v=5.42.0"></script>
-<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.42.0">
-<script src="./js/tkn-mobile-workspace.js?v=5.42.0" defer></script>
-<script src="./js/tkn-live-ui.js?v=5.42.0"></script>
-<script src="./js/tkn-shell-layout.js?v=5.42.0"></script>
+  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/tkn-warehouse-context-v5-30-0.css?v=5.43.0">
+<script src="./js/tkn-release.js?v=5.43.0"></script>
+<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.43.0">
+<script src="./js/tkn-mobile-workspace.js?v=5.43.0" defer></script>
+<script src="./js/tkn-live-ui.js?v=5.43.0"></script>
+<script src="./js/tkn-shell-layout.js?v=5.43.0"></script>
+<link rel="stylesheet" href="./css/inventory-workbench.css?v=5.43.0">
 </head>
-<body class="tkn-auth-loading" data-inventory-page="adjust" data-loading-text="กำลังเปิดคลังสินค้า...">
+<body class="tkn-auth-loading" data-inventory-page="adjust" data-warehouse-mode="selectable" data-loading-text="กำลังเปิดคลังสินค้า...">
 <main class="shell">
 <header class="top">
-  <div><p class="eyebrow">PHASE 07.6E · SAFE ADJUSTMENT</p><h1>ปรับสต๊อกแยกสาขา</h1><p>ตรวจยอดเดิมก่อนบันทึก ป้องกันผู้ใช้สองคนเขียนทับกัน</p></div>
+  <div><p class="eyebrow">จัดการสต็อก</p><h1>ปรับสต็อกแยกสาขา</h1><p>ระบุยอดจริงและเหตุผล ระบบตรวจยอดเดิมก่อนบันทึก</p></div>
   <div>
     <a class="btn secondary" href="./dashboard.html">Dashboard</a>
     <a class="btn secondary" href="./products-admin.html">กลับหน้าสินค้า</a>
@@ -44,28 +45,32 @@
 
 <section class="card grid">
   <label class="field">สาขา<select id="branch"></select></label>
-  <label class="field">ค้นหาสินค้า<input id="search"></label>
+  <label class="field">ค้นหาสินค้า<input id="search" type="search" placeholder="SKU / Barcode / ชื่อสินค้า"></label>
   <button id="loadBtn" class="btn primary">โหลดสินค้า</button>
 </section>
 
-<section class="card wrap">
+<section class="card">
+<div class="workbench-table workbench-mobile-cards">
 <table>
 <thead><tr><th>รหัส</th><th>สินค้า</th><th>คงเหลือ</th><th>ขั้นต่ำ</th><th>ยอดใหม่</th><th>ขั้นต่ำใหม่</th><th>เหตุผล</th><th></th></tr></thead>
 <tbody id="body"></tbody>
 </table>
+</div>
+<div class="workbench-pager"><button id="adjustPrev" class="btn secondary" type="button">ก่อนหน้า</button><span id="adjustPage"></span><button id="adjustNext" class="btn secondary" type="button">ถัดไป</button></div>
 <p id="message" class="msg"></p>
 </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script src="./js/supabase-settings.js?v=5.42.0"></script>
-<script src="./js/supabase-config.js?v=5.42.0"></script>
-<script src="./js/tkn-warehouse-context-v5-31-25.js?v=5.42.0"></script>
-<script src="./js/auth-guard.js?v=5.42.0"></script>
-<script src="./js/inventory-workspace.js?v=5.42.0"></script>
-<script src="./js/product-stock-admin.js?v=5.42.0"></script>
-  <script src="./js/tkn-safe-back.js?v=5.42.0"></script>
-  <script src="./js/app-shell-v5-19.js?v=5.42.0" defer></script>
-  <script src="./js/ui-refinement-v5-20-4.js?v=5.42.0" defer></script>
+<script src="./js/supabase-settings.js?v=5.43.0"></script>
+<script src="./js/supabase-config.js?v=5.43.0"></script>
+<script src="./js/tkn-warehouse-context-v5-31-25.js?v=5.43.0"></script>
+<script src="./js/auth-guard.js?v=5.43.0"></script>
+<script src="./js/inventory-workspace.js?v=5.43.0"></script>
+<script src="./js/inventory-workbench.js?v=5.43.0"></script>
+<script src="./js/product-stock-admin.js?v=5.43.0"></script>
+  <script src="./js/tkn-safe-back.js?v=5.43.0"></script>
+  <script src="./js/app-shell-v5-19.js?v=5.43.0" defer></script>
+  <script src="./js/ui-refinement-v5-20-4.js?v=5.43.0" defer></script>
 </body>
 </html>

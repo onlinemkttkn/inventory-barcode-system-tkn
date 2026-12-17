@@ -29,6 +29,7 @@ export async function runWorkflows(db) {
  await assert.rejects(()=>db.query("select public.admin_set_user_role_safe($1,'staff',null,true)",[owner]),/LAST_OWNER_REQUIRED/);
  pass('confirmed owner bootstrap and access context');
  const {runReceivingDatabaseChecks}=await import('./test-receiving-database.mjs');await runReceivingDatabaseChecks(db,{owner});pass('read-only receiving lookup by box, worksheet, line, order and alternate tracking; authentication and permission checks');
+ const {runInventoryWorkbenchChecks}=await import('./test-inventory-workbench-database.mjs');await runInventoryWorkbenchChecks(db,{owner});pass('inventory hub pagination and branch scope, stock CAS including minimums and idempotent retries, transfer details and exactly-once destination receipt');
  const catalog=await value('select public.admin_access_control_catalog()');assert.ok(catalog.roles.length>=10);pass('user and permission catalog');
  const {runEmployeeDatabaseChecks}=await import('./test-employee-database.mjs');await runEmployeeDatabaseChecks(db,{owner});pass('atomic employee setup, permissions, protected removal, deletion retry and preserved history');
  const {runAllBranchDatabaseChecks}=await import('./test-all-branch-database.mjs');await runAllBranchDatabaseChecks(db,{owner});pass('all-branch stock and sales, transit conservation, boxes without double counts, inactive locations and complete paging above 1000 products');

@@ -91,6 +91,7 @@
     e.textContent=`สำนักงานใหญ่ / คลังหลัก: ${err?.message||err}`;
   }
   function init(){
+    if(document.body?.dataset.warehouseMode==='selectable') return;
     resolve().then(()=>scanPageSelects()).catch(showWarning);
     scanPageSelects();
     new MutationObserver(scanPageSelects).observe(document.documentElement,{childList:true,subtree:true});

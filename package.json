@@ -1,6 +1,6 @@
 {
   "name": "tkn-inventory-barcode",
-  "version": "5.42.0",
+  "version": "5.43.0",
   "private": true,
   "scripts": {
     "start": "node scripts/serve.mjs",
@@ -12,7 +12,7 @@
     "test:barcodes": "node scripts/test-barcodes.mjs",
     "test:hardware": "node scripts/test-hardware.mjs",
     "test:hardware:native": "node scripts/test-hardware-native.mjs",
-    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:realtime && npm run test:sidebar && npm run test:typography && npm run test:barcodes && npm run test:labels && npm run test:hardware && npm run test:hardware:native && npm run test:install && npm run test:mobile && npm run test:accounts && npm run test:branches && npm run test:mobile:layouts && npm run test:event && npm run test:receiving",
+    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:realtime && npm run test:sidebar && npm run test:typography && npm run test:barcodes && npm run test:labels && npm run test:hardware && npm run test:hardware:native && npm run test:install && npm run test:mobile && npm run test:accounts && npm run test:branches && npm run test:mobile:layouts && npm run test:event && npm run test:receiving && npm run test:inventory",
     "check:connection": "node scripts/check-connection.mjs",
     "build": "node scripts/build-site.mjs",
     "build:preview": "node scripts/build-site.mjs --preview",
@@ -25,7 +25,8 @@
     "test:event": "node scripts/test-event-pos.mjs",
     "test:realtime": "node scripts/test-realtime-ui.mjs",
     "test:sidebar": "node scripts/test-sidebar-stability.mjs",
-    "test:receiving": "node scripts/test-receiving-file.mjs && node scripts/test-receiving-browser.mjs"
+    "test:receiving": "node scripts/test-receiving-file.mjs && node scripts/test-receiving-browser.mjs",
+    "test:inventory": "node scripts/test-inventory-workbench.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

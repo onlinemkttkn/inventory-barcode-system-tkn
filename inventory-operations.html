@@ -4,40 +4,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>ศูนย์จัดการสินค้าเคลื่อนไหว</title>
-  <link rel="stylesheet" href="./css/governance.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/navigation.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/auth-stability.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/inventory-workspace.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/inventory-final-ui.css?v=5.42.0">
+  <link rel="stylesheet" href="./css/governance.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/navigation.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/auth-stability.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/inventory-workspace.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/inventory-final-ui.css?v=5.43.0">
   <!-- TKN Global Sarabun Typography -->
-  <link rel="stylesheet" href="css/global-font.css?v=5.42.0">
+  <link rel="stylesheet" href="css/global-font.css?v=5.43.0">
   <meta name="theme-color" content="#c8101e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="เถ้าแก่น้อย ชลบุรี">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.42.0">
-  <link rel="manifest" href="./manifest.webmanifest?v=5.42.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.43.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=5.43.0">
 
-  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/inventory-stock-intake-v5-28-7.css?v=5.42.0">
-  <link rel="stylesheet" href="./css/tkn-warehouse-context-v5-30-0.css?v=5.42.0">
-<script src="./js/tkn-release.js?v=5.42.0"></script>
-<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.42.0">
-<script src="./js/tkn-mobile-workspace.js?v=5.42.0" defer></script>
-<script src="./js/tkn-live-ui.js?v=5.42.0"></script>
-<script src="./js/tkn-shell-layout.js?v=5.42.0"></script>
+  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/ui-refinement-v5-20-4.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/inventory-stock-intake-v5-28-7.css?v=5.43.0">
+  <link rel="stylesheet" href="./css/tkn-warehouse-context-v5-30-0.css?v=5.43.0">
+<script src="./js/tkn-release.js?v=5.43.0"></script>
+<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.43.0">
+<script src="./js/tkn-mobile-workspace.js?v=5.43.0" defer></script>
+<script src="./js/tkn-live-ui.js?v=5.43.0"></script>
+<script src="./js/tkn-shell-layout.js?v=5.43.0"></script>
+<link rel="stylesheet" href="./css/inventory-workbench.css?v=5.43.0">
 </head>
-<body class="tkn-auth-loading inventory-hub-page" data-inventory-page="hub" data-loading-text="กำลังเปิดคลังสินค้า...">
+<body class="tkn-auth-loading inventory-hub-page" data-inventory-page="hub" data-warehouse-mode="selectable" data-loading-text="กำลังเปิดคลังสินค้า...">
 <main class="shell">
   <header class="page-head">
     <div><p class="eyebrow">เถ้าแก่น้อย ชลบุรี · INVENTORY</p>
       <h1>ศูนย์จัดการสินค้าเคลื่อนไหว</h1>
-      <p>หน้าใหม่ครอบ Workflow เดิม จึงไม่กระทบโครงสร้างเก่า</p></div>
+      <p>เลือกสาขา ตรวจกล่องรอรับ และเปิดงานรับเข้า เบิก โอน หรือปรับสต็อก</p></div>
   </header>
   <section class="operation-cards">
     <a class="operation-card operation-card-intake" href="./stock-intake.html">
@@ -70,20 +71,23 @@
   </section>
 
   <section class="hub-intake-panel" aria-labelledby="hubIntakeTitle">
-    <div class="hub-intake-head"><div><p class="eyebrow">จากงานคัดแยก / ปิดกล่อง</p><h2 id="hubIntakeTitle">กล่องรอตรวจรับเข้าสต็อก</h2></div><a href="./stock-intake.html" class="hub-intake-open">เปิด Stock Intake →</a></div>
+    <div class="hub-intake-head"><div><p class="eyebrow">จากงานคัดแยก / ปิดกล่อง</p><h2 id="hubIntakeTitle">กล่องรอตรวจรับเข้าสต็อก</h2></div><a id="hubIntakeOpen" href="./stock-intake.html" class="hub-intake-open">เปิด Stock Intake →</a></div>
     <p id="hubIntakeState" class="hub-intake-state">กำลังตรวจคิว WAITING_STOCK...</p>
+    <div class="workbench-tools"><label>ค้นหากล่อง หมวด หรือตำแหน่ง<input id="hubSearch" type="search" placeholder="สแกนรหัสกล่องหรือพิมพ์คำค้น"></label><button id="hubReload" class="btn primary" type="button">ค้นหา / อัปเดต</button></div>
     <div class="hub-intake-table-wrap"><table class="hub-intake-table"><thead><tr><th>ปิดกล่อง</th><th>กล่อง</th><th>จำนวน</th><th>ตำแหน่ง</th><th></th></tr></thead><tbody id="hubIntakeRows"><tr><td colspan="5">กำลังโหลด...</td></tr></tbody></table></div>
+    <div class="workbench-pager"><button id="hubPrev" class="btn secondary" type="button">ก่อนหน้า</button><span id="hubPage"></span><button id="hubNext" class="btn secondary" type="button">ถัดไป</button></div>
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script src="./js/supabase-settings.js?v=5.42.0"></script>
-<script src="./js/supabase-config.js?v=5.42.0"></script>
-<script src="./js/auth-guard.js?v=5.42.0"></script>
-<script src="./js/tkn-warehouse-context-v5-31-25.js?v=5.42.0"></script>
-<script src="./js/inventory-workspace.js?v=5.42.0"></script>
-<script src="./js/inventory-stock-flow-v5-31-25.js?v=5.42.0"></script>
-<script src="./js/tkn-safe-back.js?v=5.42.0"></script>
-  <script src="./js/app-shell-v5-19.js?v=5.42.0" defer></script>
-  <script src="./js/ui-refinement-v5-20-4.js?v=5.42.0" defer></script>
+<script src="./js/supabase-settings.js?v=5.43.0"></script>
+<script src="./js/supabase-config.js?v=5.43.0"></script>
+<script src="./js/auth-guard.js?v=5.43.0"></script>
+<script src="./js/tkn-warehouse-context-v5-31-25.js?v=5.43.0"></script>
+<script src="./js/inventory-workspace.js?v=5.43.0"></script>
+<script src="./js/inventory-workbench.js?v=5.43.0"></script>
+<script src="./js/inventory-stock-flow-v5-31-25.js?v=5.43.0"></script>
+<script src="./js/tkn-safe-back.js?v=5.43.0"></script>
+  <script src="./js/app-shell-v5-19.js?v=5.43.0" defer></script>
+  <script src="./js/ui-refinement-v5-20-4.js?v=5.43.0" defer></script>
 </body>
 </html>
