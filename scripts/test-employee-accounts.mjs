@@ -98,7 +98,8 @@ try{
  await page.goto(base+'/users-admin.html?create=1');await page.locator('#rows tr[data-id]').waitFor();await page.locator('#createEmployeeDialog').waitFor();assert.ok(!page.url().includes('create=1'));await page.locator('#cancelEmployeeBtn').click();
  assert.equal(await page.locator('#rows .delete-user').isDisabled(),true);
  assert.ok(await page.locator('a[data-route-key=password]').count()>0);
- assert.ok(await page.locator('a[data-route-key=createUser]').count()>0);
+ assert.equal(await page.locator('a[data-route-key=createUser]').count(),0);assert.ok(await page.locator('a[data-route-key=users]').count()>0);
+ await page.locator('.tkn-mobile-menu').click();await page.locator('#tknLauncherMenuSearch').fill('สร้างผู้ใช้');assert.equal(await page.locator('.tkn-app-launcher a[data-route-key=users]:visible').count(),1);await page.locator('.tkn-app-launcher a[data-route-key=users]').click();await page.locator('#rows tr[data-id]').waitFor();assert.equal(await page.locator('#createEmployeeDialog').isVisible(),false);
  await page.locator('#permissionRole').selectOption('event_cashier');assert.equal(await page.locator('#savePermissions').isDisabled(),true);assert.match(await page.locator('#permissionGrid').textContent(),/ขายเฉพาะ Event/);await page.locator('#permissionRole').selectOption('owner');
  await page.locator('#createEmployeeBtn').click();await page.locator('#newEmployeeCode').fill('BROWSER01');await page.locator('#newDisplayName').fill('พนักงานบนมือถือ');await page.locator('#newBranch').selectOption(branch.id);await page.locator('#newLoginPassword').fill('Pass06');await page.locator('#confirmLoginPassword').fill('Other6');await page.locator('#newPin').fill('1234');
  await page.locator('#newRole').selectOption('event_cashier');assert.equal(await page.locator('#newRole').inputValue(),'event_cashier');await page.locator('#newRole').selectOption('cashier');
