@@ -1,4 +1,5 @@
 // IndexedDB transactions commit the receipt, stock and cleared cart together.
+import {makeCashierVerifier,verifyCashierPin} from './event-cashier-crypto.js';
 const DB_NAME='tkn_event_pos_v1';
 const fail=message=>{throw new Error(message);};
 export const money=value=>Math.round(Number(value)*100);
@@ -10,6 +11,34 @@ function setCartQuantity(state,productId,next){
  if(next)state.cart[productId]=next;else delete state.cart[productId];return state;
 }
 export class EventStore {
+ #cashierSessions=new Map();
+ #cashierEpochs=new Map();
+ lockCashier(id){this.#cashierSessions.delete(id);this.#cashierEpochs.set(id,(this.#cashierEpochs.get(id)||0)+1);}
+ cashierSession(id){return this.#cashierSessions.get(id)?.profile||null;}
+ #requireCashier(state){const session=this.#cashierSessions.get(state?.id),profile=state?.snapshot?.cashier_profile;if(!session||!profile?.is_active||session.profile.user_id!==state.owner_id||session.profile.credential_version!==profile.credential_version||session.profile.employee_code!==profile.employee_code)fail('กรุณาเปิดรหัสขาย Event ด้วยรหัสพนักงานและ PIN ก่อน');return session.profile;}
+ async unlockCashier(id,owner,employeeCode,pin){
+  this.lockCashier(id);const epoch=this.#cashierEpochs.get(id),current=()=>this.#cashierEpochs.get(id)===epoch;
+  if(typeof pin!=='string'||pin.length<4||new TextEncoder().encode(pin).length>72)fail('กรอกรหัสพนักงานและ PIN อย่างน้อย 4 ตัว');
+  const existing=await this.get(id);if(existing&&existing.owner_id!==owner)fail('ต้องใช้บัญชีผู้ขายที่เตรียมเครื่องนี้ไว้');
+  let profile,cache,unavailable=!navigator.onLine;
+  if(!unavailable){
+   const result=await Promise.resolve(window.supabaseClient.rpc('event_cashier_unlock_v1',{p_event_id:id,p_employee_code:String(employeeCode).trim(),p_pin:pin}).abortSignal(AbortSignal.timeout(15000))).catch(error=>({error,status:0}));
+   unavailable=!!result.error&&(result.status===0||result.status>=500);
+   if(!unavailable){if(result.error)throw result.error;if(!result.data?.ok)fail(result.data?.error==='CASHIER_PIN_LOCKED'?'กรอกผิดหลายครั้ง กรุณารอ '+(result.data.retry_after||60)+' วินาที':'รหัสพนักงานหรือ PIN ไม่ถูกต้อง');profile=result.data.profile;if(profile?.user_id!==owner||!profile.is_active)fail('รหัสขายไม่ตรงกับบัญชีผู้ขายประจำงาน');cache=await makeCashierVerifier(profile,pin);}
+  }
+  if(unavailable){
+   const state=await this.get(id);cache=state?.cashier_verifier;profile=state?.snapshot?.cashier_profile;
+   if(!cache||!profile?.is_active||cache.user_id!==owner||cache.credential_version!==profile.credential_version||cache.employee_code!==profile.employee_code)fail('กรุณาเชื่อมต่ออินเทอร์เน็ตเพื่อยืนยันรหัสขายเดิมครั้งแรกบนเครื่องนี้');
+   if(state.cashier_locked_until>Date.now())fail('กรอกผิดหลายครั้ง กรุณารอสักครู่แล้วลองใหม่');
+   const valid=await verifyCashierPin(cache,employeeCode,pin);
+   await this.change(id,s=>{if(s.cashier_locked_until>Date.now())fail('กรอกผิดหลายครั้ง กรุณารอสักครู่แล้วลองใหม่');if(s.cashier_verifier?.verifier!==cache.verifier)fail('ข้อมูลรหัสขายเปลี่ยนแล้ว กรุณาลองใหม่');const attempts=s.cashier_locked_until?0:(s.cashier_failures||0);s.cashier_failures=valid?0:attempts+1;s.cashier_locked_until=!valid&&s.cashier_failures>=5?Date.now()+60000:null;});
+   if(!valid)fail('รหัสพนักงานหรือ PIN ไม่ถูกต้อง');
+  }
+  if(!current())fail('เปลี่ยนงานแล้ว กรุณาเปิดรหัสขายสำหรับงานที่เลือกอีกครั้ง');
+  if(existing)await this.change(id,s=>{s.cashier_verifier=cache;s.snapshot.cashier_profile=profile;s.cashier=profile.display_name;s.cashier_failures=0;s.cashier_locked_until=null;});
+  if(!current())fail('เปลี่ยนงานแล้ว กรุณาเปิดรหัสขายอีกครั้ง');
+  this.#cashierSessions.set(id,{profile,cache});return profile;
+ }
  constructor(){this.ready=new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{r.result.createObjectStore('events',{keyPath:'id'});const b=r.result.createObjectStore('bills',{keyPath:'id'});b.createIndex('event_id','event_id');b.createIndex('event_sequence',['event_id','sequence'],{unique:true});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});this.channel=typeof BroadcastChannel==='function'?new BroadcastChannel(DB_NAME):null;}
  async all(){const db=await this.ready;return new Promise((resolve,reject)=>{const r=db.transaction('events').objectStore('events').getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
  async get(id){return (await this.all()).find(e=>e.id===id);}
@@ -19,12 +48,16 @@ export class EventStore {
   const id=snapshot.event.id,existing=await this.get(id);
   if(existing&&(existing.owner_id!==owner||existing.device_id!==device||existing.secret!==secret))fail('เครื่องนี้มีข้อมูล Event ของผู้ขายอื่น กรุณาส่งบิลด้วยบัญชีเดิมก่อน');
   if(!existing){const db=await this.ready;await new Promise((resolve,reject)=>{const tx=db.transaction('events','readwrite');tx.objectStore('events').add({id,owner_id:owner,device_id:device,secret,sequence:0,stock:{},cart:{},snapshot,sealed:false});tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}
-  return this.refresh(snapshot);
+  const result=await this.refresh(snapshot),session=this.#cashierSessions.get(id);
+  if(session&&session.profile.user_id===owner&&session.profile.credential_version===snapshot.cashier_profile?.credential_version)await this.change(id,s=>{s.cashier_verifier=session.cache;s.cashier=session.profile.display_name;});
+  return result;
  }
  async refresh(snapshot){const id=snapshot.event.id;return this.change(id,(state,tx)=>{
   if(!state)fail('กรุณาเตรียมเครื่องขายก่อน');
   if(snapshot.terminal?.device_id!==state.device_id||snapshot.terminal?.user_id!==state.owner_id)fail('Event นี้ถูกเตรียมไว้ในเครื่องอื่น');
   if(Date.parse(snapshot.server_time)<Date.parse(state.snapshot.server_time))return state;
+  if(Date.parse(snapshot.server_time)<Date.parse(state.snapshot.cashier_profile?.verified_at))snapshot={...snapshot,cashier_profile:state.snapshot.cashier_profile};
+  const session=this.cashierSession(id),profile=snapshot.cashier_profile;if(session&&(!profile?.is_active||session.credential_version!==profile.credential_version||session.employee_code!==profile.employee_code))this.lockCashier(id);
   const request=tx.objectStore('bills').index('event_id').getAll(id);
   request.onsuccess=()=>{try{
   const confirmed=Number(snapshot.terminal.last_sequence),stock=Object.fromEntries(snapshot.items.map(p=>[p.product_id,Number(p.remaining)]));
@@ -36,10 +69,11 @@ export class EventStore {
   }catch(error){tx.eventReason=error;tx.abort();}};
   return state;
  });}
- async add(id,productId,delta){return this.change(id,state=>setCartQuantity(state,productId,(state?.cart[productId]||0)+delta));}
- async setQuantity(id,productId,quantity){return this.change(id,state=>setCartQuantity(state,productId,quantity));}
- async clear(id){return this.change(id,state=>{state.cart={};return state;});}
+ async add(id,productId,delta){return this.change(id,state=>{this.#requireCashier(state);return setCartQuantity(state,productId,(state?.cart[productId]||0)+delta);});}
+ async setQuantity(id,productId,quantity){return this.change(id,state=>{this.#requireCashier(state);return setCartQuantity(state,productId,quantity);});}
+ async clear(id){return this.change(id,state=>{this.#requireCashier(state);state.cart={};return state;});}
  async checkout(id,received){const billId=uuid();return this.change(id,(state,tx)=>{
+  const cashier=this.#requireCashier(state);state.cashier=cashier.display_name;
   if(!state||state.sealed||state.snapshot.event.status!=='OPEN')fail('Event นี้หยุดขายแล้ว');
   const items=Object.entries(state.cart).map(([product_id,quantity])=>{const p=state.snapshot.items.find(x=>x.product_id===product_id);if(!p||!Number.isInteger(quantity)||quantity<=0||quantity>state.stock[product_id])fail('จำนวนสินค้าไม่ถูกต้อง');return {product_id,quantity,unit_price:Number(p.unit_price),name:p.name,product_code:p.product_code,basket:p.basket};}).sort((a,b)=>a.product_id.localeCompare(b.product_id));
   if(!items.length)fail('กรุณาเพิ่มสินค้า');
@@ -47,7 +81,7 @@ export class EventStore {
   if(!Number.isSafeInteger(cents)||cents<=0||cents>99999999900||!Number.isFinite(Number(received))||Number(received)<0||Math.abs(Number(received)*100-paid)>0.00001||!Number.isSafeInteger(paid)||paid<cents||paid>99999999900)fail('เงินรับต้องไม่น้อยกว่ายอดขาย และมีทศนิยมไม่เกินสองตำแหน่ง');
   const sequence=state.sequence+1;if(sequence>999999)fail('เลขบิลเกินขอบเขตของงาน');
   const payload={id:billId,sequence,receipt_no:state.snapshot.event.code+'-'+String(sequence).padStart(6,'0'),sold_at:new Date().toISOString(),items,total:cents/100,received:paid/100};
-  const bill={id:billId,event_id:id,device_id:state.device_id,sequence,status:'PENDING',payload,event_name:state.snapshot.event.name,cashier:state.cashier||'',print_status:'NOT_PRINTED'};
+  const bill={id:billId,event_id:id,device_id:state.device_id,sequence,status:'PENDING',payload,event_name:state.snapshot.event.name,cashier:state.cashier||'',cashier_code:cashier.employee_code,print_status:'NOT_PRINTED'};
   for(const i of items)state.stock[i.product_id]-=i.quantity;
   state.sequence=sequence;state.cart={};tx.objectStore('bills').add(bill);return bill;
  });}

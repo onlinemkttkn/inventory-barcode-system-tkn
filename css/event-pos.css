@@ -35,3 +35,5 @@
 }
 @media(pointer:coarse){.cart-row .qty button{min-width:44px;min-height:44px}.cart-row .qty input{min-height:44px}.product-card,.price-button{touch-action:manipulation}.event-payment-form button{min-height:48px}}
 @media(max-width:1024px){body.tkn-unified-shell .mobile-sale-bar{bottom:var(--tkn-event-dock-offset,calc(var(--tkn-shell-mobile-dock-h) + var(--tkn-shell-safe-bottom) + 8px));z-index:11880}body.tkn-unified-shell .event-header #eventLogoLink{display:none}}
+
+.event-cashier-access{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.event-cashier-access>div{flex:1;min-width:170px}.event-cashier-access .note{margin:4px 0 0}#eventCashierMessage:not(:empty){padding:10px;background:#fff0ba;border-radius:10px;color:#9e111a}#eventCashierForm label{display:grid;gap:6px}
