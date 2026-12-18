@@ -63,6 +63,12 @@
  #eventPrintStatus{font-size:13px;background:#fff7db;border-radius:10px;padding:10px}
  #eventPrintStatus:empty{display:none}
  .event-print-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .event-start-panel{display:flex;align-items:center;gap:16px;background:#fff7db;border-color:#ebcd76;scroll-margin-top:90px}
+ .event-start-panel>div{flex:1;min-width:0}
+ .event-start-panel h2{font-size:18px;margin:0 0 6px}
+ .event-start-panel p{font-size:14px;margin:0;overflow-wrap:anywhere}
+ #eventStartAction{min-height:48px;flex-shrink:0}
+ #allocationPanel{scroll-margin-top:90px}
  #eventPrintHelp{margin:0;padding:12px;border-radius:10px;background:#fff7db}
 }
 @media screen and (min-width:768px){
@@ -90,6 +96,7 @@
  .mobile-sale-bar{bottom:var(--tkn-event-dock-offset,90px)}
 }
 @media screen and (max-width:767px){
+ .event-start-panel{align-items:stretch;flex-direction:column;gap:12px}
  .event-selling main{padding:12px;padding-bottom:calc(100px + var(--tkn-event-dock-offset,90px))}
  .event-selling .workspace-modes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
  .event-selling .workspace-modes button{min-height:44px;padding:8px;font-size:13px!important}
