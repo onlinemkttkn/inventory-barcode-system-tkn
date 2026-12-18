@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.46.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.46.1';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -134,8 +134,7 @@
     { key:'returns', group:'รายงานและตรวจสอบ', label:'คืนสินค้า / ประวัติคืน', short:'คืนสินค้า', href:'./sales-return.html', icon:'return', any:['pos.return_create','report.view','reports.view'], pages:['sales-return.html','sales-return-history.html'] },
 
     { key:'members', group:'สมาชิกและผู้ดูแล', label:'สมาชิก', short:'สมาชิก', href:'./members.html', icon:'member', any:['member.view','member.create','member.apply','member.history','pos.sell'], pages:['members.html','member-history.html','pos-member.html'] },
-    { key:'createUser', group:'สมาชิกและผู้ดูแล', label:'สร้างผู้ใช้', short:'สร้างผู้ใช้', href:'./users-admin.html?create=1', icon:'member', any:['user.manage'], pages:[] },
-    { key:'users', group:'สมาชิกและผู้ดูแล', label:'ผู้ใช้และสิทธิ์', short:'ผู้ใช้', href:'./users-admin.html', icon:'users', any:['user.manage'], pages:['users-admin.html'] },
+    { key:'users', group:'สมาชิกและผู้ดูแล', label:'สิทธิ์ผู้ใช้งาน', short:'ผู้ใช้งาน', search:'สร้างผู้ใช้ สร้างบัญชี ผู้ใช้และสิทธิ์ จัดการผู้ใช้', href:'./users-admin.html', icon:'users', any:['user.manage'], pages:['users-admin.html'] },
     { key:'settings', group:'สมาชิกและผู้ดูแล', label:'ตั้งค่าระบบ', short:'ตั้งค่า', href:'./system-settings.html', icon:'settings', any:['user.manage'], pages:['system-settings.html'] },
     { key:'audit', group:'สมาชิกและผู้ดูแล', label:'Audit Log', short:'Audit', href:'./audit-log.html', icon:'audit', any:['audit.view'], pages:['audit-log.html'] },
     { key:'hardware', group:'สมาชิกและผู้ดูแล', label:'ตั้งค่าเครื่องพิมพ์', short:'เครื่องพิมพ์', href:'./hardware-settings.html', icon:'hardware', any:['hardware.manage','user.manage'], pages:['hardware-settings.html'] },
@@ -153,7 +152,7 @@
     'phase-9-2-bill-search.html':'ค้นหาบิลย้อนหลัง', 'import-export.html':'นำเข้า / ส่งออก',
     'shopee-import.html':'นำเข้า Shopee', 'lazada-import.html':'นำเข้า Lazada',
     'manual-product-import.html':'นำเข้าสินค้าด้วยตนเอง', 'hardware-settings.html':'ตั้งค่าเครื่องพิมพ์',
-    'users-admin.html':'ผู้ใช้และสิทธิ์', 'system-settings.html':'ตั้งค่าระบบ', 'audit-log.html':'Audit Log', 'members.html':'สมาชิก',
+    'users-admin.html':'สิทธิ์ผู้ใช้งาน', 'system-settings.html':'ตั้งค่าระบบ', 'audit-log.html':'Audit Log', 'members.html':'สมาชิก',
     'member-history.html':'ประวัติสมาชิก', 'suppliers.html':'ผู้ขาย / จัดซื้อ', 'purchase-order-create.html':'สร้างใบสั่งซื้อ',
     'purchase-order-history.html':'ประวัติใบสั่งซื้อ', 'sales-return.html':'คืนสินค้า',
     'sales-return-history.html':'ประวัติคืนสินค้า', 'sales-return-report.html':'รายงานคืนสินค้า'
