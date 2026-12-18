@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.48.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.49.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -660,7 +660,7 @@
     const status = document.createElement('div');
     status.className = 'tkn-network-status no-print';
     status.setAttribute('role', 'status');
-    status.textContent = 'ออฟไลน์ — งานที่ต้องบันทึกข้อมูลจะใช้งานไม่ได้ชั่วคราว';
+    status.textContent = currentPage==='event-pos.html'?'ออฟไลน์ · ขาย Event ที่เตรียมไว้ได้ บิลจะส่งเมื่อเชื่อมต่อ':'ออฟไลน์ — งานที่ต้องบันทึกข้อมูลจะใช้งานไม่ได้ชั่วคราว';
     document.body.appendChild(status);
     const update = () => {
       status.classList.toggle('is-offline', !navigator.onLine);

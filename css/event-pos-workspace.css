@@ -1,0 +1,115 @@
+/* Same compact sales workspace as storefront POS, with Event stock boundaries. */
+@media screen{
+ body{--event-action-height:88px}
+ button,.button{touch-action:manipulation}
+ input,select,textarea{font-size:16px}
+ .event-selling main{padding-bottom:calc(var(--event-action-height) + 26px)}
+ .event-selling :is(.event-header,.event-heading,#sellMode,.tkn-network-status){display:none!important}
+ .event-selling main>.toolbar{padding:12px;background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+ .event-selling .event-cashier-access{padding:10px 14px;margin-bottom:12px}
+ .event-selling .event-cashier-access .note{font-size:12px}
+ .event-selling #eventCashierHint{display:none}
+ #saleNetwork{font-size:12px;color:#756b65}
+ #saleNetwork[data-offline=true]{color:#a45a00}
+ .event-selling .workspace-modes{gap:8px}
+ .event-selling .workspace-modes button{min-height:44px;font-size:14px}
+ .event-selling .sell-scope{padding:10px 14px;gap:12px}
+ .event-selling .sell-scope>div:first-child strong{font-size:14px}
+ .event-selling .sell-scope>div:first-child small{font-size:12px}
+ .sales-grid .panel{border-color:#e9e1dc;box-shadow:0 5px 18px #32151d04}
+ #scanForm{display:grid;grid-template-columns:minmax(0,1fr) 64px 48px;gap:6px;align-items:stretch;flex-wrap:nowrap}
+ #scanForm>*{min-width:0;min-height:48px;width:100%}
+ #scanForm button{padding:8px}
+ #eventCamera{font-size:25px;color:#b81025;background:#fff0f1;border:0}
+ #eventCamera svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
+ #tknUnifiedScanButton{display:none!important}
+ .product-card{min-height:140px;border-radius:14px;padding:12px}
+ .product-card strong,.price-button strong{color:#b81025}
+ .product-modes button[aria-pressed=true]{background:#c8101e;color:#fff;border-color:#c8101e}
+ .cart-row{grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;border:1px solid #e9e1dc;border-radius:14px;padding:12px;margin-bottom:10px;background:#fffdf9}
+ .cart-row .info{grid-column:1/-1;font-size:16px}
+ .cart-row{scroll-margin-block:90px 180px}
+ .cart-row .qty{justify-self:start;max-width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;gap:0}
+ .cart-row .qty button{min-width:44px;min-height:44px;border:0;border-radius:0;background:#faf7f4;color:#9e1025;font-size:22px}
+ .cart-row .qty input{width:48px;min-height:44px;border:0;border-radius:0;appearance:textfield}
+ .cart-row .qty input::-webkit-inner-spin-button{appearance:none}
+ .cart-line-total{min-width:0;text-align:right}
+ .cart-line-total strong{font-size:18px}
+ .remove-item{min-height:44px;min-width:52px;padding:6px 10px;border:1px solid #ffd3d7;background:#fff;color:#b81025;border-radius:10px}
+ .checkout .total{padding:14px;background:#fff3c1;border:1px solid #f4d26c;border-radius:12px}
+ .checkout>.pay{display:flex;justify-content:center}
+ .mobile-sale-bar{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:11880;grid-template-columns:minmax(0,1fr) minmax(130px,1fr);align-items:center;gap:12px;min-height:84px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#fff;color:#2d1d24;border-top:1px solid #e9e1dc;box-shadow:0 -5px 20px #32151d08}
+ .mobile-sale-bar>div{display:grid;min-width:0}
+ .mobile-sale-bar small{font-size:12px;color:#7d6e73}
+ .mobile-sale-bar strong{font-size:23px}
+ .mobile-sale-bar button{min-height:52px;background:#b81025;color:#fff;font-size:18px;border-radius:12px}
+ .mobile-sale-bar button:disabled{opacity:1;background:#e9e2df;color:#8d8186}
+ body:is(.event-keyboard-open,.event-modal-open) .mobile-sale-bar{display:none!important}
+ dialog{position:fixed;top:calc(var(--event-visible-top,0px) + 8px);bottom:auto;left:0;right:0;margin:0 auto;max-width:calc(100vw - 16px);max-height:calc(var(--event-visible-height,100dvh) - 16px);overflow:auto;overscroll-behavior:contain;scroll-padding:16px}
+ #paymentDialog{padding:0;overflow:hidden}
+ #paymentForm{padding:18px;max-height:calc(var(--event-visible-height,100dvh) - 16px);overflow-y:auto;overscroll-behavior:contain;scroll-padding:12px 0 84px}
+ #pay{position:sticky;bottom:0;z-index:2;min-height:52px;box-shadow:0 0 0 8px #fff}
+ .event-payment-form input{min-height:48px;font-size:18px}
+ .event-payment-form .cash-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .event-payment-form .cash-buttons button{min-height:44px}
+ .event-payment-form .section-heading{align-items:start}
+ .event-payment-form .section-heading button{min-height:44px;min-width:44px}
+ #eventCashierForm{scroll-padding-bottom:70px}
+ #confirmEventCashier{position:sticky;bottom:0}
+ #receiptDialog{width:430px}
+ .receipt-actions{display:grid;grid-template-columns:1fr 1fr;position:sticky;top:-18px;z-index:2;background:#fff;padding:8px 0;gap:8px}
+ #printReceipt{grid-column:1/-1;min-height:48px}
+ #receiptPaper{margin:0 auto;font-family:Sarabun,sans-serif}
+ #eventPrintStatus{font-size:13px;background:#fff7db;border-radius:10px;padding:10px}
+ #eventPrintStatus:empty{display:none}
+ .event-print-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #eventPrintHelp{margin:0;padding:12px;border-radius:10px;background:#fff7db}
+}
+@media screen and (min-width:768px){
+ .event-selling .sales-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:14px;align-items:start}
+ .event-selling .sale-work-column{display:contents}
+ .event-selling .products-panel{grid-column:1;grid-row:1/span 2;align-self:start;margin:0;padding:14px}
+ .event-selling .cart-panel{grid-column:2;grid-row:1;margin:0;padding:14px;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain}
+ .event-selling .checkout{grid-column:2;grid-row:2;position:static;align-self:start;margin:0;padding:14px}
+ .event-selling .sale-mobile-tabs{display:none}
+ .event-selling .sales-grid:has(>.sale-success:not([hidden]))>.sale-success{grid-column:1/-1;grid-row:1;margin:0}
+ .event-selling .sales-grid:has(>.sale-success:not([hidden])) .products-panel{grid-row:2/span 2}
+ .event-selling .sales-grid:has(>.sale-success:not([hidden])) .cart-panel{grid-row:2}
+ .event-selling .sales-grid:has(>.sale-success:not([hidden])) .checkout{grid-row:3}
+ .event-selling .product-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+ .event-selling .product-filters>label{min-width:100%;max-width:none}
+ .event-selling .product-modes{width:100%}
+ .event-selling .product-modes button{flex:1}
+}
+@media screen and (min-width:1025px){body.tkn-unified-shell .mobile-sale-bar{left:var(--tkn-sidebar-width,284px)}}
+@media screen and (max-width:1024px){
+ html{scroll-padding-top:80px;scroll-padding-bottom:170px}
+ body.tkn-unified-shell .tkn-mobile-topbar:not(.is-home){grid-template-columns:44px minmax(0,1fr) 44px!important}
+ body.tkn-unified-shell :is(.tkn-mobile-back,.tkn-mobile-menu){min-width:44px;min-height:44px;padding:0!important}
+ .event-selling main{padding-bottom:calc(110px + var(--tkn-event-dock-offset,90px))}
+ .mobile-sale-bar{bottom:var(--tkn-event-dock-offset,90px)}
+}
+@media screen and (max-width:767px){
+ .event-selling main{padding:12px;padding-bottom:calc(100px + var(--tkn-event-dock-offset,90px))}
+ .event-selling .workspace-modes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .event-selling .workspace-modes button{min-height:44px;padding:8px;font-size:13px!important}
+ .event-selling .event-cashier-access{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:10px}
+ .event-selling .event-cashier-access>div{min-width:0}
+ .event-selling #eventCashierHint{display:none}
+ .event-selling #eventCashierName{font-size:13px;overflow-wrap:anywhere}
+ .event-selling .sell-scope{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:10px}
+ .event-selling .sell-scope>div:first-child{grid-column:auto}
+ .event-selling .sell-scope>div:first-child strong{font-size:12px!important}
+ .event-selling .sell-scope small{display:none}
+ .event-selling .sales-grid{grid-template-columns:minmax(0,1fr);gap:0}
+ .sale-mobile-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+ .sale-mobile-tabs button[aria-pressed=true]{background:#c8101e;color:#fff}
+ .sales-grid[data-sale-view=products] :is(#cartPanel,#checkoutPanel),.sales-grid[data-sale-view=cart] #productsPanel{display:none}
+ .mobile-sale-bar{padding:10px 14px;min-height:78px}
+ .mobile-sale-bar button{font-size:16px;min-height:48px}
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cart-row .qty button{min-width:44px;min-height:44px}
+ .cart-row .qty input{width:48px}
+ .event-payment-form .cash-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .event-print-actions{grid-template-columns:1fr}
+}

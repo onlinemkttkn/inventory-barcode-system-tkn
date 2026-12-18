@@ -1,5 +1,7 @@
 # TKN Inventory Barcode
 
+[POS Event บนมือถือ/iPad และพิมพ์บิล รุ่น 5.49.0](EVENT-TOUCH-PRINT-20261218.md)
+
 [POS มือถือและ iPad รุ่น 5.48.0](POS-TOUCH-20261218.md)
 
 [Event archive and history recovery 5.47.0](EVENT-HISTORY-20261218.md)
