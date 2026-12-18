@@ -1,5 +1,7 @@
 # TKN Inventory Barcode
 
+[POS mode selection 5.45.0](POS-MODES-20261218.md)
+
 [Full page and workflow audit 5.44.0](FULL-PAGE-AUDIT-20261217.md)
 
 [Inventory workbench audit](INVENTORY-WORKBENCH-AUDIT-20261217.md)
