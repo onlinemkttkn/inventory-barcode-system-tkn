@@ -10,4 +10,28 @@
 .account-action-dialog{max-width:560px}
 .account-action-dialog .employee-dialog-message{font-size:14px;line-height:1.6}
 .account-action-dialog .employee-dialog-head p{font-size:15px}
+.employee-edit-dialog{max-height:calc(var(--tkn-viewport-h,100dvh) - 20px);overflow:hidden}
+.employee-edit-dialog .employee-dialog-card{display:flex;flex-direction:column;max-height:calc(var(--tkn-viewport-h,100dvh) - 20px);overflow:hidden}
+.employee-edit-dialog .employee-dialog-head,.employee-edit-dialog .employee-dialog-message,.employee-edit-dialog .employee-dialog-actions{flex-shrink:0}
+.employee-edit-dialog .employee-dialog-head>div{min-width:0;overflow-wrap:anywhere}
+.employee-edit-body{min-height:0;overflow:auto;overscroll-behavior:contain}
+.employee-edit-dialog .employee-dialog-actions{flex-direction:row}
+.employee-edit-dialog .employee-dialog-actions .button{flex:1;min-width:0}
+.employee-edit-fields{min-width:0;margin:0;padding:0;border:0}
+.employee-edit-fields:disabled{opacity:.65}
+.employee-edit-dialog .employee-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.employee-edit-dialog .employee-form-grid label{min-width:0}
+.employee-edit-dialog .employee-form-grid label>span{font-size:13px}
+.employee-edit-dialog .employee-form-grid input,.employee-edit-dialog .employee-form-grid select{min-width:0;height:44px;font-size:15px}
+.employee-edit-dialog .employee-form-grid small{color:#776e65;font-size:12px;line-height:1.5}
+.employee-edit-dialog .employee-create-toggles label{font-size:13px;min-height:32px}
+.employee-edit-dialog .employee-create-toggles input{width:18px;height:18px}
+.employee-edit-dialog .employee-dialog-message{font-size:14px;line-height:1.5}
+.employee-edit-dialog .employee-dialog-head p{font-size:14px;overflow-wrap:anywhere}
+.employee-edit-notice{margin:14px 20px 0;color:#875900;font-size:14px}
+.employee-edit-notice:empty{display:none}
+.employee-account-actions{display:flex;flex-wrap:wrap;gap:8px;padding:4px 20px 14px}
+.users-page .employee-account-actions .employee-delete-button{margin:0}
+.employee-account-actions .button,.employee-edit-dialog .employee-dialog-actions .button{min-height:44px;font-size:14px}
+@media(max-width:600px){.employee-edit-dialog .employee-form-grid{grid-template-columns:1fr}.employee-account-actions{padding:4px 15px 14px}.employee-account-actions .button{flex:1;min-width:0}.employee-edit-dialog .employee-form-grid input,.employee-edit-dialog .employee-form-grid select{font-size:16px}}
 @media(max-width:1024px){.employee-dialog-card{max-height:calc(var(--tkn-viewport-h,100dvh) - 20px);overflow:auto}.users-page .cashier-disclosure{min-width:0}.users-page #rows input,.users-page #rows select{min-width:0;max-width:100%}.users-page #rows td:last-child{gap:8px}.users-page #rows td:last-child button{min-height:44px;margin:0}}
