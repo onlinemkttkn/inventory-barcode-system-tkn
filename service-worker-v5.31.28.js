@@ -139,6 +139,7 @@ const CORE_ASSETS = [
   "./js/dashboard-live-numbers.js",
   "./js/dashboard-realtime.js",
   "./js/dashboard-v5-31-25.js",
+  "./js/event-cashier-crypto.js",
   "./js/event-pos-store.js",
   "./js/event-pos.js",
   "./js/executive-report.js",

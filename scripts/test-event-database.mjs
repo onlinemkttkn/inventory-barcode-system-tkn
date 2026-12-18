@@ -7,6 +7,7 @@ export async function runEventDatabaseChecks(db,{owner}){
  try{
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
   const branch=await value("select id from public.branches where code='BR001'"),category=await value('select id from public.categories limit 1'),unit=await value('select id from public.units limit 1');
+  await db.query("insert into public.cashier_profiles(user_id,employee_code,pin_hash,display_name,branch_id,is_active) values($1,'EVENTDB',extensions.crypt('1234',extensions.gen_salt('bf')),'Event database',$2,true) on conflict(user_id) do update set employee_code=excluded.employee_code,pin_hash=excluded.pin_hash,is_active=true",[owner,branch]);
   const products=[];for(let n=0;n<2;n++)products.push(await value('insert into public.products(product_code,barcode,name,category_id,unit_id,cost_price,selling_price,is_active) values($1,$1,$1,$2,$3,5,20,true) returning id',['EVENT-TEST-'+n,category,unit]));
   for(const p of products)await db.query('insert into public.branch_inventory(branch_id,product_id,quantity) values($1,$2,100)',[branch,p]);
   const notAllocated=await value("insert into public.products(product_code,barcode,name,category_id,unit_id,cost_price,selling_price,is_active) values('EVENT-NOT-ALLOCATED','EVENT-NOT-ALLOCATED','สินค้าในคลังที่ไม่ได้เบิก',$1,$2,5,20,true) returning id",[category,unit]);
@@ -22,6 +23,8 @@ export async function runEventDatabaseChecks(db,{owner}){
    await value('select public.event_allocate_v1($1,$2,$3)',[id,request,JSON.stringify(items)]);
    assert.equal(Number((await snapshot(id)).items[0].remaining),10);
    await rejects(()=>value('select public.event_allocate_v1($1,$2,$3)',[id,request,JSON.stringify([{...items[0],quantity:11}])]),/EVENT_REQUEST_CONFLICT/);
+   await rejects(()=>value('select public.event_prepare_v1($1,$2,$3)',[id,device,secret]),/EVENT_CASHIER_PIN_REQUIRED/);
+   assert.equal((await value("select public.event_cashier_unlock_v1($1,'EVENTDB','1234')",[id])).ok,true);
    await value('select public.event_prepare_v1($1,$2,$3)',[id,device,secret]);
    await rejects(()=>value('select public.event_prepare_v1($1,$2,$3)',[id,randomUUID(),secret]),/EVENT_ALREADY_PREPARED/);
   }

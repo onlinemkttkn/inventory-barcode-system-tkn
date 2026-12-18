@@ -1,5 +1,7 @@
 # TKN Inventory Barcode
 
+[Event cashier PIN 5.46.0](EVENT-CASHIER-20261218.md)
+
 [POS mode selection and shared Event navigation 5.45.1](POS-MODES-20261218.md)
 
 [Full page and workflow audit 5.44.0](FULL-PAGE-AUDIT-20261217.md)
