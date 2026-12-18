@@ -19,8 +19,8 @@ const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:user.id,role:'authenticate
 const session={access_token:token,refresh_token:'test-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 let hardwarePosts=0;
 function matchesIds(url,row){const id=url.searchParams.get('id')||url.searchParams.get('product_id');if(!id)return true;return id.includes(row.id)||id.includes(row.product_id||'--');}
-async function contextFor({width=390,role='owner',savedShift=false}={}){
- const access={user_id:user.id,email:user.email,full_name:'ผู้ทดสอบมือถือ',role,is_active:true,branch_id:branch.id,landing_page:'./dashboard.html',permissions:role==='owner'?permissions:permissions.filter(permission=>!permission.startsWith('product.')&&!permission.startsWith('user.'))};
+async function contextFor({width=390,role='owner',savedShift=false,counterOnly=false}={}){
+ const access={user_id:user.id,email:user.email,full_name:'ผู้ทดสอบมือถือ',role,is_active:true,branch_id:branch.id,landing_page:'./dashboard.html',permissions:counterOnly?['pos.use','pos.search_bill']:role==='owner'?permissions:permissions.filter(permission=>!permission.startsWith('product.')&&!permission.startsWith('user.'))};
  const context=await browser.newContext({viewport:{width,height:844},isMobile:width<1025,hasTouch:width<1025,deviceScaleFactor:1,timezoneId:'Asia/Bangkok',locale:'th-TH',serviceWorkers:'block'});
  await context.addInitScript(({session,shift,savedShift})=>{localStorage.setItem('sb-inventory-test-auth-token',JSON.stringify(session));localStorage.setItem('tkn_hardware_settings_v1',JSON.stringify({mode:'BROWSER',auto_drawer_cash:false}));if(savedShift)sessionStorage.setItem('tkn_cashier_shift',JSON.stringify(shift));},{session,shift,savedShift});
  await context.route('**/*',async route=>{
@@ -36,6 +36,7 @@ async function contextFor({width=390,role='owner',savedShift=false}={}){
   else if(url.pathname.includes('/rpc/')){
    const payload=request.postDataJSON()||{};requests.push({resource,payload});
    if(resource==='current_access_context')data=access;
+   else if(resource==='event_catalog_v1')data={events:[],branches:[branch],cashiers:[],can_manage:false,event_only:false};
    else if(resource==='get_inventory_scope_v1'){
     const product=products.find(product=>product.id===payload.p_product_id)||products[0],quantity=product.quantity;
     data={scope:{branch_id:payload.p_branch_id||null,label:payload.p_branch_id?branch.name:'ทุกสาขา (รวมทุกที่)'},summary:{total_stock_quantity:quantity,on_hand_quantity:quantity,in_transit_quantity:0,in_box_quantity:0,outside_box_quantity:quantity},items:[{...product,product_name:product.name,total_quantity:quantity}],positions:[{branch_id:branch.id,branch_name:branch.name,on_hand_quantity:quantity,total_quantity:quantity,in_box_quantity:0,outside_box_quantity:quantity,in_transit_quantity:0}],boxes:[]};
@@ -80,6 +81,8 @@ try{
  fs.mkdirSync('test-results',{recursive:true});
  const context=await contextFor(),page=await context.newPage();track(page);
  await ready(page,'pos.html');await page.locator('#shiftLockScreen:not([hidden])').waitFor();
+ await page.waitForFunction(()=>document.querySelector('#shiftLockForm [data-pos-mode=event]')?.getAttribute('href')?.includes('event-pos.html'));
+ assert.equal(await page.locator('.tkn-desktop-sidebar [data-route-key=eventPos],.tkn-app-launcher [data-route-key=eventPos]').count(),0);
  await page.locator('#shiftLockEmployeeCode').fill('MOBILE');await page.locator('#shiftLockPin').fill('123456');await page.locator('#shiftLockSubmit').click();await page.locator('#shiftLockScreen').waitFor({state:'hidden'});
  assert.equal(await page.locator('.tkn-mobile-dock [data-route-key=promotions]').count(),1);
  await page.locator('.tkn-mobile-dock [data-route-key=promotions]').click();await page.waitForURL('**/stock-promotions.html');await page.waitForFunction(()=>document.querySelector('#resultSummary')?.textContent.includes('1,005'));
@@ -100,6 +103,11 @@ try{
  assert.match(await page.locator('#netTotal').textContent(),/90/);
  assert.ok(await page.locator('.product-result>div').first().evaluate(node=>node.getBoundingClientRect().width>180),'Product names must have usable width');
  await page.screenshot({path:'test-results/mobile-pos-products.png'});
+ await page.locator('body>.tkn-pos-modes [data-pos-mode=event]').click();await page.waitForURL('**/event-pos.html?choose=1');
+ await page.waitForFunction(()=>document.querySelector('.tkn-pos-modes [data-pos-mode=store]')?.getAttribute('href')==='./pos.html');
+ assert.equal(await page.locator('.tkn-pos-modes [data-pos-mode=event]').getAttribute('aria-current'),'page');await fit(page);
+ await page.locator('.tkn-pos-modes [data-pos-mode=store]').click();await page.waitForURL('**/pos.html');await page.waitForFunction(()=>document.querySelectorAll('#cart .cart-item').length===1);
+ assert.match(await page.locator('#netTotal').textContent(),/90/);assert.equal(sales.length,0);console.log('PASS POS mode selection from shift entry, Event round trip and restored unpaid storefront cart without a sale');
  await page.locator('#mobilePosAction').click();await page.locator('.tkn-qty-stepper button[aria-label="เพิ่มจำนวน"]').click();
  assert.match(await page.locator('#netTotal').textContent(),/180/);await page.locator('#posExtraOptions>summary').click();await page.locator('#discount').fill('10');assert.match(await page.locator('#posPricingSummary').textContent(),/10/);
  assert.ok(await page.locator('.cart-item').evaluate(row=>row.querySelector('.cart-info').getBoundingClientRect().bottom<=row.querySelector('.cart-controls').getBoundingClientRect().top),'Cart controls must not cover product details');
@@ -135,6 +143,7 @@ try{
  await ready(pendingPage,'pos.html');await pendingPage.waitForFunction(()=>document.querySelector('#actionMsg').textContent.includes('ยังไม่ยืนยันผลชำระเงิน'));assert.equal(await pendingPage.locator('#cart .cart-item').count(),0);assert.equal(sales.length,1);
  await pendingPage.locator('#search').fill('00001234');await pendingPage.locator('#searchButton').click();await pendingPage.waitForFunction(()=>document.querySelectorAll('#cart .cart-item').length===1);assert.equal(await pendingPage.evaluate(()=>JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage).find(key=>key.startsWith('tkn_pos_draft:')))).state),'EDITING');await ready(pendingPage,'mobile-stock-check.html');await ready(pendingPage,'pos.html');await pendingPage.waitForFunction(()=>document.querySelectorAll('#cart .cart-item').length===1);await pending.close();
  const staff=await contextFor({role:'staff',savedShift:true}),staffPage=await staff.newPage();track(staffPage);await ready(staffPage,'pos.html');assert.equal(await staffPage.locator('.tkn-mobile-dock [data-route-key=promotions]').count(),0);assert.equal(await staffPage.locator('a[data-route-key=createUser]').count(),0);await staffPage.locator('.tkn-mobile-menu').click();await staffPage.locator('#tknLauncherMenuSearch').fill('สร้างผู้ใช้');await staffPage.locator('.tkn-app-launcher .tkn-menu-empty:visible').waitFor();assert.equal(await staffPage.locator('.tkn-app-launcher a[data-route-key=createUser]').count(),0);await staffPage.keyboard.press('Escape');await staffPage.keyboard.press('Escape');await staff.close();
+ const counterOnly=await contextFor({role:'staff',savedShift:true,counterOnly:true}),counterPage=await counterOnly.newPage();track(counterPage);await ready(counterPage,'pos.html');await counterPage.waitForFunction(()=>document.querySelector('body>.tkn-pos-modes [data-pos-mode=store]')?.getAttribute('href')==='./pos.html');assert.equal(await counterPage.locator('body>.tkn-pos-modes [data-pos-mode=event]').getAttribute('aria-disabled'),'true');assert.equal(await counterPage.locator('body>.tkn-pos-modes [data-pos-mode=event]').getAttribute('href'),null);await counterOnly.close();
  const desktop=await contextFor({width:1440,savedShift:true}),desktopPage=await desktop.newPage();track(desktopPage);await ready(desktopPage,'pos.html');assert.equal(await desktopPage.locator('.summary').isVisible(),true);assert.equal(await desktopPage.locator('#mobilePosBar').isVisible(),false);await desktopPage.screenshot({path:'test-results/desktop-pos-after-mobile.png'});await desktop.close();
  const failed=await contextFor({savedShift:true}),failedPage=await failed.newPage();track(failedPage);failLoading=true;await ready(failedPage,'stock-promotions.html');await failedPage.waitForFunction(()=>document.querySelector('#message').textContent.includes('โหลดข้อมูลไม่ครบ'));assert.equal(await failedPage.locator('#createPromoBtn').isDisabled(),true);assert.equal(await failedPage.locator('#productBody tr').count(),0);failLoading=false;await failed.close();
  assert.deepEqual(errors,[]);assert.equal(hardwarePosts,0);

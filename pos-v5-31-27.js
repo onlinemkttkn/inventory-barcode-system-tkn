@@ -356,6 +356,7 @@ async function init(){
   const context=await supabaseClient.rpc('current_access_context');
   if(context.error||!context.data?.user_id||context.data.is_active!==true){await logout();return}
   access=context.data;
+  window.TKNPosModes?.setAccess(access);
   if(!(access.permissions||[]).includes('pos.use')){location.replace(access.landing_page||'./index.html');return}
   sessionStorage.setItem('tkn_user_role',access.role||'staff');
   sessionStorage.setItem('tkn_permissions',JSON.stringify(access.permissions||[]));

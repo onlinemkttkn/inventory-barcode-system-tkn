@@ -25,6 +25,7 @@ async function ensureOfflineReady(){
 function run(fn){return async event=>{try{await fn(event);}catch(error){message(error,'error');}};}
 function eventList(){const byId=new Map(catalog.events.map(e=>[e.id,e]));return store.all().then(all=>{for(const e of all.filter(e=>e.owner_id===owner&&(!catalog.event_only||!online&&e.snapshot.event.cashier_id===owner)))if(!byId.has(e.id))byId.set(e.id,e.snapshot.event);return [...byId.values()];});}
 function renderAccountScope(){
+ window.TKNPosModes?.setEventOnly(catalog.event_only);
  const restricted=catalog.event_only===true;$('eventChoiceGate').hidden=!!selected||!choiceRequired;window.TKNLiveUI.text($('eventChoiceNote'),restricted?'บัญชีนี้ใช้ได้เฉพาะ POS Event กรุณาเลือกงานที่ได้รับมอบหมายก่อนขาย':'เลือกงานที่ได้รับมอบหมายจากรายการด้านล่าง สินค้าและสต็อกจะแยกตามงานที่เลือก');
  window.TKNLiveUI.text($('eventHome'),restricted?'เลือกงาน':'หน้าหลัก');$('eventHome').href=restricted?'./event-pos.html?choose=1':'./dashboard.html';$('eventLogoLink').href=$('eventHome').href;window.TKNLiveUI.text($('manageMode'),restricted?'บิล / ส่งข้อมูล':'จัดการงาน / บิล');document.body.classList.toggle('event-only-account',restricted);
 }

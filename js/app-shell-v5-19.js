@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.44.1';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.45.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -111,7 +111,7 @@
 
   const ROUTES = Object.freeze([
     { key:'dashboard', group:'งานหลัก', label:'หน้าหลัก', short:'หน้าหลัก', href:'./dashboard.html', icon:'home', any:['dashboard.view'], pages:['dashboard.html'] },
-    { key:'pos', group:'งานหลัก', label:'POS / ขายหน้าร้าน', short:'ขาย', href:'./pos.html', icon:'pos', any:['pos.use'], pages:['pos.html'] },
+    { key:'pos', group:'งานหลัก', label:'POS / ขายหน้าร้าน', short:'ขาย', search:'ขาย Event ขายนอกสถานที่', href:'./pos.html', icon:'pos', any:['pos.use'], pages:['pos.html'] },
     { key:'eventPos', group:'งานหลัก', label:'Event POS / ขายนอกสถานที่', short:'Event', href:'./event-pos.html?choose=1', icon:'pos', any:['pos.sell','inventory.transfer','event.pos.use','event.access.assign'], pages:['event-pos.html'] },
     { key:'scan', group:'งานหลัก', label:'ตรวจสต็อก / เบิกกล่อง', short:'สต็อก', href:'./mobile-stock-check.html', icon:'scan', any:['inventory.view','inventory.issue','inventory.transfer','inventory.receive','inventory.box_transfer','product.manage'], pages:['mobile-stock-check.html','scanner.html'] },
     { key:'sortPack', group:'งานหลัก', label:'แยกสินค้า / ปิดกล่อง', short:'แยกสินค้า', href:'./sort-pack-qr.html', icon:'box', any:['product.manage'], pages:['sort-pack-qr.html'] },
@@ -371,7 +371,10 @@
   }
 
   function allowedRoutes(access) {
-    return ROUTES.filter(route => canRoute(access, route));
+    const routes=ROUTES.filter(route=>canRoute(access,route));
+    const counter=routes.find(route=>route.key==='pos'),event=routes.find(route=>route.key==='eventPos');
+    const sales=counter||event;
+    return routes.filter(route=>route.key!=='eventPos'&&route.key!=='pos').concat(sales?[{...ROUTES.find(route=>route.key==='pos'),href:sales.href,pages:['pos.html','event-pos.html']}]:[]).sort((a,b)=>ROUTES.findIndex(route=>route.key===a.key)-ROUTES.findIndex(route=>route.key===b.key));
   }
 
   function routeForPage(page = currentPage) {
@@ -514,7 +517,7 @@
       if(query&&menu.dataset.filtered!=='true')previousScroll=menu.scrollTop;menu.dataset.filtered=String(!!query);
       for(const group of menu.querySelectorAll(groupSelector)){
         const links=[...group.querySelectorAll('a[data-route-key]')];
-        for(const link of links){const route=ROUTES.find(item=>item.key===link.dataset.routeKey);const content=[route?.label,route?.short,route?.group,route?.key,...(route?.pages||[])].join(' ').toLocaleLowerCase('th-TH');link.hidden=!!query&&!content.includes(query);}
+        for(const link of links){const route=ROUTES.find(item=>item.key===link.dataset.routeKey);const content=[route?.label,route?.short,route?.search,route?.group,route?.key,...(route?.pages||[])].join(' ').toLocaleLowerCase('th-TH');link.hidden=!!query&&!content.includes(query);}
         group.hidden=!links.some(link=>!link.hidden);
       }
       empty.hidden=visibleLinks().length>0;if(query)menu.scrollTop=0;else menu.scrollTop=previousScroll;
@@ -528,7 +531,7 @@
 
   function renderQuickActions(routes){
     const host=document.getElementById('appArea');if(!isHome()||!host||document.getElementById('tknQuickActions'))return;
-    const tasks=[['pos.html','ขายหน้าร้าน','เลือกสินค้าและรับเงิน'],['event-pos.html','ขาย Event','ขายจากสต็อกที่เบิก'],['mobile-stock-check.html','เช็คสต็อก','ค้นหาหรือสแกนสินค้า'],['stock-promotions.html','โปรโมชั่น','ตั้งราคาสินค้า'],['stock-intake.html','รับสินค้า','ตรวจรับเข้าคลัง'],['sort-pack-qr.html','แยก / ปิดกล่อง','สแกนและจัดสินค้า']].map(([page,label,detail])=>({route:routes.find(route=>route.pages.includes(page)),label,detail})).filter(task=>task.route);
+    const tasks=[['pos.html','POS / ขาย','หน้าร้าน / Event'],['mobile-stock-check.html','เช็คสต็อก','ค้นหาหรือสแกนสินค้า'],['stock-promotions.html','โปรโมชั่น','ตั้งราคาสินค้า'],['stock-intake.html','รับสินค้า','ตรวจรับเข้าคลัง'],['sort-pack-qr.html','แยก / ปิดกล่อง','สแกนและจัดสินค้า']].map(([page,label,detail])=>({route:routes.find(route=>route.pages.includes(page)),label,detail})).filter(task=>task.route);
     if(!tasks.length)return;const section=document.createElement('section');section.id='tknQuickActions';section.className='tkn-quick-actions';section.setAttribute('aria-label','ทางลัดงานที่ใช้บ่อย');
     section.innerHTML='<div class="tkn-quick-actions-title"><h2>เริ่มทำงาน</h2><span>เลือกงานที่ต้องการ</span></div><nav aria-label="ทางลัดงานหลัก"></nav>';
     const nav=section.querySelector('nav');for(const {route,label,detail} of tasks){const link=document.createElement('a');link.className='tkn-quick-action';link.href=route.href;link.dataset.routeKey=route.key;link.innerHTML=`<span class="tkn-shell-icon">${ICONS[route.icon]||ICONS.products}</span><span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(detail)}</small></span>`;nav.append(link);}host.prepend(section);
