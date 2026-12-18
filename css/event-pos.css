@@ -37,3 +37,19 @@
 @media(max-width:1024px){body.tkn-unified-shell .mobile-sale-bar{bottom:var(--tkn-event-dock-offset,calc(var(--tkn-shell-mobile-dock-h) + var(--tkn-shell-safe-bottom) + 8px));z-index:11880}body.tkn-unified-shell .event-header #eventLogoLink{display:none}}
 
 .event-cashier-access{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.event-cashier-access>div{flex:1;min-width:170px}.event-cashier-access .note{margin:4px 0 0}#eventCashierMessage:not(:empty){padding:10px;background:#fff0ba;border-radius:10px;color:#9e111a}#eventCashierForm label{display:grid;gap:6px}
+/* Closed Event library and history share the existing POS workspace. */
+.event-library{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.event-selling .event-library{display:none}
+.event-scope-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.event-scope-tabs button{min-height:44px;font-size:14px}
+.event-scope-tabs button[aria-pressed=true]{background:#c8101e;color:#fff;border-color:#c8101e}
+.event-library-search{flex:1;min-width:min(220px,100%)}
+.event-library-search input{width:100%;min-height:44px}
+.event-cards .empty{grid-column:1/-1}
+.event-history-stock{display:grid;gap:0;margin:12px 0;border:1px solid #e6dcd3;border-radius:12px;overflow:hidden}
+.event-history-stock .row{padding:10px 12px;border-bottom:1px solid #e6dcd3}
+.event-history-stock .row:last-child{border-bottom:0}
+.event-history-numbers{font-size:13px;text-align:right;overflow-wrap:anywhere}
+#closedEventPanel h2,#closedEventPanel h3{margin:0}
+#eventHistoryMessage.error{color:#b42318}
+@media(max-width:600px){.event-library{display:grid}.event-scope-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.event-scope-tabs button{padding:8px 5px;font-size:12px}.event-history-stock .row{align-items:flex-start;flex-wrap:wrap}.event-history-numbers{text-align:left;width:100%}#closedEventPanel>.toolbar{align-items:stretch}#closedEventPanel>.toolbar>.grow{flex-basis:100%}}
