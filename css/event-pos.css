@@ -34,3 +34,4 @@
  .event-selling .sales-grid:has(>.sale-success:not([hidden])) .checkout{grid-row:3}
 }
 @media(pointer:coarse){.cart-row .qty button{min-width:44px;min-height:44px}.cart-row .qty input{min-height:44px}.product-card,.price-button{touch-action:manipulation}.event-payment-form button{min-height:48px}}
+@media(max-width:1024px){body.tkn-unified-shell .mobile-sale-bar{bottom:var(--tkn-event-dock-offset,calc(var(--tkn-shell-mobile-dock-h) + var(--tkn-shell-safe-bottom) + 8px));z-index:11880}body.tkn-unified-shell .event-header #eventLogoLink{display:none}}

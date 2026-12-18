@@ -3,12 +3,15 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Event POS · เถ้าแก่น้อย ชลบุรี</title>
- <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.45.0">
- <link rel="icon" href="./favicon.svg?v=5.45.0"><link rel="stylesheet" href="./css/global-font.css?v=5.45.0">
- <link rel="stylesheet" href="./css/event-pos.css?v=5.45.0"><script src="./js/tkn-release.js?v=5.45.0"></script>
-<script src="./js/tkn-live-ui.js?v=5.45.0"></script>
-<link rel="stylesheet" href="./css/tkn-pos-modes.css?v=5.45.0">
-<script src="./js/tkn-pos-modes.js?v=5.45.0" defer></script>
+ <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.45.1">
+ <link rel="icon" href="./favicon.svg?v=5.45.1"><link rel="stylesheet" href="./css/global-font.css?v=5.45.1">
+ <link rel="stylesheet" href="./css/event-pos.css?v=5.45.1"><script src="./js/tkn-release.js?v=5.45.1"></script>
+<script src="./js/tkn-live-ui.js?v=5.45.1"></script>
+<link rel="stylesheet" href="./css/tkn-pos-modes.css?v=5.45.1">
+<script src="./js/tkn-pos-modes.js?v=5.45.1" defer></script>
+<link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.45.1">
+<script src="./js/tkn-shell-layout.js?v=5.45.1"></script>
+<script src="./js/app-shell-v5-19.js?v=5.45.1" defer></script>
 </head>
 <body>
  <header class="event-header"><a id="eventLogoLink" href="./dashboard.html" aria-label="กลับหน้าหลัก"><img src="./assets/tkn-company-logo.png" alt="เถ้าแก่น้อย ชลบุรี"></a><div><h1>Event POS</h1><span id="network">กำลังเปิดเครื่องขาย…</span></div><a id="eventHome" class="button ghost" href="./dashboard.html">หน้าหลัก</a><details id="eventAccountMenu" class="event-account-menu" hidden><summary>บัญชีของฉัน <span aria-hidden="true">▾</span></summary><nav class="event-account-actions" aria-label="บัญชีของฉัน"><a href="./set-password.html?change=1">เปลี่ยนรหัสผ่าน</a><button id="eventLogout" type="button">ออกจากระบบ</button></nav></details></header>
@@ -62,7 +65,7 @@
  <dialog id="paymentDialog" aria-labelledby="paymentTitle"><form id="paymentForm" class="event-payment-form"><div class="section-heading"><h2 id="paymentTitle">รับชำระเงิน</h2><button id="cancelPayment" type="button" class="ghost" aria-label="ปิดหน้ารับเงิน">×</button></div><p id="paymentEventName" class="muted"></p><div class="payment-total"><span>ยอดสุทธิ</span><strong id="paymentTotal">฿0.00</strong></div><p>วิธีชำระเงิน · เงินสด</p><label>เงินรับ<input id="received" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" placeholder="0.00" required></label><div id="cashButtons" class="cash-buttons"><button type="button" data-cash="exact" class="ghost">เงินพอดี</button><button type="button" data-cash="100" class="ghost">100</button><button type="button" data-cash="500" class="ghost">500</button><button type="button" data-cash="1000" class="ghost">1,000</button></div><div class="payment-change"><p class="change">เงินทอน <strong id="change">฿0.00</strong></p><small id="paymentWarning" aria-live="polite"></small></div><button id="pay" type="submit" class="pay" disabled>รับเงินและพิมพ์</button></form></dialog>
  <dialog id="productDialog"><h2 id="productDialogTitle">เลือกสินค้า</h2><div id="productChoices"></div><button id="closeProducts" class="ghost">ยกเลิก</button></dialog>
  <dialog id="receiptDialog"><div class="receipt-actions"><button id="printReceipt">พิมพ์บิลนี้</button><button id="closeReceipt" class="ghost">ปิด</button></div><div id="receiptPaper"></div></dialog>
- <script src="./js/vendor/supabase-2.120.0.js?v=5.45.0"></script><script src="./js/supabase-settings.js?v=5.45.0"></script><script src="./js/supabase-config.js?v=5.45.0"></script>
- <script src="./js/tkn-hardware-client.js?v=5.45.0"></script><script type="module" src="./js/event-pos.js?v=5.45.0"></script>
+ <script src="./js/vendor/supabase-2.120.0.js?v=5.45.1"></script><script src="./js/supabase-settings.js?v=5.45.1"></script><script src="./js/supabase-config.js?v=5.45.1"></script>
+ <script src="./js/tkn-hardware-client.js?v=5.45.1"></script><script type="module" src="./js/event-pos.js?v=5.45.1"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
   const DB_NAME = 'tkn_hardware_jobs_v1';
   const DB_VERSION = 1;
   const STORE_NAME = 'jobs';
-  const CLIENT_VERSION = globalThis.TKN_APP_VERSION || '5.45.0';
+  const CLIENT_VERSION = globalThis.TKN_APP_VERSION || '5.45.1';
   const DEFAULTS = Object.freeze({
     mode: 'AUTO',
     service_url: 'http://127.0.0.1:17890',

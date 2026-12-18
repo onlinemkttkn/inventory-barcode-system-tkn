@@ -26,6 +26,7 @@ try{
    else if(name==='tkn_public_app_settings'){if(brandingGate)await brandingGate;data={company_name:'โลโก้อัปเดตภายหลัง',company_short_name:'โลโก้อัปเดตภายหลัง',logo_url:'./assets/tkn-company-logo.png'};}
    else if(name==='get_dashboard_scope_v1')data={summary:{},recent_inventory:[],recent_sales:[],top_products:[],daily_sales:[],operations:{}};
    else if(name==='catalog_products_page_v1')data={items:[],total:0,page:1,page_size:50,summary:{total:0,active:0,low:0,out:0}};
+   else if(name==='event_catalog_v1')data={events:[],branches:[],cashiers:[],can_manage:true,event_only:false};
    else if(!/^(get_|list_|find_|search_|current_|catalog_|export_)/.test(name)&&!/(_get_|_list_|_catalog|_status)/.test(name))writes.push(name);
   }else if(url.pathname.endsWith('/branches'))data=[{id:'20000000-0000-4000-8000-000000000001',code:'BR001',name:'สาขาทดสอบ',is_active:true}];
   else if(['POST','PUT','PATCH','DELETE'].includes(req.method()))writes.push(url.pathname);
@@ -44,9 +45,11 @@ try{
  await page.evaluate(()=>{document.querySelector('.tkn-shell-desktop-menu').scrollTop=500;});await page.waitForFunction(()=>Number(sessionStorage.getItem('tkn_shell_menu_scroll:10000000-0000-4000-8000-000000000001'))>0);
  const menuPosition=await page.locator('.tkn-shell-desktop-menu').evaluate(node=>node.scrollTop);
  fs.mkdirSync('test-results/sidebar',{recursive:true});await page.screenshot({path:'test-results/sidebar/layout-1280.png'});
- for(const target of ['stock-promotions.html','dashboard.html']){
+ const salesMenu=await page.locator('.tkn-desktop-sidebar a[data-route-key]').evaluateAll(nodes=>nodes.map(node=>[node.dataset.routeKey,node.getAttribute('href')]));
+ for(const target of ['stock-promotions.html','event-pos.html','dashboard.html']){
   await page.goto(base+'/'+target);await page.locator('.tkn-desktop-sidebar').waitFor();await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('body').evaluate(node=>parseFloat(getComputedStyle(node).paddingLeft)),284);assert.equal(await page.locator('.tkn-desktop-sidebar').evaluate(node=>node.getBoundingClientRect().width),284);
+  assert.deepEqual(await page.locator('.tkn-desktop-sidebar a[data-route-key]').evaluateAll(nodes=>nodes.map(node=>[node.dataset.routeKey,node.getAttribute('href')])),salesMenu);
   assert.ok(Math.abs(await page.locator('.tkn-shell-desktop-menu').evaluate(node=>node.scrollTop)-menuPosition)<2,'Menu scroll survives navigation');
   const frames=await page.evaluate(()=>window.__sidebarFrames);assert.ok(frames.length);assert.ok(frames.every(frame=>frame.padding===284&&(!frame.width||frame.width===284)),'Sidebar space is reserved from the first layout frame');
  }
