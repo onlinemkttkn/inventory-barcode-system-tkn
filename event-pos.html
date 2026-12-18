@@ -3,15 +3,17 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Event POS · เถ้าแก่น้อย ชลบุรี</title>
- <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.48.0">
- <link rel="icon" href="./favicon.svg?v=5.48.0"><link rel="stylesheet" href="./css/global-font.css?v=5.48.0">
- <link rel="stylesheet" href="./css/event-pos.css?v=5.48.0"><script src="./js/tkn-release.js?v=5.48.0"></script>
-<script src="./js/tkn-live-ui.js?v=5.48.0"></script>
-<link rel="stylesheet" href="./css/tkn-pos-modes.css?v=5.48.0">
-<script src="./js/tkn-pos-modes.js?v=5.48.0" defer></script>
-<link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.48.0">
-<script src="./js/tkn-shell-layout.js?v=5.48.0"></script>
-<script src="./js/app-shell-v5-19.js?v=5.48.0" defer></script>
+ <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.49.0">
+ <link rel="icon" href="./favicon.svg?v=5.49.0"><link rel="stylesheet" href="./css/global-font.css?v=5.49.0">
+ <link rel="stylesheet" href="./css/event-pos.css?v=5.49.0"><script src="./js/tkn-release.js?v=5.49.0"></script>
+<script src="./js/tkn-live-ui.js?v=5.49.0"></script>
+<link rel="stylesheet" href="./css/tkn-pos-modes.css?v=5.49.0">
+<script src="./js/tkn-pos-modes.js?v=5.49.0" defer></script>
+<link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.49.0">
+<script src="./js/tkn-shell-layout.js?v=5.49.0"></script>
+<script src="./js/app-shell-v5-19.js?v=5.49.0" defer></script>
+<link rel="stylesheet" href="./css/event-pos-workspace.css?v=5.49.0">
+<link rel="license" href="./js/vendor/zxing-browser-0.2.1.LICENSE.txt?v=5.49.0">
 </head>
 <body>
  <header class="event-header"><a id="eventLogoLink" href="./dashboard.html" aria-label="กลับหน้าหลัก"><img src="./assets/tkn-company-logo.png" alt="เถ้าแก่น้อย ชลบุรี"></a><div><h1>Event POS</h1><span id="network">กำลังเปิดเครื่องขาย…</span></div><a id="eventHome" class="button ghost" href="./dashboard.html">หน้าหลัก</a><details id="eventAccountMenu" class="event-account-menu" hidden><summary>บัญชีของฉัน <span aria-hidden="true">▾</span></summary><nav class="event-account-actions" aria-label="บัญชีของฉัน"><a href="./set-password.html?change=1">เปลี่ยนรหัสผ่าน</a><button id="eventLogout" type="button">ออกจากระบบ</button></nav></details></header>
@@ -22,7 +24,7 @@
   <section id="eventChoiceGate" class="panel choice-gate" hidden><h2>เลือกงาน Event ก่อนเริ่มขาย</h2><p id="eventChoiceNote">เลือกงานที่ได้รับมอบหมายจากรายการด้านล่าง สินค้าและสต็อกจะแยกตามงานที่เลือก</p></section>
   <div class="toolbar"><label class="grow">งานที่กำลังขาย<select id="eventSelect" aria-label="เลือก Event"><option value="">เลือกงาน Event</option></select></label><button id="refresh" class="ghost">อัปเดตงาน</button><button id="newEvent" hidden>สร้าง Event</button></div>
   <section class="event-library" aria-label="รายการงาน Event"><div id="eventScopes" class="event-scope-tabs" role="group" aria-label="สถานะงาน"><button type="button" data-event-scope="active" aria-pressed="true">กำลังดำเนินงาน</button><button type="button" data-event-scope="closed" class="ghost" aria-pressed="false">จบงานแล้ว</button><button type="button" data-event-scope="archived" class="ghost" aria-pressed="false">จัดเก็บแล้ว</button></div><label class="event-library-search"><span class="sr-only">ค้นหางาน Event</span><input id="eventSearch" type="search" placeholder="ค้นหาชื่องาน / สถานที่ / รหัสงาน" autocomplete="off"></label></section>
-  <nav id="workspaceModes" class="workspace-modes" aria-label="หน้าขายและจัดการงาน" hidden><button id="sellMode" type="button" aria-pressed="false">POS พร้อมขาย</button><button id="manageMode" type="button" class="ghost" aria-pressed="false">จัดการงาน / บิล</button><button id="eventAccessShortcut" type="button" class="ghost" hidden>มอบหมายสิทธิ์</button></nav>
+  <nav id="workspaceModes" class="workspace-modes" aria-label="หน้าขายและจัดการงาน" hidden><button id="sellMode" type="button" aria-pressed="false">POS พร้อมขาย</button><button id="manageMode" type="button" class="ghost" aria-pressed="false">จัดการงาน / บิล</button><button id="eventAccessShortcut" type="button" class="ghost" hidden>มอบหมายสิทธิ์</button><button id="eventPrintSettings" type="button" class="ghost">ตั้งค่าพิมพ์</button></nav>
   <div id="eventCards" class="event-cards"></div>
   <section id="createPanel" class="panel" hidden><h2>สร้างงาน Event</h2><form id="createForm" class="form-grid">
    <label>ชื่องาน<input id="eventName" required maxlength="120" placeholder="เช่น งานตลาดนัด A"></label><label>สถานที่<input id="location" maxlength="180"></label>
@@ -31,7 +33,7 @@
    <div class="actions"><button type="submit">สร้างงาน</button><button type="button" id="cancelCreate" class="ghost">ยกเลิก</button></div>
   </form></section>
   <section id="eventArea" hidden>
-   <section id="cashierAccessBar" class="panel event-cashier-access" hidden><div><strong id="eventCashierName">ยังไม่เปิดรหัสขาย</strong><p id="eventCashierHint" class="note">ใช้รหัสพนักงานและ PIN ชุดเดียวกับที่ตั้งค่าไว้</p></div><button id="openEventCashier" type="button">เปิดรหัสขาย</button><button id="lockEventCashier" type="button" class="ghost" hidden>ล็อกการขาย</button></section>
+   <section id="cashierAccessBar" class="panel event-cashier-access" hidden><div><strong id="eventCashierName">ยังไม่เปิดรหัสขาย</strong><p id="eventCashierHint" class="note">ใช้รหัสพนักงานและ PIN ชุดเดียวกับที่ตั้งค่าไว้</p><small id="saleNetwork" role="status" aria-live="polite"></small></div><button id="openEventCashier" type="button">เปิดรหัสขาย</button><button id="lockEventCashier" type="button" class="ghost" hidden>ล็อกการขาย</button></section>
    <div class="panel event-heading"><div><h2 id="eventTitle"></h2><p id="eventDetails"></p></div><span id="eventStatus" class="badge"></span></div>
    <div id="sellScope" class="sell-scope" role="status" hidden><div><strong>ตัดเฉพาะสต็อกที่เบิกมางานนี้</strong><small>สินค้าที่ไม่ได้เบิกจะเพิ่มขายไม่ได้</small></div><div><span>คงเหลืองานนี้</span><strong id="sellStock"></strong></div><div><span>บิลรอส่ง</span><strong id="sellPending"></strong></div></div>
    <div id="stats" class="stats"></div>
@@ -54,14 +56,14 @@
     <nav class="sale-mobile-tabs" aria-label="งานขายบนมือถือ"><button id="productsTab" type="button" aria-pressed="true">เลือกสินค้า</button><button id="cartTab" type="button" class="ghost" aria-pressed="false">ตะกร้า <span id="cartBadge">0</span></button></nav>
     <div class="sale-work-column">
      <section id="productsPanel" class="panel products-panel" aria-labelledby="productsTitle"><div class="section-heading"><h2 id="productsTitle">ค้นหาและเพิ่มสินค้า</h2><span id="productCount" class="muted"></span></div>
-      <form id="scanForm" class="toolbar"><label class="grow"><span class="sr-only">ค้นหาหรือสแกนสินค้าที่เบิกเข้างาน</span><input id="scanCode" type="search" placeholder="ค้นหาชื่อ / สแกนรหัสสินค้า" autocomplete="off" enterkeyhint="search"></label><button type="submit" class="ghost">ค้นหา</button></form>
+      <form id="scanForm" class="toolbar"><label class="grow"><span class="sr-only">ค้นหาหรือสแกนสินค้าที่เบิกเข้างาน</span><input id="scanCode" type="search" placeholder="ค้นหาชื่อ / SKU / Barcode" autocomplete="off" enterkeyhint="search" data-tkn-scan></label><button id="eventSearchButton" type="submit" class="ghost">ค้นหา</button><button id="eventCamera" type="button" class="ghost" data-tkn-camera-for="#scanCode" aria-label="สแกนสินค้าด้วยกล้อง"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/></svg></button></form>
       <div class="product-filters"><div class="product-modes" aria-label="รูปแบบเลือกสินค้า"><button id="catalogMode" type="button" aria-pressed="true">รายการสินค้า</button><button id="priceMode" type="button" class="ghost" aria-pressed="false">ราคาด่วน</button></div><label>ตะกร้าสินค้า<select id="basket"><option value="">ทุกตะกร้า</option></select></label></div>
       <div id="productGrid" class="product-grid"></div><div id="priceButtons" class="price-grid" hidden></div>
      </section>
      <section id="cartPanel" class="panel cart-panel" aria-labelledby="cartTitle"><div class="section-heading"><h2 id="cartTitle">รายการขาย</h2><strong id="cartCount">0 รายการ</strong></div><div id="saleCart"></div></section>
     </div>
     <aside id="checkoutPanel" class="panel checkout"><h2>สรุปการชำระเงิน</h2><div class="summary-line"><span>จำนวนสินค้า</span><strong id="cartUnits">0 ชิ้น</strong></div><div class="total"><span>ยอดสุทธิ</span><strong id="total">฿0.00</strong></div><small>ราคาขายตามที่กำหนดไว้สำหรับงานนี้</small>
-     <label class="check"><input id="autoPrint" type="checkbox" checked>พิมพ์ใบเสร็จหลังรับเงิน</label><button id="checkoutSale" class="pay" disabled>ชำระเงิน</button><button id="clearCart" class="ghost" disabled>ยกเลิกบิล</button>
+     <label class="check"><input id="autoPrint" type="checkbox" checked>พิมพ์ใบเสร็จหลังรับเงิน</label><small id="eventPrinterSummary" role="status"></small><button id="checkoutSale" class="pay" disabled>ชำระเงิน</button><button id="clearCart" class="ghost" disabled>ยกเลิกบิล</button>
     </aside>
    </div>
    <section id="historyPanel" class="panel" hidden><div class="toolbar"><h2 class="grow">บิลในเครื่องนี้</h2><button id="finish" class="ghost">หยุดขายและส่งบิลปิดงาน</button></div><div id="billHistory"></div></section>
@@ -72,8 +74,9 @@
  <dialog id="paymentDialog" aria-labelledby="paymentTitle"><form id="paymentForm" class="event-payment-form"><div class="section-heading"><h2 id="paymentTitle">รับชำระเงิน</h2><button id="cancelPayment" type="button" class="ghost" aria-label="ปิดหน้ารับเงิน">×</button></div><p id="paymentEventName" class="muted"></p><div class="payment-total"><span>ยอดสุทธิ</span><strong id="paymentTotal">฿0.00</strong></div><p>วิธีชำระเงิน · เงินสด</p><label>เงินรับ<input id="received" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" placeholder="0.00" required></label><div id="cashButtons" class="cash-buttons"><button type="button" data-cash="exact" class="ghost">เงินพอดี</button><button type="button" data-cash="100" class="ghost">100</button><button type="button" data-cash="500" class="ghost">500</button><button type="button" data-cash="1000" class="ghost">1,000</button></div><div class="payment-change"><p class="change">เงินทอน <strong id="change">฿0.00</strong></p><small id="paymentWarning" aria-live="polite"></small></div><button id="pay" type="submit" class="pay" disabled>รับเงินและพิมพ์</button></form></dialog>
  <dialog id="eventCashierDialog" aria-labelledby="eventCashierTitle"><form id="eventCashierForm" class="event-payment-form"><div class="section-heading"><h2 id="eventCashierTitle">เปิดรหัสขาย Event</h2><button id="closeEventCashier" type="button" class="ghost" aria-label="ปิดหน้ารหัสขาย">×</button></div><p id="eventCashierEventName"></p><p class="note">ใช้รหัสพนักงานและ PIN เดิมของบัญชีผู้ขายที่ได้รับมอบหมาย</p><label>รหัสพนักงาน<input id="eventEmployeeCode" autocomplete="username" maxlength="80" required></label><label>PIN<input id="eventCashierPin" type="password" inputmode="numeric" autocomplete="current-password" minlength="4" maxlength="72" required></label><p id="eventCashierMessage" role="status" aria-live="polite"></p><button id="confirmEventCashier" type="submit" class="pay">ยืนยันและเริ่มขาย</button></form></dialog>
  <dialog id="productDialog"><h2 id="productDialogTitle">เลือกสินค้า</h2><div id="productChoices"></div><button id="closeProducts" class="ghost">ยกเลิก</button></dialog>
- <dialog id="receiptDialog"><div class="receipt-actions"><button id="printReceipt">พิมพ์บิลนี้</button><button id="closeReceipt" class="ghost">ปิด</button></div><div id="receiptPaper"></div></dialog>
- <script src="./js/vendor/supabase-2.120.0.js?v=5.48.0"></script><script src="./js/supabase-settings.js?v=5.48.0"></script><script src="./js/supabase-config.js?v=5.48.0"></script>
- <script src="./js/tkn-hardware-client.js?v=5.48.0"></script><script type="module" src="./js/event-pos.js?v=5.48.0"></script>
+ <dialog id="receiptDialog" aria-label="ใบเสร็จ Event"><div class="receipt-actions"><button id="printReceipt">พิมพ์บิลนี้</button><button id="receiptPrintSettings" class="ghost">ตั้งค่าพิมพ์</button><button id="closeReceipt" class="ghost">ขายต่อ</button></div><p id="eventPrintStatus" class="note" role="status" aria-live="polite"></p><div id="receiptPaper"></div></dialog>
+ <dialog id="eventPrintDialog" aria-labelledby="eventPrintTitle"><form id="eventPrintForm" class="event-payment-form"><div class="section-heading"><h2 id="eventPrintTitle">ตั้งค่าพิมพ์บิล Event</h2><button id="closeEventPrint" type="button" class="ghost" aria-label="ปิดตั้งค่าพิมพ์">×</button></div><label>การพิมพ์จากเครื่องนี้<select id="eventPrintMode"><option value="AUTO">อัตโนมัติตามอุปกรณ์</option><option value="BROWSER">หน้าพิมพ์ของมือถือ / iPad / เบราว์เซอร์</option><option value="HARDWARE">TKN Hardware ที่เชื่อมต่อไว้</option></select></label><label>ขนาดกระดาษ<select id="eventPaperWidth"><option value="58">58 มม.</option><option value="80">80 มม.</option></select></label><p id="eventPrintHelp" class="note"></p><p class="note">ตั้งค่าเฉพาะเครื่องนี้ ทดสอบพิมพ์ก่อนเริ่มงาน และเก็บบิลเดิมไว้พิมพ์ซ้ำได้</p><div class="event-print-actions"><button id="testEventPrint" type="button" class="ghost">ทดสอบใบเสร็จ</button><button type="submit">บันทึกการตั้งค่า</button></div></form></dialog>
+ <script src="./js/vendor/supabase-2.120.0.js?v=5.49.0"></script><script src="./js/supabase-settings.js?v=5.49.0"></script><script src="./js/supabase-config.js?v=5.49.0"></script>
+ <script src="./js/tkn-hardware-client.js?v=5.49.0"></script><script src="./js/vendor/zxing-browser-0.2.1.min.js?v=5.49.0" defer></script><script src="./js/tkn-product-pattern-v5-25-1.js?v=5.49.0"></script><script src="./js/tkn-unified-scanner-v5-29-0.js?v=5.49.0" defer></script><script type="module" src="./js/event-pos.js?v=5.49.0"></script>
 </body>
 </html>
