@@ -1,10 +1,50 @@
 .dashboard-page .topbar .dashboard-context-panel {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+.dashboard-page .topbar .tkn-dashboard-scope {
+  display: block;
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+}
+
+.dashboard-page .topbar .tkn-dashboard-scope-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.dashboard-page .topbar .tkn-dashboard-scope:not([open]) .tkn-dashboard-scope-fields {
+  display: none;
+}
+
+.dashboard-page .topbar .tkn-dashboard-scope-fields > label {
+  min-width: 0;
+  margin: 0;
+}
+
+.dashboard-page .topbar .realtime-indicator {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1025px) and (max-width: 1180px) {
+  .dashboard-page .topbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-page .topbar .tkn-dashboard-scope-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .dashboard-page .topbar .dashboard-context-panel > label,
