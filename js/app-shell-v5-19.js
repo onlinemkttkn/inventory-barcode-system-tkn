@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.45.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.45.1';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -332,7 +332,16 @@
     return null;
   }
 
+  let refreshEventAccessNeeded=false;
   async function resolveAccess() {
+    const eventUserId=currentPage==='event-pos.html'?persistedAuthUserId():null;
+    if(eventUserId){
+      // Event navigation uses the last verified identity while its prepared terminal is offline.
+      // Actual Event sales continue to use the existing device/assignment checks.
+      const cached=readCache(localStorage,SHARED_CACHE_KEY,{userId:eventUserId,maxAge:Infinity})||readCache(sessionStorage,SESSION_CACHE_KEY,{userId:eventUserId,maxAge:Infinity});
+      if(cached){refreshEventAccessNeeded=navigator.onLine;return cached;}
+      if(!navigator.onLine)return {user_id:eventUserId,role:'staff',full_name:'ผู้ใช้งาน Event',is_active:true,event_only:true,permissions:['event.pos.use']};
+    }
     const guardCache = normalizeAccess(window.TKNAuthGuard?.getCachedAccess?.());
     if (guardCache) return saveAccess(guardCache);
     const persistedUserId = persistedAuthUserId();
@@ -427,6 +436,8 @@
   }
 
   async function signOut() {
+    const eventLogout=currentPage==='event-pos.html'?document.getElementById('eventLogout'):null;
+    if(eventLogout?.onclick){eventLogout.click();return;}
     try {
       const client = await ensureSupabaseClient();
       await client?.auth?.signOut?.();
@@ -825,27 +836,54 @@
     return false;
   }
 
-  let mounted = false;
+  let mounted=false,launcherApi=null,navigationAccess=null,navigationSignature='',eventScopeOnly=null,eventDockObserver=null;
+
+  function measureEventDock(){
+    if(currentPage!=='event-pos.html')return;
+    const bounds=document.querySelector('.tkn-mobile-dock')?.getBoundingClientRect();
+    if(bounds?.height>0)document.documentElement.style.setProperty('--tkn-event-dock-offset',Math.ceil(innerHeight-bounds.top+8)+'px');
+  }
+  window.addEventListener('resize',measureEventDock,{passive:true});
+
+  function renderNavigation(rawAccess){
+    const source=normalizeAccess(rawAccess);if(!source?.user_id)return;
+    const access=currentPage==='event-pos.html'&&eventScopeOnly===true?{...source,event_only:true}:source;
+    const signature=JSON.stringify([access.user_id,access.full_name,access.email,access.role,access.event_only,[...access.permissions].sort()]);
+    navigationAccess=source;if(signature===navigationSignature)return;navigationSignature=signature;
+    const open=document.querySelector('.tkn-app-launcher')?.classList.contains('is-open');
+    const searches=['tknDesktopMenuSearch','tknLauncherMenuSearch'].map(id=>[id,document.getElementById(id)?.value||'']);
+    document.querySelectorAll('.tkn-desktop-sidebar,.tkn-mobile-dock,.tkn-app-launcher').forEach(node=>node.remove());
+    const routes=allowedRoutes(access);renderDesktopSidebar(access,routes);renderQuickActions(routes);
+    launcherApi=renderLauncher(access,routes);renderMobileDock(routes,launcherApi.open);setupInstallPrompt(launcherApi.launcher);
+    if(currentPage==='event-pos.html'){eventDockObserver?.disconnect();measureEventDock();if(typeof ResizeObserver==='function'){eventDockObserver=new ResizeObserver(measureEventDock);eventDockObserver.observe(document.querySelector('.tkn-mobile-dock'));}}
+    for(const [id,value]of searches){const input=document.getElementById(id);if(input&&value){input.value=value;input.dispatchEvent(new Event('input'));}}
+    if(open)launcherApi.open();
+  }
+
+  function setEventOnly(value){
+    if(currentPage!=='event-pos.html')return;eventScopeOnly=value===true;
+    if(mounted&&navigationAccess)renderNavigation(navigationAccess);
+  }
+
+  async function refreshEventNavigation(){
+    try{const client=await ensureSupabaseClient();if(!client)return;const session=await getSession(client);if(!session)return;const access=await fetchAccess(client,session);if(access&&mounted)renderNavigation(access);}catch(error){console.warn('Event navigation refresh unavailable:',error);}
+  }
+  window.addEventListener('online',()=>{if(currentPage==='event-pos.html'&&mounted)void refreshEventNavigation();});
 
   function mountShell(access) {
     if (mounted || !access?.user_id) return;
     if (!enforceCurrentRoute(access)) return;
     mounted = true;
     removeLegacyShell();
-    const routes = allowedRoutes(access);
     window.TKNShellLayout?.reserve(true);
     document.body.classList.add('tkn-unified-shell', 'tkn-shell-ready');
     if (isStandalone()) document.body.classList.add('tkn-app-standalone');
     if (isHome()) document.body.classList.add('tkn-home-page');
 
-    renderDesktopSidebar(access, routes);
-    renderQuickActions(routes);
     renderMobileTopbar();
-    const launcherApi = renderLauncher(access, routes);
-    document.querySelector('.tkn-mobile-menu')?.addEventListener('click',launcherApi.open);
+    renderNavigation(access);
+    const menuButton=document.querySelector('.tkn-mobile-menu');if(menuButton)menuButton.onclick=()=>launcherApi?.open();
     document.addEventListener('keydown',event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey||event.key.toLowerCase()!=='k')return;if(document.querySelector('dialog[open],.shift-lock-screen:not([hidden]),.modal:not(.hidden)'))return;event.preventDefault();if(matchMedia('(max-width:1024px)').matches)launcherApi.open({focusSearch:true});else document.getElementById('tknDesktopMenuSearch')?.focus({preventScroll:true});});
-    renderMobileDock(routes, launcherApi.open);
-    setupInstallPrompt(launcherApi.launcher);
     createNetworkStatus();
     wrapTables();
     improveDialogs();
@@ -871,11 +909,12 @@
     const access = await resolveAccess();
     if (access?.user_id) {
       mountShell(access);
+      if(currentPage==='event-pos.html'&&refreshEventAccessNeeded)void refreshEventNavigation();
       return;
     }
 
     document.body.classList.remove('tkn-shell-loading');
-    if (!isHome()) {
+    if (!isHome()&&currentPage!=='event-pos.html') {
       location.replace('./index.html');
       return;
     }
@@ -902,7 +941,7 @@
   });
 
   window.TKNAppNavigation = Object.freeze({ version:VERSION, routes:ROUTES, icons:ICONS, can, canRoute, routeForPage });
-  window.TKNAppShell = Object.freeze({ version:VERSION, toast, safeBack, signOut, branding:() => ({ ...BRANDING }) });
+  window.TKNAppShell = Object.freeze({ version:VERSION, toast, safeBack, signOut, setEventOnly, branding:() => ({ ...BRANDING }) });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once:true });
   else start();

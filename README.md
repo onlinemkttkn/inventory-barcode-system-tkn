@@ -1,6 +1,6 @@
 # TKN Inventory Barcode
 
-[POS mode selection 5.45.0](POS-MODES-20261218.md)
+[POS mode selection and shared Event navigation 5.45.1](POS-MODES-20261218.md)
 
 [Full page and workflow audit 5.44.0](FULL-PAGE-AUDIT-20261217.md)
 
