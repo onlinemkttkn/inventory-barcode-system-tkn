@@ -67,6 +67,7 @@ const CORE_ASSETS = [
   "./css/pos-counter-final-v5-31-28.css",
   "./css/pos-damaged-discount-v5-15.css",
   "./css/pos-product-ui.css",
+  "./css/pos-touch-layout.css",
   "./css/pos.css",
   "./css/price-bulk-tools-v5-16.css",
   "./css/print-labels-v5-25-0.css",

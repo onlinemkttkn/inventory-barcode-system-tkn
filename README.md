@@ -1,5 +1,7 @@
 # TKN Inventory Barcode
 
+[POS มือถือและ iPad รุ่น 5.48.0](POS-TOUCH-20261218.md)
+
 [Event archive and history recovery 5.47.0](EVENT-HISTORY-20261218.md)
 
 [Event cashier PIN 5.46.0](EVENT-CASHIER-20261218.md)

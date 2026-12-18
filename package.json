@@ -1,6 +1,6 @@
 {
   "name": "tkn-inventory-barcode",
-  "version": "5.47.1",
+  "version": "5.48.0",
   "private": true,
   "scripts": {
     "start": "node scripts/serve.mjs",
@@ -12,12 +12,14 @@
     "test:barcodes": "node scripts/test-barcodes.mjs",
     "test:hardware": "node scripts/test-hardware.mjs",
     "test:hardware:native": "node scripts/test-hardware-native.mjs",
-    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:realtime && npm run test:sidebar && npm run test:typography && npm run test:barcodes && npm run test:labels && npm run test:hardware && npm run test:hardware:native && npm run test:install && npm run test:mobile && npm run test:accounts && npm run test:branches && npm run test:mobile:layouts && npm run test:event && npm run test:receiving && npm run test:inventory && npm run test:pages",
+    "test": "npm run check && npm run test:database && npm run test:browser && npm run test:realtime && npm run test:sidebar && npm run test:typography && npm run test:barcodes && npm run test:labels && npm run test:hardware && npm run test:hardware:native && npm run test:install && npm run test:mobile && npm run test:pos:touch && npm run test:accounts && npm run test:branches && npm run test:mobile:layouts && npm run test:event && npm run test:receiving && npm run test:inventory && npm run test:pages",
     "check:connection": "node scripts/check-connection.mjs",
     "build": "node scripts/build-site.mjs",
     "build:preview": "node scripts/build-site.mjs --preview",
     "test:install": "node scripts/test-install-icons.mjs",
     "test:mobile": "node scripts/test-mobile-workflows.mjs",
+    "test:pos:touch": "node scripts/test-mobile-workflows.mjs --touch-matrix",
+    "test:pos:safari": "node scripts/test-mobile-workflows.mjs --touch-matrix --webkit",
     "test:accounts": "node scripts/test-employee-accounts.mjs",
     "test:branches": "node scripts/test-all-branch-scopes.mjs",
     "test:mobile:layouts": "node scripts/test-mobile-layouts.mjs",

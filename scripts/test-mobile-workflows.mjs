@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 import {createServer} from './serve.mjs';
 fs.mkdirSync('test-results',{recursive:true});
 const sdkPath='test-results/supabase-2.120.0.umd.js';
 if(!fs.existsSync(sdkPath)){const response=await fetch('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',{signal:AbortSignal.timeout(30000)});if(!response.ok)throw new Error('Supabase test SDK HTTP '+response.status);fs.writeFileSync(sdkPath,await response.text());}
 const umd=fs.readFileSync(sdkPath,'utf8');
 const server=createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const base=`http://127.0.0.1:${server.address().port}`,browser=await chromium.launch({headless:true});
+const engine=process.argv.includes('--webkit')?'webkit':'chromium';
+const base=`http://127.0.0.1:${server.address().port}`,browser=await ({chromium,webkit})[engine].launch({headless:true});
 const user={id:'10000000-0000-4000-8000-000000000001',email:'mobile-test@example.test',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{},created_at:new Date().toISOString()};
 const branch={id:'20000000-0000-4000-8000-000000000001',code:'BR001',name:'หน้าร้านชลบุรี',is_active:true};
 const permissions=[...new Set([...fs.readFileSync('sql/MASTER-3.3-LTS.sql','utf8').matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map(match=>match[1]))];
@@ -19,9 +20,9 @@ const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:user.id,role:'authenticate
 const session={access_token:token,refresh_token:'test-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user};
 let hardwarePosts=0;
 function matchesIds(url,row){const id=url.searchParams.get('id')||url.searchParams.get('product_id');if(!id)return true;return id.includes(row.id)||id.includes(row.product_id||'--');}
-async function contextFor({width=390,role='owner',savedShift=false,counterOnly=false}={}){
+async function contextFor({width=390,height=844,touch=width<1025,role='owner',savedShift=false,counterOnly=false}={}){
  const access={user_id:user.id,email:user.email,full_name:'ผู้ทดสอบมือถือ',role,is_active:true,branch_id:branch.id,landing_page:'./dashboard.html',permissions:counterOnly?['pos.use','pos.search_bill']:role==='owner'?permissions:permissions.filter(permission=>!permission.startsWith('product.')&&!permission.startsWith('user.'))};
- const context=await browser.newContext({viewport:{width,height:844},isMobile:width<1025,hasTouch:width<1025,deviceScaleFactor:1,timezoneId:'Asia/Bangkok',locale:'th-TH',serviceWorkers:'block'});
+ const context=await browser.newContext({viewport:{width,height},isMobile:width<1025&&touch,hasTouch:touch,deviceScaleFactor:1,timezoneId:'Asia/Bangkok',locale:'th-TH',serviceWorkers:'block'});
  await context.addInitScript(({session,shift,savedShift})=>{localStorage.setItem('sb-inventory-test-auth-token',JSON.stringify(session));localStorage.setItem('tkn_hardware_settings_v1',JSON.stringify({mode:'BROWSER',auto_drawer_cash:false}));if(savedShift)sessionStorage.setItem('tkn_cashier_shift',JSON.stringify(shift));},{session,shift,savedShift});
  await context.route('**/*',async route=>{
   const request=route.request(),url=new URL(request.url());
@@ -77,7 +78,38 @@ async function contextFor({width=390,role='owner',savedShift=false,counterOnly=f
 function track(page){page.on('pageerror',error=>{errors.push(error.message);console.log('BROWSER ERROR '+error.stack);});page.on('dialog',dialog=>dialog.accept());}
 async function ready(page,route){await page.goto(base+'/'+route);try{await page.locator('.tkn-mobile-dock').waitFor({state:'attached'});await page.waitForFunction(()=>document.body.classList.contains('tkn-shell-ready'));}catch(error){await page.screenshot({path:'test-results/mobile-failure.png'});console.log(JSON.stringify({url:page.url(),body:(await page.locator('body').textContent()).slice(0,1200),calls:requests.slice(-15)}));throw error;}}
 async function fit(page){const metrics=await page.evaluate(()=>({width:innerWidth,client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));if(metrics.scroll>metrics.client+1){await page.screenshot({path:'test-results/mobile-overflow.png'});console.log(JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('body *')].map(node=>({node:node.tagName,id:node.id,cls:String(node.className).slice(0,70),right:node.getBoundingClientRect().right,width:node.getBoundingClientRect().width})).filter(row=>row.right>document.documentElement.clientWidth+1&&row.width>0).slice(0,15))));}assert.ok(metrics.scroll<=metrics.client+1,JSON.stringify(metrics));}
+async function touchMatrix(){
+ const results=[];fs.mkdirSync('test-results/pos-touch',{recursive:true});
+ const reachable=async locator=>{await locator.scrollIntoViewIfNeeded();return locator.evaluate(node=>{const r=node.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.x>=0&&r.right<=innerWidth+1&&r.y>=0&&r.bottom<=innerHeight+1&&(hit===node||node.contains(hit));});};
+ for(const [width,height] of [[360,800],[390,844],[768,1024],[820,1180],[1024,768],[1180,820],[1194,834],[1366,1024],[1376,1032],[1440,960]]){
+  for(const product of products){product.quantity=12;product.total_branch_quantity=12;}promotions=[];
+  const context=await contextFor({width,height,touch:true}),page=await context.newPage();track(page);
+  try{
+   await ready(page,'pos.html');await page.locator('#shiftLockScreen:visible').waitFor();assert.equal(await page.locator('body').evaluate(node=>node.classList.contains('pos-touch-workspace')),true);
+   await page.locator('#shiftLockEmployeeCode').fill('MOBILE');await page.locator('#shiftLockPin').fill('123456');assert.equal(await reachable(page.locator('#shiftLockSubmit')),true,'Shift action fits '+width);await page.locator('#shiftLockSubmit').tap();await page.locator('#shiftLockScreen').waitFor({state:'hidden'});
+   assert.notEqual(await page.evaluate(()=>document.activeElement.id),'search','Touch startup must not force the search keyboard');
+   await page.locator('#search').fill('00001234');await page.locator('#searchButton').tap();await page.waitForFunction(()=>document.querySelectorAll('#cart .cart-item').length===1);await fit(page);
+   if(width<768)await page.locator('#mobilePosAction').tap();
+   else{const search=await page.locator('.search-card').boundingBox(),cart=await page.locator('.cart-card').boundingBox();assert.ok(search.x+search.width<=cart.x+1,'Tablet shows products beside cart '+width);await page.waitForFunction(()=>document.getElementById('mobilePosAction').textContent==='ชำระเงิน');}
+   await page.locator('.tkn-qty-stepper button[aria-label="เพิ่มจำนวน"]').tap();await page.waitForFunction(()=>document.querySelector('.tkn-qty-stepper input').value==='2');assert.match(await page.locator('#netTotal').textContent(),/200/);
+   const cartBox=await page.locator('.cart-item').evaluate(row=>({info:row.querySelector('.cart-info').getBoundingClientRect().bottom,controls:row.querySelector('.cart-controls').getBoundingClientRect().top}));assert.ok(cartBox.info<=cartBox.controls+1,'Cart details clear controls '+width);
+   for(const button of await page.locator('.cart-controls>.btn').all()){assert.equal(await reachable(button),true,'Cart action reachable '+width);assert.ok(await button.evaluate(node=>node.getBoundingClientRect().bottom<=node.closest('.cart-item').getBoundingClientRect().bottom+1),'Cart action stays inside its row '+width);}
+   await page.screenshot({path:'test-results/pos-touch/'+engine+'-'+width+'x'+height+'-cart.png'});
+   if(width===1180){await page.setViewportSize({width:820,height:1180});await page.waitForFunction(()=>document.getElementById('mobilePosAction').textContent==='ชำระเงิน');assert.equal(await page.locator('.tkn-qty-stepper input').inputValue(),'2');await page.setViewportSize({width,height});await fit(page);}
+   await page.locator('#mobilePosAction').tap();await page.locator('#paymentDialog:visible').waitFor();await page.locator('#paymentDialogReceived').fill('100');assert.equal(await page.locator('#confirmPayment').isDisabled(),true);await page.locator('#paymentDialogReceived').fill('250');assert.match(await page.locator('#paymentDialogChange').textContent(),/50/);
+   if([390,1194].includes(width)){await page.setViewportSize({width,height:420});await page.waitForFunction(()=>document.body.classList.contains('tkn-keyboard-open'));assert.equal(await page.locator('#mobilePosBar').isVisible(),false);assert.equal(await reachable(page.locator('#paymentDialogReceived')),true,'Cash input clears keyboard');assert.equal(await reachable(page.locator('#confirmPayment')),true,'Payment action clears keyboard');}
+   const popup=await page.locator('#paymentDialog').boundingBox();assert.ok(popup.x>=0&&popup.x+popup.width<=width+1&&popup.y>=0&&popup.y+popup.height<=([390,1194].includes(width)?421:height+1),'Payment fits visible viewport '+width);
+   await page.locator('#cancelPayment').tap();await page.setViewportSize({width,height});await page.locator('#search').evaluate(node=>node.blur());assert.equal(await page.locator('.tkn-qty-stepper input').inputValue(),'2');await page.waitForFunction(()=>!document.body.classList.contains('tkn-keyboard-open'));
+   await page.locator('#mobilePosAction').tap();await page.locator('#paymentDialog:visible').waitFor();await page.locator('#paymentDialogReceived').fill('250');await page.locator('#payment').selectOption('TRANSFER');const before=sales.length;await page.locator('#paymentForm').evaluate(form=>{form.requestSubmit();form.requestSubmit();});await page.locator('#paymentSuccessDialog:visible').waitFor();assert.equal(sales.length,before+1,'One payment after a double submission');assert.equal(sales.at(-1).p_items[0].quantity,2);assert.equal(sales.at(-1).p_branch_id,branch.id);
+   await page.screenshot({path:'test-results/pos-touch/'+engine+'-'+width+'x'+height+'.png'});results.push({width,height,tablet:width>=768,keyboard:[390,1194].includes(width),sale:true});console.log('PASS '+engine+' touch POS '+width+'x'+height);
+  }finally{await context.close();}
+ }
+ const desktop=await contextFor({width:1440,touch:false,savedShift:true}),page=await desktop.newPage();track(page);await ready(page,'pos.html');assert.equal(await page.locator('#mobilePosBar').isVisible(),false);assert.equal(await page.locator('body').evaluate(node=>node.classList.contains('pos-touch-workspace')),false);await desktop.close();
+ assert.deepEqual(errors,[]);assert.equal(hardwarePosts,0);fs.writeFileSync('test-results/pos-touch/'+engine+'.json',JSON.stringify({status:'passed',engine,results,desktopPreserved:true,physicalHardwareCommands:hardwarePosts,errors},null,2));
+}
 try{
+ if(process.argv.includes('--touch-matrix'))await touchMatrix();
+ else{
  fs.mkdirSync('test-results',{recursive:true});
  const context=await contextFor(),page=await context.newPage();track(page);
  await ready(page,'pos.html');await page.locator('#shiftLockScreen:not([hidden])').waitFor();
@@ -149,4 +181,5 @@ try{
  assert.deepEqual(errors,[]);assert.equal(hardwarePosts,0);
  fs.writeFileSync('test-results/mobile-workflows.json',JSON.stringify({status:'passed',widths:[320,390,768,1024,1194,1440],tabletWorkspaces:true,tabletPayment:true,catalogProducts:1005,promotionsCreated:2,salesCreated:sales.length,cartSurvivesNavigation:true,staffPermissionsRespected:true,partialLoadBlocked:true,physicalHardwareCommands:hardwarePosts,errors},null,2));
  console.log('PASS staff navigation, desktop layout and partial-load protection; no physical printer commands');
+ }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
