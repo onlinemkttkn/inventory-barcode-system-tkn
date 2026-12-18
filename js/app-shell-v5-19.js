@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.46.1';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.46.2';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {

@@ -4,29 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>สิทธิ์ผู้ใช้งาน</title>
-  <link rel="stylesheet" href="./css/governance.css?v=5.46.1">
-  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.46.1">
-  <link rel="stylesheet" href="./css/navigation.css?v=5.46.1">
-  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.46.1">
-  <link rel="stylesheet" href="./css/users-access-ui.css?v=5.46.1">
+  <link rel="stylesheet" href="./css/governance.css?v=5.46.2">
+  <link rel="stylesheet" href="./css/theme-red-yellow-black.css?v=5.46.2">
+  <link rel="stylesheet" href="./css/navigation.css?v=5.46.2">
+  <link rel="stylesheet" href="./css/responsive-no-scroll.css?v=5.46.2">
+  <link rel="stylesheet" href="./css/users-access-ui.css?v=5.46.2">
   <!-- TKN Global Sarabun Typography -->
-  <link rel="stylesheet" href="css/global-font.css?v=5.46.1">
+  <link rel="stylesheet" href="css/global-font.css?v=5.46.2">
   <meta name="theme-color" content="#c8101e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="เถ้าแก่น้อย ชลบุรี">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.46.1">
-  <link rel="manifest" href="./manifest.webmanifest?v=5.46.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/tkn-premium-180-df2f13e095bc.png?v=5.46.2">
+  <link rel="manifest" href="./manifest.webmanifest?v=5.46.2">
 
-  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.46.1">
-  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.46.1">
-  <link rel="stylesheet" href="./css/users-admin-v5-31-22.css?v=5.46.1">
-<script src="./js/tkn-release.js?v=5.46.1"></script>
-<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.46.1">
-<script src="./js/tkn-mobile-workspace.js?v=5.46.1" defer></script>
-<script src="./js/tkn-live-ui.js?v=5.46.1"></script>
-<script src="./js/tkn-shell-layout.js?v=5.46.1"></script>
+  <link rel="stylesheet" href="./css/ui-modern-v5-19.css?v=5.46.2">
+  <link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.46.2">
+  <link rel="stylesheet" href="./css/users-admin-v5-31-22.css?v=5.46.2">
+<script src="./js/tkn-release.js?v=5.46.2"></script>
+<link rel="stylesheet" href="./css/tkn-mobile-workspace.css?v=5.46.2">
+<script src="./js/tkn-mobile-workspace.js?v=5.46.2" defer></script>
+<script src="./js/tkn-live-ui.js?v=5.46.2"></script>
+<script src="./js/tkn-shell-layout.js?v=5.46.2"></script>
 </head>
 <body class="users-page users-admin-ui-v367 users-access-ui">
   <main class="shell">
@@ -52,7 +52,7 @@
           <div>
             <span class="section-kicker">USER ACCOUNTS</span>
             <h2>บัญชีผู้ใช้</h2>
-            <p>ตรวจสอบ Role สาขา สถานะ และข้อมูลพนักงานของแต่ละบัญชี</p>
+            <p>กดชื่อหรือรหัสผู้ใช้เพื่อแก้ไขข้อมูลและสิทธิ์การใช้งาน</p>
           </div>
         </div>
         <div class="access-status">
@@ -62,8 +62,8 @@
       </div>
       <div class="table-wrap"><table>
         <thead><tr><th>ผู้ใช้</th><th>Role</th><th>สาขา</th>
-          <th>สถานะ</th><th>เข้าใช้ล่าสุด</th><th>แคชเชียร์</th><th>จัดการ</th></tr></thead>
-        <tbody id="rows"><tr><td colspan="7">กำลังโหลด...</td></tr></tbody>
+          <th>สถานะ</th><th>เข้าใช้ล่าสุด</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="5">กำลังโหลด...</td></tr></tbody>
       </table></div>
       <p id="message"></p>
     </section>
@@ -88,6 +88,38 @@
     </section>
 
   </main>
+
+  <dialog id="editEmployeeDialog" class="employee-dialog employee-edit-dialog" aria-labelledby="editEmployeeTitle" aria-describedby="editEmployeeAccount">
+    <form id="editEmployeeForm" class="employee-dialog-card">
+      <header class="employee-dialog-head">
+        <div><span>USER & ACCESS</span><h2 id="editEmployeeTitle">แก้ไขผู้ใช้งาน</h2><p id="editEmployeeAccount"></p></div>
+        <button id="closeEditEmployee" class="employee-dialog-close" type="button" aria-label="ปิดหน้าต่างแก้ไข">×</button>
+      </header>
+      <div class="employee-edit-body">
+      <p id="editEmployeeNotice" class="employee-edit-notice"></p>
+      <fieldset id="editEmployeeFields" class="employee-edit-fields">
+        <div class="employee-form-grid">
+          <label><span>รหัสผู้ใช้ *</span><input class="employee-code" required maxlength="32" pattern="[A-Za-z0-9._-]{2,32}" autocomplete="off"></label>
+          <label><span>ชื่อพนักงาน / ชื่อบนใบเสร็จ *</span><input class="display-name" required maxlength="120" autocomplete="off"></label>
+          <label><span>Role *</span><select class="role" required></select><small>ใช้สิทธิ์ตาม Role ที่เลือก โดยตั้งค่าสิทธิ์ของแต่ละ Role ได้ในหน้านี้</small></label>
+          <label><span>สาขา</span><select class="branch"></select><small>ทุกสาขาใช้ดูยอดและสต็อกรวมทุกที่ ตามสิทธิ์ของบัญชี</small></label>
+          <label><span>กำหนด PIN ขายใหม่</span><input class="pin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="new-password" placeholder="เว้นว่างหากไม่เปลี่ยน PIN"></label>
+          <label><span>ส่วนลดสูงสุด (%)</span><input class="max-discount" type="number" min="0" max="100" step=".01" required></label>
+        </div>
+        <div class="employee-create-toggles">
+          <label><input class="active" type="checkbox"><span>เปิดใช้งานบัญชี</span></label>
+          <label><input class="drawer" type="checkbox"><span>อนุญาตเปิดลิ้นชักเงินสด</span></label>
+        </div>
+      </fieldset>
+      <div class="employee-account-actions">
+        <button class="button secondary reset-login-password" type="button">เปลี่ยนรหัสผ่าน</button>
+        <button class="button employee-delete-button delete-user" type="button">ลบบัญชี</button>
+      </div>
+      </div>
+      <p id="editEmployeeMessage" class="employee-dialog-message" role="status" aria-live="polite"></p>
+      <footer class="employee-dialog-actions"><button id="cancelEditEmployee" class="button secondary" type="button">ยกเลิก</button><button id="saveEditEmployee" class="button save" type="submit">บันทึกการแก้ไข</button></footer>
+    </form>
+  </dialog>
 
   <dialog id="createEmployeeDialog" class="employee-dialog">
     <form id="createEmployeeForm" method="dialog" class="employee-dialog-card">
@@ -138,8 +170,8 @@
     </form>
   </dialog>
 
-  <script type="module" src="./js/users-admin-v5-31-22.js?v=5.46.1"></script>
-  <script src="./js/tkn-safe-back.js?v=5.46.1"></script>
-  <script src="./js/app-shell-v5-19.js?v=5.46.1" defer></script>
+  <script type="module" src="./js/users-admin-v5-31-22.js?v=5.46.2"></script>
+  <script src="./js/tkn-safe-back.js?v=5.46.2"></script>
+  <script src="./js/app-shell-v5-19.js?v=5.46.2" defer></script>
 </body>
 </html>

@@ -96,7 +96,11 @@ try{
  await context.routeWebSocket(/inventory-test\.supabase\.co/,socket=>socket.close());
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
  await page.goto(base+'/users-admin.html?create=1');await page.locator('#rows tr[data-id]').waitFor();await page.locator('#createEmployeeDialog').waitFor();assert.ok(!page.url().includes('create=1'));await page.locator('#cancelEmployeeBtn').click();
- assert.equal(await page.locator('#rows .delete-user').isDisabled(),true);
+ assert.equal(await page.locator('#rows input,#rows select').count(),0);
+ await page.locator('#rows .user-edit-trigger').click();
+ assert.equal(await page.locator('#editEmployeeForm .delete-user').isDisabled(),true);
+ await page.locator('#cancelEditEmployee').click();
+ assert.equal(functionRequests,0,'Opening and cancelling an editor must never save an account');
  assert.ok(await page.locator('a[data-route-key=password]').count()>0);
  assert.equal(await page.locator('a[data-route-key=createUser]').count(),0);assert.ok(await page.locator('a[data-route-key=users]').count()>0);
  await page.locator('.tkn-mobile-menu').click();await page.locator('#tknLauncherMenuSearch').fill('สร้างผู้ใช้');assert.equal(await page.locator('.tkn-app-launcher a[data-route-key=users]:visible').count(),1);await page.locator('.tkn-app-launcher a[data-route-key=users]').click();await page.locator('#rows tr[data-id]').waitFor();assert.equal(await page.locator('#createEmployeeDialog').isVisible(),false);
@@ -108,17 +112,42 @@ try{
  await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('สร้างผู้ใช้เรียบร้อย แต่ยังโหลดรายการใหม่ไม่ได้'));await page.locator('#createEmployeeDialog').waitFor({state:'hidden'});assert.equal(functionRequests,1);assert.equal(accounts.size,2);assert.equal(await page.locator('#newLoginPassword').inputValue(),'');
  await page.locator('#reload').click();await page.locator('#rows tr').filter({hasText:'BROWSER01'}).waitFor();await page.locator('#search').fill('');
  let row=page.locator('#rows tr').filter({hasText:'BROWSER01'});await row.waitFor();
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'User cards must fit a phone');
- await row.locator('.employee-code').fill('BROWSER02');await row.locator('.save').click();await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('Login เรียบร้อย'));
- row=page.locator('#rows tr').filter({hasText:'BROWSER02'});await row.locator('.reset-login-password').click();await page.locator('#employeeNewPassword').fill('New006');await page.locator('#employeeConfirmPassword').fill('Other6');await page.locator('#saveEmployeePassword').click();await page.waitForFunction(()=>document.querySelector('#employeePasswordMessage').textContent.includes('ไม่ตรงกัน'));
+ for(const width of [320,390,768,1025,1280,1920]){
+  await page.setViewportSize({width,height:844});await page.evaluate(()=>document.fonts.ready);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'User rows must fit '+width);
+  assert.equal(await page.locator('.user-card .table-wrap').evaluate(node=>getComputedStyle(node,'::after').content),'none','Responsive rows need no horizontal-scroll hint');
+  const bounds=await page.locator('#rows tr[data-id]').evaluateAll(rows=>rows.map(row=>{const r=row.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));
+  assert.equal(bounds.length,2);assert.ok(Math.abs(bounds[0].x-bounds[1].x)<1&&bounds[1].y>=bounds[0].y+bounds[0].height-1,'Accounts must appear in separate rows '+width);
+  await row.locator('.user-edit-trigger').focus();await page.keyboard.press('Enter');await page.locator('#editEmployeeDialog:visible').waitFor();
+  const box=await page.locator('#editEmployeeDialog').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=845,'Editor fits '+width);
+  for(const selector of ['.employee-code','.role','.branch','#saveEditEmployee']){
+   const locator=page.locator('#editEmployeeForm '+selector);await locator.scrollIntoViewIfNeeded();
+   assert.ok(await locator.evaluate(node=>{const r=node.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===node||node.contains(hit);}),selector+' reachable '+width);
+  }
+  await page.screenshot({path:'test-results/users-editor-'+width+'.png'});
+  await page.locator('#cancelEditEmployee').click();assert.equal(await page.locator('#editEmployeeDialog').isVisible(),false);
+  await page.screenshot({path:'test-results/users-rows-'+width+'.png'});
+ }
+ await page.setViewportSize({width:390,height:480});await row.locator('.user-edit-trigger').click();await page.locator('#editEmployeeForm .pin').fill('1234');
+ for(const selector of ['#closeEditEmployee','#saveEditEmployee','#editEmployeeForm .reset-login-password','#editEmployeeForm .delete-user']){const control=page.locator(selector);await control.scrollIntoViewIfNeeded();assert.ok(await control.evaluate(node=>{const r=node.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.y>=0&&r.bottom<=innerHeight+1&&(hit===node||node.contains(hit));}),selector+' reachable with reduced viewport height');}
+ await page.locator('#cancelEditEmployee').click();
+ await page.setViewportSize({width:390,height:844});const editor=page.locator('#editEmployeeForm');
+ await row.locator('.user-edit-trigger').click();await editor.locator('.employee-code').fill('CANCELLED');await editor.locator('.pin').fill('6789');await page.keyboard.press('Escape');
+ await row.locator('.user-edit-trigger').click();assert.equal(await editor.locator('.employee-code').inputValue(),'BROWSER01');assert.equal(await editor.locator('.pin').inputValue(),'');
+ await editor.locator('.employee-code').fill('BROWSER02');await editor.locator('.role').selectOption('event_cashier');await editor.locator('.branch').selectOption('');await editor.locator('.max-discount').fill('15');await editor.locator('.drawer').check();
+ failSave=true;await page.locator('#saveEditEmployee').click();await page.waitForFunction(()=>document.querySelector('#editEmployeeMessage').textContent.includes('Simulated'));assert.equal(await page.locator('#editEmployeeDialog').isVisible(),true);assert.equal([...accounts.values()].find(account=>account.employee_code==='BROWSER01').email,'browser01@staff.tkn.local');failSave=false;
+ const beforeUpdate=functionRequests;await editor.evaluate(form=>{form.requestSubmit();form.requestSubmit();});await page.locator('#editEmployeeDialog').waitFor({state:'hidden'});await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('Login เรียบร้อย'));assert.equal(functionRequests,beforeUpdate+1);
+ const updated=[...accounts.values()].find(account=>account.employee_code==='BROWSER02');assert.equal(updated.role_code,'event_cashier');assert.equal(updated.cashier_branch_id,null);assert.equal(updated.max_discount_percent,15);assert.equal(updated.can_open_drawer,true);
+ row=page.locator('#rows tr').filter({hasText:'BROWSER02'});await row.locator('.user-edit-trigger').click();await editor.locator('.reset-login-password').click();await page.locator('#employeeNewPassword').fill('New006');await page.locator('#employeeConfirmPassword').fill('Other6');await page.locator('#saveEmployeePassword').click();await page.waitForFunction(()=>document.querySelector('#employeePasswordMessage').textContent.includes('ไม่ตรงกัน'));
  await page.locator('#employeeConfirmPassword').fill('New006');await page.screenshot({path:'test-results/users-mobile-password.png'});const before=functionRequests;
  await page.locator('#employeePasswordForm').evaluate(form=>{form.requestSubmit();form.requestSubmit();});await page.locator('#employeePasswordDialog').waitFor({state:'hidden'});assert.equal(functionRequests,before+1);assert.equal(await page.locator('#employeeNewPassword').inputValue(),'');
- await row.locator('.delete-user').click();await page.locator('#deleteAccountConfirm').fill('WRONG');await page.locator('#confirmDeleteEmployee').click();await page.waitForFunction(()=>document.querySelector('#deleteEmployeeMessage').textContent.includes('ให้ตรงกัน'));
+ assert.equal(await page.locator('#editEmployeeDialog').isVisible(),true);await editor.locator('.delete-user').click();await page.locator('#deleteAccountConfirm').fill('WRONG');await page.locator('#confirmDeleteEmployee').click();await page.waitForFunction(()=>document.querySelector('#deleteEmployeeMessage').textContent.includes('ให้ตรงกัน'));
  await page.locator('#deleteAccountConfirm').fill('BROWSER02');failDelete=true;await page.locator('#confirmDeleteEmployee').click();await page.waitForFunction(()=>document.querySelector('#deleteEmployeeMessage').textContent.includes('ปิดบัญชีแล้ว'));
  failDelete=false;await page.locator('#confirmDeleteEmployee').click();await page.locator('#deleteEmployeeDialog').waitFor({state:'hidden'});assert.equal(await page.locator('#rows tr[data-id]').count(),1);
- await page.screenshot({path:'test-results/users-mobile-after-delete.png'});
+ assert.equal(await page.locator('#editEmployeeDialog').isVisible(),false);await page.screenshot({path:'test-results/users-mobile-after-delete.png'});
+ actorRole='admin';await page.goto(base+'/users-admin.html');await page.locator('#rows .user-edit-trigger').click();assert.equal(await editor.locator('.role').isDisabled(),true);assert.equal(await page.locator('#saveEditEmployee').isDisabled(),true);assert.equal(await editor.locator('.reset-login-password').isDisabled(),true);assert.equal(await editor.locator('.role').inputValue(),'owner');await page.locator('#cancelEditEmployee').click();actorRole='owner';
  await page.goto(base+'/set-password.html?change=1');await page.locator('#passwordForm').waitFor();assert.equal(await page.locator('h1').textContent(),'เปลี่ยนรหัสผ่าน');await page.locator('#newPassword').fill('Own006');await page.locator('#confirmPassword').fill('Own006');await page.locator('#savePassword').click();await page.waitForFunction(()=>document.querySelector('#passwordMessage').textContent.includes('ทดสอบเข้าสู่ระบบด้วยอีเมลสำเร็จ'));assert.equal(passwordUpdates,1);assert.equal(signInChecks,1);
  assert.deepEqual(errors,[]);await context.close();
- fs.writeFileSync('test-results/employee-accounts.json',JSON.stringify({status:'passed',mobileWidth:390,create:true,updateCode:true,resetPassword:true,deleteRetry:true,selfPasswordChange:true,duplicateSubmitBlocked:true,productionAccountMutations:0,errors},null,2));
- console.log('PASS mobile create/update/password/delete UI, duplicate-submit protection, deletion retry and own password change; no production mutations');
+ fs.writeFileSync('test-results/employee-accounts.json',JSON.stringify({status:'passed',mobileWidth:390,rowEditorWidths:[320,390,768,1025,1280,1920],keyboardOpen:true,cancelPreservesAccount:true,protectedOwner:true,create:true,updateCode:true,resetPassword:true,deleteRetry:true,selfPasswordChange:true,duplicateSubmitBlocked:true,productionAccountMutations:0,errors},null,2));
+ console.log('PASS account rows and accessible popup editor at six widths; create/update/password/delete, cancellation, protected Owner, duplicate-submit protection and own password change; no production mutations');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
