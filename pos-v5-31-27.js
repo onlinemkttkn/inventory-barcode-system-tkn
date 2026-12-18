@@ -19,6 +19,7 @@ const ids = [
 ];
 const E = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 const cart = new Map();
+function focusProductSearch(){if(!document.body.classList.contains('pos-touch-workspace')||innerWidth>1440||document.activeElement===E.search)E.search.focus({preventScroll:true});}
 const QUICK_CASH = [1000,500,100,50,20,10];
 let access=null, cashier=null, shift=null, pendingSale=null;
 let boxSaleAccess=null;
@@ -404,7 +405,7 @@ async function openShiftWithCredentials(employeeCode,pin,openingFloat,messageEle
   refreshPosAvailability();
   await refreshBoxSaleAccess();
   setShiftLockVisible(false);
-  E.search.focus();
+  focusProductSearch();
   await writeAudit('SHIFT_OPEN','CASHIER_SHIFT',shift.shift_id,'เปิดกะแคชเชียร์',{
     employee_code:shift.employee_code,
     display_name:shift.display_name,
@@ -483,7 +484,7 @@ async function searchProducts(event){
     if(!products.length){E.results.innerHTML='';return msg(E.searchMsg,'สินค้านี้ถูกเก็บอยู่ในกล่อง ไม่มีจำนวนพร้อมขายหน้าร้าน','error')}
     E.results.innerHTML=products.map(p=>`<article class="product-result" data-id="${p.id}"><div><strong>${esc(p.name)}</strong><small>${esc(p.code)} · คงเหลือ ${p.stock.toLocaleString('th-TH')} · ${p.isPromo?`<s>${money(p.normalPrice)}</s> <b>${money(p.price)}</b> · ${esc(p.promoName)}`:money(p.price)}</small></div><button class="btn primary add-product" type="button">เพิ่ม</button></article>`).join('');
     E.results.querySelectorAll('.product-result').forEach(row=>{const p=products.find(x=>x.id===row.dataset.id);row.querySelector('button').onclick=()=>addProduct(p)});
-    if(exactProduct && products.length===1){addProduct(products[0]);E.search.value='';E.search.focus()}
+    if(exactProduct && products.length===1){addProduct(products[0]);E.search.value='';focusProductSearch()}
     msg(E.searchMsg,scan.kind==='PRODUCT_QR'?`อ่าน QR สำเร็จ: ${products[0]?.name||q}`:`พบ ${products.length} รายการ`,'success');
   }catch(err){msg(E.searchMsg,err.message||'ค้นสินค้าไม่สำเร็จ','error')}
   finally{E.searchButton.disabled=!hasBranch()}
