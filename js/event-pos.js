@@ -1,4 +1,5 @@
 import {EventStore,money,uuid} from './event-pos-store.js';
+import {EventHistory} from './event-history.js';
 const $=id=>document.getElementById(id),store=new EventStore(),fmt=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={DRAFT:'เตรียมสินค้า',OPEN:'เปิดขาย',COUNTING:'รอตรวจนับคืน',CLOSED:'ปิดงานแล้ว'};
 let owner='',catalog={events:[],branches:[],cashiers:[],can_manage:false,event_only:false},selected='',snapshot=null,local=null,allocation=new Map(),allocationRequest=null,createRequest=null,displayBill=null,paying=false,syncing=false,online=false,workspaceMode='auto',choiceRequired=false,accessBlocked=false;
@@ -6,6 +7,15 @@ let accessCatalog=null,assignmentSelection=null,managerSelection=null;
 let productMode=localStorage.getItem('tkn_event_product_mode')==='prices'?'prices':'catalog',saleView='products',paymentEvent='',lastSale=null;
 let selectionEpoch=0,validatingEvent='',accessLoad=null,backgroundRefresh=null,backgroundAgain=false;
 let cashierPrompted='',cashierAction='',cashierSubmitting=false;
+let eventScope='active';
+const eventGroup=event=>event.status==='CLOSED'?(event.archived_at?'archived':'closed'):'active';
+const eventHistory=new EventHistory({rpc,current:()=>snapshot,onChanged:applyArchivedEvent,message});
+async function applyArchivedEvent(next){
+ const id=next.event.id;catalog.events=catalog.events.map(event=>event.id===id?{...event,...next.event}:event);
+ if(selected===id){snapshot=next;if(local)await store.refresh(next);eventScope=eventGroup(next.event);await renderEvents();await render();}
+ await loadCatalog();
+}
+
 function openCashierDialog(action=''){
  if(!selected||snapshot?.event.cashier_id!==owner)throw new Error('ต้องใช้บัญชีผู้ขายประจำงานนี้');
  cashierAction=action;cashierPrompted=selected;window.TKNLiveUI.text($('eventCashierEventName'),snapshot.event.name);window.TKNLiveUI.text($('eventCashierMessage'),'');
@@ -20,7 +30,7 @@ function renderCashierAccess(){
  if(self&&local&&!local.sealed&&!cashier&&cashierPrompted!==selected)openCashierDialog();
 }
 const accessErrors={EVENT_ASSIGNMENT_PERMISSION_DENIED:'บัญชีนี้ไม่มีสิทธิ์มอบหมายผู้ขายในงานนี้',EVENT_DELEGATION_PERMISSION_DENIED:'เฉพาะผู้ดูแลที่มีสิทธิ์จัดการบัญชีและคลังของงานนี้เท่านั้นที่เพิ่มหรือถอนผู้มอบหมายได้',EVENT_ACCOUNT_MODE_PERMISSION_DENIED:'บัญชีนี้ไม่มีสิทธิ์เปลี่ยนรูปแบบบัญชีผู้ใช้',EVENT_ASSIGN_EVENT_ACCOUNT_ONLY:'ผู้ได้รับมอบหมายจัดงานเลือกได้เฉพาะบัญชี Event เท่านั้น',EVENT_PROTECTED_ACCOUNT:'ไม่สามารถเปลี่ยนบัญชีผู้ดูแลหรือบัญชีตัวเองจากหน้านี้',EVENT_ACCOUNT_UNAVAILABLE:'บัญชีนี้ยังไม่เปิดใช้งานหรือถูกปิดแล้ว',CLOSE_CASHIER_SHIFT_FIRST:'กรุณาปิดกะหน้าร้านของบัญชีนี้ก่อนเปลี่ยนให้ใช้เฉพาะ Event'};
-const errors={EVENT_ALREADY_PREPARED_ON_ANOTHER_DEVICE:'งานนี้มีเครื่องขายที่เตรียมไว้แล้ว ใช้เครื่องเดิมเพื่อป้องกันสต็อกชนกัน',EVENT_ASSIGNED_CASHIER_REQUIRED:'ให้บัญชีผู้ขายประจำงานเข้าสู่ระบบบนเครื่องที่จะนำไปขาย แล้วกดเตรียมขายออฟไลน์',EVENT_INSUFFICIENT_LOOSE_STOCK:'สต็อกนอกกล่องไม่พอ กรุณาเบิกสินค้าออกจากกล่องก่อน',EVENT_SEQUENCE_MISMATCH:'ลำดับบิลไม่ตรง กรุณาอัปเดตงานและส่งบิลอีกครั้ง',EVENT_DEVICE_ACCESS_DENIED:'เครื่องหรือบัญชีผู้ขายไม่ตรงกับงานนี้',EVENT_COUNT_MISMATCH:'จำนวนคืนรวมสูญเสียต้องเท่ากับยอดคงเหลือ',EVENT_FINISH_TERMINAL_FIRST:'ให้เครื่องขายกดหยุดขายและส่งบิลให้ครบก่อนตรวจนับคืน',EVENT_NOT_OPEN:'งานนี้หยุดขายแล้ว',EVENT_ACCESS_DENIED:'บัญชีนี้ไม่มีสิทธิ์เข้าถึงงานนี้',EVENT_PRODUCT_PRICE_OR_BASKET_CONFLICT:'SKU นี้เบิกไปแล้ว ต้องใช้ราคาและตะกร้าเดิม',EVENT_BILL_CONFLICT:'เลขบิลซ้ำแต่ข้อมูลไม่ตรง กรุณาสำรองบิลและตรวจสอบก่อนดำเนินการ'};
+const errors={EVENT_CLOSE_BEFORE_ARCHIVE:'กรุณาหยุดขาย ส่งบิล ตรวจนับคืน และปิดงานให้ครบก่อนจัดเก็บ',EVENT_ALREADY_PREPARED_ON_ANOTHER_DEVICE:'งานนี้มีเครื่องขายที่เตรียมไว้แล้ว ใช้เครื่องเดิมเพื่อป้องกันสต็อกชนกัน',EVENT_ASSIGNED_CASHIER_REQUIRED:'ให้บัญชีผู้ขายประจำงานเข้าสู่ระบบบนเครื่องที่จะนำไปขาย แล้วกดเตรียมขายออฟไลน์',EVENT_INSUFFICIENT_LOOSE_STOCK:'สต็อกนอกกล่องไม่พอ กรุณาเบิกสินค้าออกจากกล่องก่อน',EVENT_SEQUENCE_MISMATCH:'ลำดับบิลไม่ตรง กรุณาอัปเดตงานและส่งบิลอีกครั้ง',EVENT_DEVICE_ACCESS_DENIED:'เครื่องหรือบัญชีผู้ขายไม่ตรงกับงานนี้',EVENT_COUNT_MISMATCH:'จำนวนคืนรวมสูญเสียต้องเท่ากับยอดคงเหลือ',EVENT_FINISH_TERMINAL_FIRST:'ให้เครื่องขายกดหยุดขายและส่งบิลให้ครบก่อนตรวจนับคืน',EVENT_NOT_OPEN:'งานนี้หยุดขายแล้ว',EVENT_ACCESS_DENIED:'บัญชีนี้ไม่มีสิทธิ์เข้าถึงงานนี้',EVENT_PRODUCT_PRICE_OR_BASKET_CONFLICT:'SKU นี้เบิกไปแล้ว ต้องใช้ราคาและตะกร้าเดิม',EVENT_BILL_CONFLICT:'เลขบิลซ้ำแต่ข้อมูลไม่ตรง กรุณาสำรองบิลและตรวจสอบก่อนดำเนินการ'};
 function message(text,type=''){const raw=text?.message||String(text||'');window.TKNLiveUI.text($('message'),Object.entries({...errors,...accessErrors}).find(([key])=>raw.includes(key))?.[1]||raw);$('message').className=type;}
 function network(){ window.TKNLiveUI.text($('network'),validatingEvent?'ข้อมูลในเครื่อง · กำลังอัปเดต':online?'ออนไลน์ · ส่งบิลเข้าส่วนกลางได้':'ออฟไลน์ · บิลเก็บในเครื่องนี้'); }
 function storedUser(){try{const ref=new URL(window.SUPABASE_URL).hostname.split('.')[0],s=JSON.parse(localStorage.getItem('sb-'+ref+'-auth-token')||'null');return s?.user?.id||'';}catch{return '';}}
@@ -44,11 +54,27 @@ function renderAccountScope(){
  const restricted=catalog.event_only===true;$('eventChoiceGate').hidden=!!selected||!choiceRequired;window.TKNLiveUI.text($('eventChoiceNote'),restricted?'บัญชีนี้ใช้ได้เฉพาะ POS Event กรุณาเลือกงานที่ได้รับมอบหมายก่อนขาย':'เลือกงานที่ได้รับมอบหมายจากรายการด้านล่าง สินค้าและสต็อกจะแยกตามงานที่เลือก');
  window.TKNLiveUI.text($('eventHome'),restricted?'เลือกงาน':'หน้าหลัก');$('eventHome').href=restricted?'./event-pos.html?choose=1':'./dashboard.html';$('eventLogoLink').href=$('eventHome').href;window.TKNLiveUI.text($('manageMode'),restricted?'บิล / ส่งข้อมูล':'จัดการงาน / บิล');document.body.classList.toggle('event-only-account',restricted);
 }
-async function renderEvents(){if(accessBlocked)return;const events=await eventList();window.TKNLiveUI.html($('eventSelect'),'<option value="">เลือกงาน Event</option>'+events.map(e=>`<option value="${e.id}">${esc(e.name)} · ${labels[e.status]}</option>`).join(''),{scope:selected});window.TKNLiveUI.value($('eventSelect'),selected);window.TKNLiveUI.html($('eventCards'),events.filter(e=>e.status!=='CLOSED'||e.id===selected).map(e=>`<button type="button" class="event-card ${selected===e.id?'active':''}" data-event="${e.id}"><strong>${esc(e.name)}</strong><small>${esc(e.location||'ไม่ระบุสถานที่')} · ${labels[e.status]}</small><span>ยอดส่งแล้ว ฿${fmt(e.sales_total||0)} · ${Number(e.bill_count||0)} บิล</span></button>`).join(''),{scope:selected});$('newEvent').hidden=!catalog.can_manage;}
+async function renderEvents(){
+ if(accessBlocked)return;const events=await eventList(),current=events.find(e=>e.id===selected);
+ if(current)eventScope=eventGroup(current);
+ const query=$('eventSearch').value.trim().toLocaleLowerCase('th-TH');
+ const visible=events.filter(e=>eventGroup(e)===eventScope&&(!query||[e.name,e.code,e.location].some(value=>String(value||'').toLocaleLowerCase('th-TH').includes(query))));
+ const options=current&&!visible.some(e=>e.id===current.id)?[current,...visible]:visible;
+ window.TKNLiveUI.html($('eventSelect'),'<option value="">เลือกงาน Event</option>'+options.map(e=>'<option value="'+e.id+'">'+esc(e.name)+' · '+labels[e.status]+(e.archived_at?' · จัดเก็บแล้ว':'')+'</option>').join(''),{scope:selected});
+ window.TKNLiveUI.value($('eventSelect'),selected);
+ for(const button of $('eventScopes').querySelectorAll('[data-event-scope]')){
+  const key=button.dataset.eventScope,active=key===eventScope;
+  button.setAttribute('aria-pressed',String(active));button.classList.toggle('ghost',!active);
+  window.TKNLiveUI.text(button,({active:'กำลังดำเนินงาน',closed:'จบงานแล้ว',archived:'จัดเก็บแล้ว'})[key]+' ('+events.filter(e=>eventGroup(e)===key).length+')');
+ }
+ window.TKNLiveUI.html($('eventCards'),visible.map(e=>'<button type="button" class="event-card '+(selected===e.id?'active':'')+'" data-event="'+e.id+'"><strong>'+esc(e.name)+'</strong><small>'+esc(e.location||'ไม่ระบุสถานที่')+' · '+labels[e.status]+'</small><span>ยอดส่งแล้ว ฿'+fmt(e.sales_total||0)+' · '+Number(e.bill_count||0)+' บิล</span></button>').join('')||'<p class="empty">'+(query?'ไม่พบงานตามคำค้น':eventScope==='archived'?'ยังไม่มีงานที่จัดเก็บ':eventScope==='closed'?'ยังไม่มีงานที่ปิดแล้ว':'ยังไม่มีงานที่กำลังดำเนินงาน')+'</p>',{scope:selected});
+ $('newEvent').hidden=!catalog.can_manage;
+}
 async function loadCatalog(){const previous=catalog.event_only;let next;try{next=await rpc('event_catalog_v1');}catch(error){if(denied(error))blockAccount();throw error;}const previousCashier=$('cashier').value;catalog=next;accessBlocked=false;$('eventSelect').disabled=false;if(catalog.event_only&&!previous){choiceRequired=true;if(selected)await selectEvent('');}localStorage.setItem('tkn_event_only_'+owner,String(catalog.event_only===true));online=true;network();renderAccountScope();window.TKNLiveUI.html($('sourceBranch'),catalog.branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join(''),{scope:selected});const options=catalog.cashiers.map(c=>`<option value="${c.id}">${c.event_only?'Event · ':''}${esc(c.name)}</option>`).join('');window.TKNLiveUI.html($('cashier'),options,{scope:selected});window.TKNLiveUI.value($('cashier'),catalog.cashiers.some(c=>c.id===previousCashier)?previousCashier:owner);await renderEvents();}
 async function selectEvent(id,remote=true){
  if(accessBlocked)throw new Error('บัญชีไม่มีสิทธิ์ขาย กรุณาติดต่อผู้ดูแล');
  const epoch=++selectionEpoch,current=()=>selected===id&&selectionEpoch===epoch&&!accessBlocked;
+ eventHistory.reset(id);if($('receiptDialog').open)$('receiptDialog').close();displayBill=null;
  accessCatalog=null;assignmentSelection=null;managerSelection=null;$('sellerEventOnly').checked=false;$('managerEventOnly').checked=false;
  if(selected!==id){store.lockCashier(selected);cashierPrompted='';}if($('eventCashierDialog').open)$('eventCashierDialog').close();$('eventCashierPin').value='';
  closePayment();$('productDialog').close();$('mobileSaleBar').hidden=true;
@@ -103,7 +129,7 @@ async function render(){
   window.TKNLiveUI.html($('billHistory'),records.slice(-30).reverse().map(b=>`<div class="row"><div class="info"><b>บิล ${String(b.sequence).padStart(6,'0')} · ฿${fmt(b.payload.total)}</b><small>${new Date(b.payload.sold_at).toLocaleString('th-TH')} · ${b.status==='SYNCED'?'ส่งแล้ว':'รอส่ง'} · ${b.print_status==='SUBMITTED'?'ส่งพิมพ์แล้ว':b.print_status==='BROWSER'?'เปิดหน้าพิมพ์แล้ว':'ยังไม่ส่งพิมพ์'}</small></div><button type="button" class="ghost" data-bill="${b.id}">ดู / พิมพ์ซ้ำ</button></div>`).join('')||'<p class="empty">ยังไม่มีบิลในเครื่องนี้</p>',{scope:selected});
  }
  window.TKNLiveUI.html($('counts'),snapshot.items.map(p=>`<div class="count-row" data-count="${p.product_id}"><div class="info"><b>${esc(p.name)}</b><small>${esc(p.product_code)} · ${esc(p.basket)} · คงเหลือ ${p.remaining}</small></div><label>คืน<input data-return type="number" min="0" max="${p.remaining}" step="1" value="${p.remaining}"></label><label>สูญเสีย<input data-loss type="number" min="0" max="${p.remaining}" step="1" value="0"></label></div>`).join(''),{scope:selected});
- renderWorkspace();
+ renderWorkspace();eventHistory.render();
 }
 function available(p){return (local?.stock[p.product_id]||0)-(local?.cart[p.product_id]||0);}
 function saleProducts(){const query=$('scanCode').value.trim().replace(/^TKN-P-/i,'').toLocaleLowerCase('th-TH');return snapshot.items.filter(p=>(!$('basket').value||p.basket===$('basket').value)&&(!query||[p.name,p.product_code,p.barcode].some(value=>String(value||'').toLocaleLowerCase('th-TH').includes(query))));}
@@ -179,7 +205,10 @@ document.addEventListener('click',event=>{if(accountMenu.open&&!accountMenu.cont
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&accountMenu.open){accountMenu.open=false;accountMenu.querySelector('summary').focus({preventScroll:true});}});
 $('eventLogout').onclick=run(async()=>{accountMenu.open=false;const {error}=await window.supabaseClient.auth.signOut({scope:'local'});if(error)throw error;sessionStorage.removeItem('tkn_access_context_v3');localStorage.removeItem('tkn_access_context_shared_v4');location.replace('./index.html');});
 $('newEvent').onclick=()=>{workspaceMode='manage';renderWorkspace();$('createPanel').hidden=false;$('eventName').focus();};$('cancelCreate').onclick=()=>{$('createPanel').hidden=true;};
-$('createForm').onsubmit=run(async event=>{event.preventDefault();const fields={p_name:$('eventName').value.trim(),p_source_branch_id:$('sourceBranch').value,p_cashier_id:$('cashier').value,p_starts_on:$('startsOn').value,p_ends_on:$('endsOn').value,p_location:$('location').value.trim()},fingerprint=JSON.stringify(fields);if(createRequest?.fingerprint!==fingerprint)createRequest={fingerprint,id:uuid()};const result=await rpc('event_create_v1',{p_id:createRequest.id,...fields});$('createPanel').hidden=true;createRequest=null;await loadCatalog();await selectEvent(result.id);message('สร้างงานแล้ว เพิ่มสินค้าที่จะเบิกไปขายได้เลย');});
+$('createForm').onsubmit=run(async event=>{event.preventDefault();const fields={p_name:$('eventName').value.trim(),p_source_branch_id:$('sourceBranch').value,p_cashier_id:$('cashier').value,p_starts_on:$('startsOn').value,p_ends_on:$('endsOn').value,p_location:$('location').value.trim()},fingerprint=JSON.stringify(fields);if(createRequest?.fingerprint!==fingerprint)createRequest={fingerprint,id:uuid()};const result=await rpc('event_create_v1',{p_id:createRequest.id,...fields});$('createPanel').hidden=true;createRequest=null;eventScope='active';window.TKNLiveUI.value($('eventSearch'),'');await loadCatalog();await selectEvent(result.id);message('สร้างงานแล้ว เพิ่มสินค้าที่จะเบิกไปขายได้เลย');});
+$('eventScopes').onclick=run(async event=>{const button=event.target.closest('[data-event-scope]');if(!button)return;const scope=button.dataset.eventScope;if(!['active','closed','archived'].includes(scope))return;eventScope=scope;if(selected)await selectEvent('');else await renderEvents();});
+$('eventSearch').oninput=run(renderEvents);
+document.addEventListener('tkn:event-history-receipt',event=>{if(event.detail?.event_id===selected)showReceipt(event.detail);});
 $('eventSelect').onchange=run(e=>selectEvent(e.target.value));$('eventCards').onclick=run(e=>{const b=e.target.closest('[data-event]');if(b)return selectEvent(b.dataset.event);});$('refresh').onclick=run(async()=>{$('refresh').disabled=true;try{await refreshCurrent();message('อัปเดตงานแล้ว');}finally{$('refresh').disabled=false;}});
 $('searchForm').onsubmit=run(async event=>{event.preventDefault();const data=await rpc('get_inventory_scope_v1',{p_branch_id:snapshot.event.source_branch_id,p_search:$('stockSearch').value.trim().replace(/^TKN-P-/i,''),p_page_size:100});const items=data.items.filter(p=>Number(p.outside_box_quantity)>0&&p.is_active!==false);window.TKNLiveUI.html($('stockResults'),items.map(p=>`<div class="row"><div class="info"><b>${esc(p.name)}</b><small>${esc(p.product_code)} · นอกกล่อง ${p.outside_box_quantity} · ฿${fmt(p.selling_price)}</small></div><button type="button" data-stock="${p.product_id}">เพิ่ม</button></div>`).join('')||'<p class="empty">ไม่พบสินค้านอกกล่องที่พร้อมเบิก</p>',{scope:selected});$('stockResults').onclick=event=>{const button=event.target.closest('[data-stock]');if(!button)return;const p=items.find(x=>x.product_id===button.dataset.stock);if(!allocation.has(p.product_id))allocation.set(p.product_id,{...p,quantity:1,unit_price:Number(p.selling_price)||20,basket:'ตะกร้า 1'});allocationRequest=null;renderAllocation();};});
 $('allocationCart').oninput=e=>{const row=e.target.closest('[data-allocation]');if(row&&e.target.dataset.field){allocation.get(row.dataset.allocation)[e.target.dataset.field]=e.target.dataset.field==='basket'?e.target.value:Number(e.target.value);allocationRequest=null;}};

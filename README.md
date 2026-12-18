@@ -1,5 +1,7 @@
 # TKN Inventory Barcode
 
+[Event archive and history recovery 5.47.0](EVENT-HISTORY-20261218.md)
+
 [Event cashier PIN 5.46.0](EVENT-CASHIER-20261218.md)
 
 [POS mode selection and shared Event navigation 5.45.1](POS-MODES-20261218.md)
