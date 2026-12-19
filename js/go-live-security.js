@@ -35,7 +35,7 @@
       }
       return {anonymous: true, role: 'anonymous', permissions: []};
     }
-    const {data, error} = await window.supabaseClient.rpc('current_access_context');
+    const {data, error} = await (window.TKNAccessRequests?.read(window.supabaseClient,session)||window.supabaseClient.rpc('current_access_context'));
     if (error) throw error;
     if (!data?.is_active) throw new Error('บัญชีผู้ใช้งานถูกปิดใช้งาน');
     return data;

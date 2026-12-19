@@ -356,6 +356,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || isApiRequest(url)) return;
 
+  // Pinned vendor filenames are immutable; application code and API data stay network-first.
+  if (/\/js\/vendor\/(?:supabase-2\.120\.0|zxing-browser-0\.2\.1\.min)\.js$/.test(url.pathname)) {
+    event.respondWith(caches.open(STATIC_CACHE).then(async cache=>{const saved=await cache.match(request,{ignoreSearch:true});if(saved)return saved;const response=await fetch(request);if(response.ok)await cache.put(request,response.clone());return response;}));
+    return;
+  }
+
   if (request.destination === 'manifest' || url.pathname.endsWith('/manifest.webmanifest') || /\/assets\/icons\/[^/]+\.(?:png|svg|ico)$/.test(url.pathname)) {
     event.respondWith(networkFirst(request, STATIC_CACHE, undefined, true));
     return;

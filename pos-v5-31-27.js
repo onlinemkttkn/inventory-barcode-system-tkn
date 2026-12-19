@@ -354,7 +354,7 @@ async function loadBranches(){
 async function init(){
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error||!session){location.replace('./index.html');return}
-  const context=await supabaseClient.rpc('current_access_context');
+  const context=await (window.TKNAccessRequests?.read(supabaseClient,session)||supabaseClient.rpc('current_access_context'));
   if(context.error||!context.data?.user_id||context.data.is_active!==true){await logout();return}
   access=context.data;
   window.TKNPosModes?.setAccess(access);

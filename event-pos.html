@@ -3,17 +3,17 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Event POS · เถ้าแก่น้อย ชลบุรี</title>
- <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.49.1">
- <link rel="icon" href="./favicon.svg?v=5.49.1"><link rel="stylesheet" href="./css/global-font.css?v=5.49.1">
- <link rel="stylesheet" href="./css/event-pos.css?v=5.49.1"><script src="./js/tkn-release.js?v=5.49.1"></script>
-<script src="./js/tkn-live-ui.js?v=5.49.1"></script>
-<link rel="stylesheet" href="./css/tkn-pos-modes.css?v=5.49.1">
-<script src="./js/tkn-pos-modes.js?v=5.49.1" defer></script>
-<link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.49.1">
-<script src="./js/tkn-shell-layout.js?v=5.49.1"></script>
-<script src="./js/app-shell-v5-19.js?v=5.49.1" defer></script>
-<link rel="stylesheet" href="./css/event-pos-workspace.css?v=5.49.1">
-<link rel="license" href="./js/vendor/zxing-browser-0.2.1.LICENSE.txt?v=5.49.1">
+ <meta name="theme-color" content="#c8101e"><link rel="manifest" href="./manifest.webmanifest?v=5.50.0">
+ <link rel="icon" href="./favicon.svg?v=5.50.0"><link rel="stylesheet" href="./css/global-font.css?v=5.50.0">
+ <link rel="stylesheet" href="./css/event-pos.css?v=5.50.0"><script src="./js/tkn-release.js?v=5.50.0"></script>
+<script src="./js/tkn-live-ui.js?v=5.50.0"></script>
+<link rel="stylesheet" href="./css/tkn-pos-modes.css?v=5.50.0">
+<script src="./js/tkn-pos-modes.js?v=5.50.0" defer></script>
+<link rel="stylesheet" href="./css/app-shell-v5-19.css?v=5.50.0">
+<script src="./js/tkn-shell-layout.js?v=5.50.0"></script>
+<script src="./js/app-shell-v5-19.js?v=5.50.0" defer></script>
+<link rel="stylesheet" href="./css/event-pos-workspace.css?v=5.50.0">
+<link rel="license" href="./js/vendor/zxing-browser-0.2.1.LICENSE.txt?v=5.50.0">
 </head>
 <body>
  <header class="event-header"><a id="eventLogoLink" href="./dashboard.html" aria-label="กลับหน้าหลัก"><img src="./assets/tkn-company-logo.png" alt="เถ้าแก่น้อย ชลบุรี"></a><div><h1>Event POS</h1><span id="network">กำลังเปิดเครื่องขาย…</span></div><a id="eventHome" class="button ghost" href="./dashboard.html">หน้าหลัก</a><details id="eventAccountMenu" class="event-account-menu" hidden><summary>บัญชีของฉัน <span aria-hidden="true">▾</span></summary><nav class="event-account-actions" aria-label="บัญชีของฉัน"><a href="./set-password.html?change=1">เปลี่ยนรหัสผ่าน</a><button id="eventLogout" type="button">ออกจากระบบ</button></nav></details></header>
@@ -77,7 +77,7 @@
  <dialog id="productDialog"><h2 id="productDialogTitle">เลือกสินค้า</h2><div id="productChoices"></div><button id="closeProducts" class="ghost">ยกเลิก</button></dialog>
  <dialog id="receiptDialog" aria-label="ใบเสร็จ Event"><div class="receipt-actions"><button id="printReceipt">พิมพ์บิลนี้</button><button id="receiptPrintSettings" class="ghost">ตั้งค่าพิมพ์</button><button id="closeReceipt" class="ghost">ขายต่อ</button></div><p id="eventPrintStatus" class="note" role="status" aria-live="polite"></p><div id="receiptPaper"></div></dialog>
  <dialog id="eventPrintDialog" aria-labelledby="eventPrintTitle"><form id="eventPrintForm" class="event-payment-form"><div class="section-heading"><h2 id="eventPrintTitle">ตั้งค่าพิมพ์บิล Event</h2><button id="closeEventPrint" type="button" class="ghost" aria-label="ปิดตั้งค่าพิมพ์">×</button></div><label>การพิมพ์จากเครื่องนี้<select id="eventPrintMode"><option value="AUTO">อัตโนมัติตามอุปกรณ์</option><option value="BROWSER">หน้าพิมพ์ของมือถือ / iPad / เบราว์เซอร์</option><option value="HARDWARE">TKN Hardware ที่เชื่อมต่อไว้</option></select></label><label>ขนาดกระดาษ<select id="eventPaperWidth"><option value="58">58 มม.</option><option value="80">80 มม.</option></select></label><p id="eventPrintHelp" class="note"></p><p class="note">ตั้งค่าเฉพาะเครื่องนี้ ทดสอบพิมพ์ก่อนเริ่มงาน และเก็บบิลเดิมไว้พิมพ์ซ้ำได้</p><div class="event-print-actions"><button id="testEventPrint" type="button" class="ghost">ทดสอบใบเสร็จ</button><button type="submit">บันทึกการตั้งค่า</button></div></form></dialog>
- <script src="./js/vendor/supabase-2.120.0.js?v=5.49.1"></script><script src="./js/supabase-settings.js?v=5.49.1"></script><script src="./js/supabase-config.js?v=5.49.1"></script>
- <script src="./js/tkn-hardware-client.js?v=5.49.1"></script><script src="./js/vendor/zxing-browser-0.2.1.min.js?v=5.49.1" defer></script><script src="./js/tkn-product-pattern-v5-25-1.js?v=5.49.1"></script><script src="./js/tkn-unified-scanner-v5-29-0.js?v=5.49.1" defer></script><script type="module" src="./js/event-pos.js?v=5.49.1"></script>
+ <script src="./js/vendor/supabase-2.120.0.js?v=5.50.0"></script><script src="./js/supabase-settings.js?v=5.50.0"></script><script src="./js/supabase-config.js?v=5.50.0"></script>
+ <script src="./js/tkn-hardware-client.js?v=5.50.0"></script><script src="./js/vendor/zxing-browser-0.2.1.min.js?v=5.50.0" async data-tkn-zxing="1"></script><script src="./js/tkn-product-pattern-v5-25-1.js?v=5.50.0"></script><script src="./js/tkn-unified-scanner-v5-29-0.js?v=5.50.0" defer></script><script type="module" src="./js/event-pos.js?v=5.50.0"></script>
 </body>
 </html>

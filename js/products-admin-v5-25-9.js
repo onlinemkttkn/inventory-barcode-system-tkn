@@ -160,7 +160,7 @@ async function init(){
   if(!session){location.href='./dashboard.html';return}
 
   const {data:a,error:accessError}=
-    await supabaseClient.rpc('current_access_context');
+    await (window.TKNAccessRequests?.read(supabaseClient,session)||supabaseClient.rpc('current_access_context'));
 
   if(accessError||!a?.user_id||a.is_active!==true){
     location.href='./dashboard.html';
@@ -185,8 +185,7 @@ async function init(){
     return;
   }
 
-  await loadOptions();
-  await loadProducts();
+  await Promise.all([loadOptions(),loadProducts()]);
   applyCreateIntent();
 }
 

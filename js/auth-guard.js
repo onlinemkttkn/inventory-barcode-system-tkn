@@ -159,10 +159,10 @@
 
     if (!accessRequest) {
       accessRequest = (async () => {
-        let result = await client().rpc('current_access_context');
+        let result = await (window.TKNAccessRequests?.read(client(),session,{force:forceRefresh}) || client().rpc('current_access_context'));
         if (result.error) {
           await sleep(260);
-          result = await client().rpc('current_access_context');
+          result = await (window.TKNAccessRequests?.read(client(),session,{force:true}) || client().rpc('current_access_context'));
         }
 
         if (result.error) {

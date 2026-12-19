@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.49.1';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.50.0';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -246,7 +246,7 @@
     while (!window.supabaseClient && Date.now() - startedAt < timeoutMs) await sleep(40);
     if (window.supabaseClient) return window.supabaseClient;
     try {
-      if (!window.supabase?.createClient) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0');
+      if (!window.supabase?.createClient) await loadScript('./js/vendor/supabase-2.120.0.js');
       if (!window.TKN_SUPABASE_CONFIG) await loadScript('./js/supabase-settings.js?v=clean-1');
       if (!window.supabaseClient) await loadScript('./js/supabase-config.js?v=clean-1');
     } catch (error) {
@@ -312,7 +312,7 @@
     let lastError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        const result = await client.rpc(ACCESS_RPC);
+        const result = await (window.TKNAccessRequests?.read(client,session,{force:attempt>0}) || client.rpc(ACCESS_RPC));
         const access = normalizeAccess(result.data);
         if (!result.error && access?.user_id === session.user.id) {
           if (access.is_active !== true) {

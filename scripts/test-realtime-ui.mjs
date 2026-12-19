@@ -9,13 +9,13 @@ const indicator={dataset:{}},status={textContent:''};
 const context={console,navigator:{onLine:true},document:{hidden:false,getElementById:id=>id==='realtimeIndicator'?indicator:status,addEventListener:(name,fn)=>documentEvents[name]=fn},
  setTimeout:(fn,delay)=>{const id=++serial;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{const id=++serial;intervals.set(id,{fn,delay});return id;},clearInterval:id=>intervals.delete(id),
  addEventListener:(name,fn)=>events[name]=fn,
- TKNDashboardRange:{reload:options=>{assert.equal(options.quiet,true);reads++;return reads===1?new Promise(resolve=>resolveRead=resolve):Promise.resolve(true);}},
+ TKNDashboardRange:{getData:()=>null,isLoading:()=>false,reload:options=>{assert.equal(options.quiet,true);reads++;return reads===1?new Promise(resolve=>resolveRead=resolve):Promise.resolve(true);}},
  supabaseClient:{removeChannel:()=>removed++,channel:()=>{const builder={on:(name,filter,fn)=>{watched.push({name,filter,fn});return builder;},subscribe:fn=>{fn('SUBSCRIBED');return builder;}};return builder;}}};
 context.window=context;vm.runInNewContext(fs.readFileSync('js/dashboard-realtime.js','utf8'),context);
 function flush(){const entry=[...timers].find(([,value])=>value.delay===120);assert.ok(entry,'Expected a queued refresh');timers.delete(entry[0]);return entry[1].fn();}
-const first=flush();await Promise.resolve();assert.equal(reads,1);for(let i=0;i<20;i++)watched[0].fn();assert.equal(timers.size,0);resolveRead(true);await first;assert.equal(timers.size,1);await flush();assert.equal(reads,2);assert.equal(new Set(watched.map(w=>w.filter.table)).size,watched.length);assert.equal([...intervals.values()][0].delay,30000);
+assert.equal(timers.size,0,'The first dashboard load owns the initial read');watched[0].fn();const first=flush();await Promise.resolve();assert.equal(reads,1);for(let i=0;i<20;i++)watched[0].fn();assert.equal(timers.size,0);resolveRead(true);await first;assert.equal(timers.size,1);await flush();assert.equal(reads,2);assert.equal(new Set(watched.map(w=>w.filter.table)).size,watched.length);assert.equal([...intervals.values()][0].delay,30000);
 context.document.hidden=true;watched[0].fn();await flush();assert.equal(reads,2);context.document.hidden=false;documentEvents.visibilitychange();await flush();assert.equal(reads,3);
-events.beforeunload();assert.equal(timers.size,0);assert.equal(intervals.size,0);assert.equal(removed,1);
+context.TKNDashboardRange.getData=()=>({});events.online();await flush();assert.equal(reads,4,'Reconnect refreshes existing dashboard data');events.beforeunload();assert.equal(timers.size,0);assert.equal(intervals.size,0);assert.equal(removed,2);
 console.log('PASS realtime burst coalescing, trailing refresh, visibility recovery, unchanged polling fallback and cleanup');
 
 let browser;

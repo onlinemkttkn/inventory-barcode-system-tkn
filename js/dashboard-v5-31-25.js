@@ -55,6 +55,7 @@ let chart = null;
 let currentProfile = null;
 let isRenderingSession = false;
 let dashboardLoadId=0;
+let dashboardLoadsPending=0;
 let branchesLoaded = false;
 let productTypesLoaded = false;
 let lastDashboardData = null;
@@ -273,7 +274,7 @@ async function init() {
 async function routeSessionToLandingIfNeeded(session) {
   if (!session?.user?.id) return null;
   try {
-    const { data, error } = await supabaseClient.rpc('current_access_context');
+    const { data, error } = await (window.TKNAccessRequests?.read(supabaseClient,session)||supabaseClient.rpc('current_access_context'));
     if (error || !data?.user_id || String(data.user_id) !== String(session.user.id)) return null;
     if (data.is_active === false) {
       await supabaseClient.auth.signOut().catch(() => null);
@@ -331,7 +332,8 @@ async function renderSession(session) {
     }
     const landingCheck = await routeSessionToLandingIfNeeded(session);
     if (landingCheck?.redirected) return;
-    let access = window.TKNAuthGuard
+    const verified=landingCheck?.access;
+    let access = verified?.is_active===true&&Array.isArray(verified.permissions)&&verified.permissions.includes('dashboard.view') ? verified : window.TKNAuthGuard
       ? await window.TKNAuthGuard.requireAccess('dashboard.view', { session, loadingText: 'กำลังโหลด Dashboard...' })
       : { user_id: session.user.id, email: session.user.email, permissions: ['dashboard.view'] };
     if (!access) return;
@@ -343,8 +345,7 @@ async function renderSession(session) {
     currentProfile = { id: access.user_id, email: access.email, role: access.role, full_name: access.full_name, is_active: access.is_active };
     showApp();
     E.welcomeText.textContent = `${access.full_name || access.email} • ${{ owner: 'เจ้าของกิจการ', admin: 'ผู้ดูแลระบบ', secretary: 'เลขานุการ' }[access.role] || access.role || 'ผู้ใช้งาน'}`;
-    if (!branchesLoaded) { await loadBranches(); branchesLoaded = true; }
-    if (!productTypesLoaded) { await loadProductTypes(); productTypesLoaded = true; }
+    await Promise.all([!branchesLoaded?loadBranches().then(()=>{branchesLoaded=true;}):null,!productTypesLoaded?loadProductTypes().then(()=>{productTypesLoaded=true;}):null]);
     await loadDashboard();
   } catch (error) {
     console.error('Render session error:', error);
@@ -501,6 +502,7 @@ async function loadDashboard(options={}) {
  const request=++dashboardLoadId,branchId=automatic?dashboardAppliedQuery.branchId:E.branchFilter.value||null,categoryId=automatic?dashboardAppliedQuery.categoryId:E.productTypeFilter?.value||null;
  const scopeKey=JSON.stringify([range.startDate,range.endDate,branchId,categoryId]),sameScope=!!lastDashboardData&&dashboardVisibleScope===scopeKey,quiet=options.quiet===true&&sameScope;
  if(!automatic){saveRange();updateRangeLabels();}if(!quiet){E.refreshBtn.disabled=true;E.applyRange.disabled=true;msg(E.rangeMessage,'กำลังโหลดข้อมูล...');msg(E.dashboardMessage,'กำลังโหลดข้อมูล...');}
+ dashboardLoadsPending++;
  try{
   const {data,error}=await supabaseClient.rpc('get_dashboard_scope_v1',{p_start_date:range.startDate,p_end_date:range.endDate,p_branch_id:branchId,p_category_id:categoryId,p_limit:10});
   if(request!==dashboardLoadId)return false;if(error)throw error;
@@ -517,7 +519,7 @@ async function loadDashboard(options={}) {
    if(chart){chart.destroy();chart=null;}lastDashboardData=null;dashboardVisibleScope='';window.TKNLiveUI.text(document.getElementById('dashboardStockScope'),'ยังรวมยอดไม่ได้ กรุณาลองใหม่');
   }
   msg(E.dashboardMessage,(sameScope?'อัปเดตยังไม่สำเร็จ แสดงข้อมูลล่าสุดที่โหลดได้ · ':'โหลด Dashboard ไม่สำเร็จ: ')+error.message,'error');if(!quiet)msg(E.rangeMessage,error.message,'error');return false;
- }finally{if(request===dashboardLoadId){E.refreshBtn.disabled=false;E.applyRange.disabled=false;}}
+ }finally{dashboardLoadsPending--;if(request===dashboardLoadId){E.refreshBtn.disabled=false;E.applyRange.disabled=false;}}
 }
 
 function renderSummary(summary) {
@@ -647,6 +649,7 @@ window.TKNDashboardRange = Object.freeze({
   reload: loadDashboard,
   getRange: selectedRange,
   getData: () => lastDashboardData,
+  isLoading: () => dashboardLoadsPending>0,
 });
 
 init();
