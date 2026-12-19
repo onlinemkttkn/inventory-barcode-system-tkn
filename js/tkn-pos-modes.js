@@ -23,7 +23,7 @@
   eventOnly=bars[0].querySelector('[aria-current=page]')?.dataset.posMode==='event'&&localStorage.getItem('tkn_event_only_'+id)==='true';
   for(const [storage,key] of [[sessionStorage,'tkn_access_context_v3'],[localStorage,'tkn_access_context_shared_v4']]){try{const cached=JSON.parse(storage.getItem(key)||'null')?.data;if(cached?.user_id===id){setAccess(cached);break;}}catch{}}
   render();if(!navigator.onLine)return;
-  try{const {data,error}=await client.rpc('current_access_context').abortSignal(AbortSignal.timeout(15000));if(!error&&data?.user_id===id)setAccess(data);}catch{}
+  try{const result=window.TKNAccessRequests?.read(client,data.session)||client.rpc('current_access_context').abortSignal(AbortSignal.timeout(15000));const {data:context,error}=await result;if(!error&&context?.user_id===id)setAccess(context);}catch{}
  }
  render();load().catch(()=>{});
 })();

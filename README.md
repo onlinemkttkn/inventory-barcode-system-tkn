@@ -1,5 +1,7 @@
 # TKN Inventory Barcode
 
+[ลดเวลาเปิดหน้าและโหลดข้อมูล รุ่น 5.50.0](PERFORMANCE-20261219.md)
+
 [POS Event บนมือถือ/iPad และพิมพ์บิล รุ่น 5.49.1](EVENT-TOUCH-PRINT-20261218.md)
 
 [POS มือถือและ iPad รุ่น 5.48.0](POS-TOUCH-20261218.md)

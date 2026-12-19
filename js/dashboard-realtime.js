@@ -24,7 +24,7 @@
       for(const table of ['sales','sales_returns','branch_inventory','products','categories','transfer_documents','marketplace_receiving_sessions','marketplace_receiving_items','stock_boxes','stock_box_items','label_print_queue'])builder.on('postgres_changes',{event:'*',schema:'public',table},()=>requestRefresh('realtime'));
       channel=builder.subscribe(status=>{
         if(disposed)return;
-        if(status==='SUBSCRIBED'){setState('connected','Realtime พร้อมใช้งาน');requestRefresh('connected');}
+        if(status==='SUBSCRIBED'){setState('connected','Realtime พร้อมใช้งาน');const range=window.TKNDashboardRange;if(typeof range?.getData==='function'&&!range.getData()&&range.isLoading?.()===false)return;requestRefresh('connected');}
         else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){setState('offline','Realtime ขัดข้อง — ระบบตรวจข้อมูลทุก 30 วินาที');clearTimeout(reconnectTimer);reconnectTimer=setTimeout(subscribe,10000);}
       });
     }catch{setState('offline','Realtime ขัดข้อง — ระบบตรวจข้อมูลทุก 30 วินาที');}

@@ -194,10 +194,12 @@ async function refreshCurrent(){
  if(backgroundRefresh){backgroundAgain=true;return backgroundRefresh;}
  const id=selected,epoch=selectionEpoch;
  const promise=(async()=>{
-  await loadCatalog();if(accessBlocked||id!==selected||epoch!==selectionEpoch||!id)return false;
   const pending=local?(await store.bills(id)).some(b=>b.status!=='SYNCED'):false;
+  // Independent reads run together. Authorization and selection are checked before applying either result.
+  const snapshotRequest=id&&!pending?rpc('event_snapshot_v1',{p_event_id:id}).then(data=>({data}),error=>({error})):null;
+  await loadCatalog();if(accessBlocked||id!==selected||epoch!==selectionEpoch||!id)return false;
   if(pending&&!syncing){await synchronize(id,false);return true;}
-  const next=await rpc('event_snapshot_v1',{p_event_id:id});if(accessBlocked||id!==selected||epoch!==selectionEpoch)return false;
+  const response=snapshotRequest?await snapshotRequest:{data:await rpc('event_snapshot_v1',{p_event_id:id})};if(response.error)throw response.error;const next=response.data;if(accessBlocked||id!==selected||epoch!==selectionEpoch)return false;
   const cached=await store.get(id);let state=null;if(cached?.owner_id===owner)state=await store.refresh(next);
   if(accessBlocked||id!==selected||epoch!==selectionEpoch)return false;
   local=state;snapshot=state?.snapshot||next;online=true;await render();network();if(snapshot.access?.can_assign)void loadEventAccess();return true;
