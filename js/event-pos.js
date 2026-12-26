@@ -233,20 +233,25 @@ $('allocationCart').oninput=e=>{const row=e.target.closest('[data-allocation]');
 $('allocationCart').onclick=e=>{const b=e.target.closest('[data-remove]');if(b){allocation.delete(b.dataset.remove);allocationRequest=null;renderAllocation();}};
 $('allocate').onclick=run(async()=>{if(!allocation.size)throw new Error('กรุณาเพิ่มสินค้า');const items=[...allocation.values()].map(p=>({product_id:p.product_id,quantity:p.quantity,unit_price:p.unit_price,basket:p.basket.trim()}));for(const p of items)if(!Number.isInteger(p.quantity)||p.quantity<=0||!p.basket||!Number.isFinite(p.unit_price)||p.unit_price<=0)throw new Error('ตรวจสอบจำนวนเต็ม ราคามากกว่า 0 และชื่อตะกร้า');allocationRequest=allocationRequest||uuid();$('allocate').disabled=true;try{await rpc('event_allocate_v1',{p_event_id:selected,p_request_id:allocationRequest,p_items:items});allocation.clear();allocationRequest=null;await selectEvent(selected);message('เบิกสินค้าเข้างานแล้ว ยอดคลังต้นทางถูกโอนเข้า Event');}finally{renderAllocation();}});
 async function prepareTerminal(){
- if(preparingTerminal)return;
- if(!local&&!eventHasStock()){showEventSetup('allocationPanel','กรุณาเบิกสินค้าเข้างานก่อนเริ่มขาย');return;}
- if(!store.cashierSession(selected)){openCashierDialog('prepare');return;}
- const id=selected,epoch=selectionEpoch;preparingTerminal=true;$('prepare').disabled=true;renderWorkspace();
+ if(preparingTerminal)return false;
+ if(!local&&!eventHasStock()){showEventSetup('allocationPanel','กรุณาเบิกสินค้าเข้างานก่อนเริ่มขาย');return false;}
+ if(!store.cashierSession(selected)){openCashierDialog('prepare');return false;}
+ const id=selected,epoch=selectionEpoch,current=()=>selected===id&&selectionEpoch===epoch&&!accessBlocked;preparingTerminal=true;$('prepare').disabled=true;renderWorkspace();
  try{
   message('กำลังดาวน์โหลดและตรวจสอบหน้าขายออฟไลน์…');await ensureOfflineReady();
-  if(selected!==id||selectionEpoch!==epoch)throw new Error('เปลี่ยนงานแล้ว กรุณากดเริ่มขายสำหรับงานที่เลือกอีกครั้ง');
+  if(!current())return false;
   const key='tkn_event_device_'+owner+'_'+id;let credentials;try{credentials=JSON.parse(localStorage.getItem(key)||'null');}catch{}
   if(!credentials){credentials={device:uuid(),secret:(uuid()+uuid()).replaceAll('-','')};localStorage.setItem(key,JSON.stringify(credentials));}
   const snap=await rpc('event_prepare_v1',{p_event_id:id,p_device_id:credentials.device,p_secret:credentials.secret});await store.prepare(snap,owner,credentials.device,credentials.secret);
-  if(selected!==id||selectionEpoch!==epoch)return;
-  workspaceMode='sell';snapshot=snap;local=await store.get(id);const persisted=await navigator.storage?.persist?.();
-  message(persisted?'เตรียมขายออฟไลน์แล้ว เปิดหน้านี้ไว้ก่อนออกงาน':'เตรียมขายออฟไลน์แล้ว แนะนำสำรองบิลระหว่างงาน และอย่าล้างข้อมูลเว็บไซต์');await loadCatalog();if(selected===id&&selectionEpoch===epoch)await render();
- }catch(error){if(/EVENT_CASHIER_PIN_REQUIRED/.test(error.message)&&selected===id&&selectionEpoch===epoch){store.lockCashier(id);openCashierDialog('prepare');return;}throw error;}
+  if(!current())return false;
+  const state=await store.get(id);if(!current())return false;
+  let persisted=false;try{persisted=!!(await navigator.storage?.persist?.());}catch{}
+  if(!current())return false;
+  workspaceMode='sell';snapshot=snap;local=state;await render();if(!current())return false;
+  message(persisted?'เตรียมขายออฟไลน์แล้ว เปิดหน้านี้ไว้ก่อนออกงาน':'เตรียมขายออฟไลน์แล้ว แนะนำสำรองบิลระหว่างงาน และอย่าล้างข้อมูลเว็บไซต์');
+  try{await loadCatalog();}catch(error){if(denied(error))throw error;if(current())message('เตรียมเครื่องขายแล้ว · อัปเดตรายการงานไม่สำเร็จ กดอัปเดตงานอีกครั้งเมื่อออนไลน์');}
+  if(!current())return false;await render();return current();
+ }catch(error){if(!current())return false;if(/EVENT_CASHIER_PIN_REQUIRED/.test(error.message)){store.lockCashier(id);openCashierDialog('prepare');const note='กรุณายืนยันรหัสขายอีกครั้งก่อนเตรียมเครื่อง';window.TKNLiveUI.text($('eventCashierMessage'),note);message(note);return false;}throw error;}
  finally{preparingTerminal=false;$('prepare').disabled=false;if(snapshot)renderWorkspace();}
 }
 $('prepare').onclick=run(prepareTerminal);
@@ -256,9 +261,9 @@ function closeCashierDialog(){if(cashierSubmitting)return;$('eventCashierDialog'
 $('closeEventCashier').onclick=closeCashierDialog;$('eventCashierDialog').addEventListener('cancel',event=>{event.preventDefault();closeCashierDialog();});
 $('eventCashierForm').onsubmit=async event=>{
  event.preventDefault();if(cashierSubmitting)return;const id=selected,epoch=selectionEpoch,action=cashierAction;cashierSubmitting=true;$('confirmEventCashier').disabled=true;window.TKNLiveUI.text($('eventCashierMessage'),'กำลังยืนยันรหัสขาย…');
- try{const profile=await store.unlockCashier(id,owner,$('eventEmployeeCode').value,$('eventCashierPin').value);if(selected!==id||selectionEpoch!==epoch)throw new Error('เปลี่ยนงานแล้ว กรุณาเปิดรหัสขายอีกครั้ง');snapshot.cashier_profile=profile;local=await store.get(id);$('eventCashierDialog').close();cashierAction='';workspaceMode='sell';if(action==='prepare')await prepareTerminal();else await render();message('เปิดรหัสขายแล้ว · '+profile.employee_code+' · '+profile.display_name);}
- catch(error){if($('eventCashierDialog').open)window.TKNLiveUI.text($('eventCashierMessage'),error.message||'ยืนยันรหัสขายไม่สำเร็จ');else{message(error,'error');$('message').scrollIntoView({block:'center',behavior:'instant'});}}
- finally{$('eventCashierPin').value='';cashierSubmitting=false;$('confirmEventCashier').disabled=false;}
+ try{const profile=await store.unlockCashier(id,owner,$('eventEmployeeCode').value,$('eventCashierPin').value);if(selected!==id||selectionEpoch!==epoch)return;const state=await store.get(id);if(selected!==id||selectionEpoch!==epoch)return;snapshot.cashier_profile=profile;local=state;$('eventCashierDialog').close();cashierAction='';workspaceMode='sell';if(action==='prepare'){if(!await prepareTerminal())return;}else await render();if(selected===id&&selectionEpoch===epoch&&store.cashierSession(id))message('เปิดรหัสขายแล้ว · '+profile.employee_code+' · '+profile.display_name);}
+ catch(error){if(selected!==id||selectionEpoch!==epoch)return;if($('eventCashierDialog').open)window.TKNLiveUI.text($('eventCashierMessage'),error.message||'ยืนยันรหัสขายไม่สำเร็จ');else{message(error,'error');$('message').scrollIntoView({block:'center',behavior:'instant'});}}
+ finally{if(selected===id&&selectionEpoch===epoch||!$('eventCashierDialog').open)$('eventCashierPin').value='';cashierSubmitting=false;$('confirmEventCashier').disabled=false;}
 };
 $('basket').onchange=renderPrices;
 $('scanCode').oninput=renderPrices;$('productGrid').onclick=run(async event=>{const button=event.target.closest('[data-product]');if(button)await addProduct(button.dataset.product);});
