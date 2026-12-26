@@ -3,7 +3,7 @@
   if(window.__tknAppShellInitialized)return;
   window.__tknAppShellInitialized=true;
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.50.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.50.1';
   const COMPANY_DEFAULT = 'เถ้าแก่น้อย ชลบุรี';
   let COMPANY = COMPANY_DEFAULT;
   let BRANDING = {
@@ -213,6 +213,7 @@
   }
 
   function clearAccessCache() {
+    window.TKNAuthGuard?.clearAccessCache?.();
     sessionStorage.removeItem(SESSION_CACHE_KEY);
     sessionStorage.removeItem('tkn_user_role');
     sessionStorage.removeItem('tkn_permissions');
@@ -313,6 +314,7 @@
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         const result = await (window.TKNAccessRequests?.read(client,session,{force:attempt>0}) || client.rpc(ACCESS_RPC));
+        if ((await getSession(client))?.user?.id !== session.user.id) return null;
         const access = normalizeAccess(result.data);
         if (!result.error && access?.user_id === session.user.id) {
           if (access.is_active !== true) {
@@ -321,7 +323,9 @@
             location.replace('./index.html');
             return null;
           }
-          return saveAccess(await decorateEmployeeAccess(client, access));
+          const decorated = await decorateEmployeeAccess(client, access);
+          if ((await getSession(client))?.user?.id !== session.user.id) return null;
+          return saveAccess(decorated);
         }
         lastError = result.error || new Error('ข้อมูลสิทธิ์ไม่ตรงกับผู้ใช้งานปัจจุบัน');
       } catch (error) { lastError = error; }
@@ -341,21 +345,23 @@
       if(cached){refreshEventAccessNeeded=navigator.onLine;return cached;}
       if(!navigator.onLine)return {user_id:eventUserId,role:'staff',full_name:'ผู้ใช้งาน Event',is_active:true,event_only:true,permissions:['event.pos.use']};
     }
-    const guardCache = normalizeAccess(window.TKNAuthGuard?.getCachedAccess?.());
-    if (guardCache) return saveAccess(guardCache);
     const persistedUserId = persistedAuthUserId();
+    const guardCache = persistedUserId ? normalizeAccess(window.TKNAuthGuard?.getCachedAccess?.({ userId:persistedUserId })) : null;
+    if (guardCache) return saveAccess(guardCache);
     const sharedBeforeNetwork = persistedUserId ? readCache(localStorage, SHARED_CACHE_KEY, { userId:persistedUserId }) : null;
     if (sharedBeforeNetwork) return saveAccess(sharedBeforeNetwork);
     const client = await ensureSupabaseClient();
     if (!client?.auth?.getSession || !client?.rpc) {
-      return readCache(localStorage, SHARED_CACHE_KEY) || readCache(sessionStorage, SESSION_CACHE_KEY);
+      return persistedUserId ? readCache(localStorage, SHARED_CACHE_KEY, { userId:persistedUserId }) || readCache(sessionStorage, SESSION_CACHE_KEY, { userId:persistedUserId }) : null;
     }
     const session = await getSession(client);
     if (!session?.user?.id) {
       clearAccessCache();
       return null;
     }
-    return await fetchAccess(client, session) || readCache(localStorage, SHARED_CACHE_KEY, { userId:session.user.id });
+    const access = await fetchAccess(client, session);
+    if ((await getSession(client))?.user?.id !== session.user.id) return null;
+    return access || readCache(localStorage, SHARED_CACHE_KEY, { userId:session.user.id });
   }
 
   function isAdmin(access) {

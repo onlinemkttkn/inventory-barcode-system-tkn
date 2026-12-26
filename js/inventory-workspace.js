@@ -239,7 +239,7 @@
       branchSelect.innerHTML = '<option value="">กำลังโหลดสาขา...</option>';
 
       try {
-        await window.TKNAuthGuard?.getSession?.({ retries:1 });
+        const session = await window.TKNAuthGuard?.getSession?.({ retries:1 });
 
         const { data, error } = await window.supabaseClient
           .from('branches')
@@ -259,7 +259,7 @@
           )).join('');
 
         const validIds = new Set(branchRows.map((branch) => branch.id));
-        const access = window.TKNAuthGuard?.getCachedAccess?.() || null;
+        const access = session?.user?.id ? window.TKNAuthGuard?.getCachedAccess?.({ userId:session.user.id }) || null : null;
         const pageSelect = primaryPageSelect();
         const selectedId = pageKey() === 'hub' ? (validIds.has(currentBranchId()) ? currentBranchId() : '') : [
           currentBranchId(),

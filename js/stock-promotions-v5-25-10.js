@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = globalThis.TKN_APP_VERSION || '5.50.0';
+  const VERSION = globalThis.TKN_APP_VERSION || '5.50.1';
   const CURRENT_BOX_STATUSES = ['DRAFT', 'OPEN', 'CLOSED'];
   const $ = (id) => document.getElementById(id);
   const E = Object.fromEntries([

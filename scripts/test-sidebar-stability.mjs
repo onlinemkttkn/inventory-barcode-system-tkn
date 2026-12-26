@@ -12,6 +12,7 @@ try{
  browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1280,height:844},serviceWorkers:'block'});
  await context.addInitScript(session=>{
   localStorage.setItem('sb-obsolete-auth-token','{invalid');localStorage.setItem('sb-sidebar-test-auth-token',JSON.stringify(session));window.__sidebarFrames=[];
+  sessionStorage.setItem('tkn_access_context_v3',JSON.stringify({savedAt:Date.now(),data:{user_id:'previous-account',role:'cashier',is_active:true,permissions:['pos.use']}}));
   const sample=()=>{if(document.body&&document.documentElement.classList.contains('tkn-shell-reserved')&&innerWidth>1024)window.__sidebarFrames.push({padding:parseFloat(getComputedStyle(document.body).paddingLeft),width:document.querySelector('.tkn-desktop-sidebar')?.getBoundingClientRect().width||null});if(window.__sidebarFrames.length<200)requestAnimationFrame(sample);};requestAnimationFrame(sample);
  },session);
  await context.route('**/*',async route=>{

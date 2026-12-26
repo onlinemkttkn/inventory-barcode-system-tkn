@@ -5,6 +5,8 @@
   const ACCESS_CACHE_TTL = 60_000;
   const ACCESS_STALE_TTL = 10 * 60_000;
   let accessRequest = null;
+  let accessEpoch = 0;
+  let accessInvalidated = false;
 
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -70,6 +72,9 @@
   }
 
   function clearAccessCache() {
+    accessEpoch += 1;
+    accessRequest = null;
+    accessInvalidated = true;
     sessionStorage.removeItem(ACCESS_CACHE_KEY);
     sessionStorage.removeItem('tkn_user_role');
     sessionStorage.removeItem('tkn_permissions');
@@ -154,15 +159,37 @@
   }
 
   async function fetchAccess(session, { forceRefresh = false } = {}) {
+    const authClient = client();
+    const userId = session.user.id;
+    const token = session.access_token || '';
+    async function assertCurrent(epoch = null) {
+      const { data, error } = await authClient.auth.getSession();
+      if (error) throw error;
+      if ((epoch !== null && epoch !== accessEpoch) || window.supabaseClient !== authClient || data?.session?.user?.id !== userId) {
+        const error = new Error('บัญชีมีการเปลี่ยนแปลง กรุณาลองอีกครั้ง');
+        error.code = 'ACCESS_SESSION_CHANGED';
+        throw error;
+      }
+    }
+    await assertCurrent();
+    if (!forceRefresh && accessRequest?.client === authClient && accessRequest.userId === userId && accessRequest.token === token) {
+      return accessRequest.promise;
+    }
     const freshCache = cachedAccess({ maxAge: ACCESS_CACHE_TTL, userId: session.user.id });
     if (!forceRefresh && freshCache) return freshCache;
 
-    if (!accessRequest) {
-      accessRequest = (async () => {
-        let result = await (window.TKNAccessRequests?.read(client(),session,{force:forceRefresh}) || client().rpc('current_access_context'));
+    const request = { client: authClient, userId, token, epoch: ++accessEpoch, promise: null };
+    const forceRead = forceRefresh || accessInvalidated;
+    accessInvalidated = false;
+    accessRequest = request;
+    request.promise = (async () => {
+        let result = await (window.TKNAccessRequests?.read(authClient,session,{force:forceRead}) || authClient.rpc('current_access_context'));
+        await assertCurrent(request.epoch);
         if (result.error) {
           await sleep(260);
-          result = await (window.TKNAccessRequests?.read(client(),session,{force:true}) || client().rpc('current_access_context'));
+          await assertCurrent(request.epoch);
+          result = await (window.TKNAccessRequests?.read(authClient,session,{force:true}) || authClient.rpc('current_access_context'));
+          await assertCurrent(request.epoch);
         }
 
         if (result.error) {
@@ -176,29 +203,27 @@
         }
 
         const access = result.data;
+        if (access?.user_id !== userId || typeof access.is_active !== 'boolean') {
+          const error = new Error('ไม่สามารถยืนยันข้อมูลสิทธิ์ของบัญชีได้');
+          error.code = 'ACCESS_CONTEXT_INVALID';
+          throw error;
+        }
         if (access?.is_active === false) {
           clearAccessCache();
-          await client().auth.signOut();
+          await authClient.auth.signOut();
           redirectToLogin();
           const error = new Error('บัญชีถูกปิดใช้งาน กรุณาติดต่อผู้ดูแลระบบ');
           error.code = 'ACCOUNT_INACTIVE';
           throw error;
         }
 
-        if (!access?.user_id || access.is_active !== true) {
-          const error = new Error('ไม่สามารถยืนยันข้อมูลสิทธิ์ของบัญชีได้');
-          error.code = 'ACCESS_CONTEXT_INVALID';
-          throw error;
-        }
-
         saveAccess(access);
         return access;
       })().finally(() => {
-        accessRequest = null;
+        if (accessRequest === request) accessRequest = null;
       });
-    }
 
-    return accessRequest;
+    return request.promise;
   }
 
   async function requireAccess(requiredPermission = null, options = {}) {
